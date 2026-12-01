@@ -48,7 +48,6 @@ jobs:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_API_KEY: ${{ secrets.GDRIVE_API_KEY }}
-          REQUIRE_DRIVE_AUTH: "1"
         run: |
           EXTRA_ARGS=""
           if [ "${{ inputs.include_inbox }}" = "false" ]; then

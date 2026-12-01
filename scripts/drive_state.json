@@ -28,11 +28,11 @@
     "size": "7058016"
   },
   "T05_dai_cung_mon_ta_huu_vu.glb": {
-    "id": "1Z4EpWFrE20xyenPWIc9j0HyIVtgqU2WO",
-    "source": "tiles",
-    "name": "T05_dai_cung_mon_ta_huu_vu.glb",
-    "modifiedTime": "2026-11-26T13:52:46.779Z",
-    "size": "5729712"
+    "id": "1OnvQjw-vVtBuefprGyJwwFpTQfoVX9to",
+    "source": "inbox",
+    "name": "T05__v40_20261201_184200.glb",
+    "modifiedTime": "2026-12-01T11:44:26.177Z",
+    "size": "5560216"
   },
   "T06_dien_can_chanh.glb": {
     "id": "1PdW6hlX3L8I5XO6y_H1JX3o8ABW54KYl",
@@ -105,46 +105,46 @@
     "size": "6185836"
   },
   "T16_cua_hoa_binh_vuon_thieu_phuong.glb": {
-    "id": "1DogQA9VtDcvhWFKlF2zj92IQFKNs0Aq3",
-    "source": "tiles",
-    "name": "T16_cua_hoa_binh_vuon_thieu_phuong.glb",
-    "modifiedTime": "2026-11-26T13:52:50.342Z",
-    "size": "4744940"
+    "id": "1J3ErnCSwoU5VMcfS7hlqn7uNSj16t4yV",
+    "source": "inbox",
+    "name": "T16__v43_20261201_200900.glb",
+    "modifiedTime": "2026-12-01T13:10:52.937Z",
+    "size": "6286288"
   },
   "T17_cua_quang_duc_than_cong_tay.glb": {
-    "id": "19lkIjAlwvb7D83wbOZhi1KF7gPcJxqP9",
-    "source": "tiles",
-    "name": "T17_cua_quang_duc_than_cong_tay.glb",
-    "modifiedTime": "2026-11-26T13:52:51.674Z",
-    "size": "7106792"
+    "id": "1z9-0vbJ1Wnfklx_X9tAL0FBm6vBWj5th",
+    "source": "inbox",
+    "name": "T17__v40_20261201_172500.glb",
+    "modifiedTime": "2026-12-01T10:26:54.726Z",
+    "size": "7161868"
   },
   "T18_cua_the_nhon_than_cong_dong.glb": {
-    "id": "14M2fCmBZR-VgrjCAc6zPmqomJlegInSo",
-    "source": "tiles",
-    "name": "T18_cua_the_nhon_than_cong_dong.glb",
-    "modifiedTime": "2026-11-26T13:52:51.668Z",
-    "size": "4794524"
+    "id": "1sKh5PIJvpF83KvMaEUkPVEfh_oh9ZiOO",
+    "source": "inbox",
+    "name": "T18__v40_20261201_142900.glb",
+    "modifiedTime": "2026-12-01T07:29:58.556Z",
+    "size": "5003892"
   },
   "T19_kim_thuy_tay_nam.glb": {
-    "id": "1G9XxlELHBA-K2n6p31LEqgj4ILMFTZfj",
-    "source": "tiles",
-    "name": "T19_kim_thuy_tay_nam.glb",
-    "modifiedTime": "2026-11-26T13:52:51.973Z",
-    "size": "2514432"
+    "id": "1u_3KAIHvkJNC_qfSw0KuSdVYKXSyq3mU",
+    "source": "inbox",
+    "name": "T19__v46_20261201_212606.glb",
+    "modifiedTime": "2026-12-01T14:26:28.781Z",
+    "size": "2375184"
   },
   "T20_kim_thuy_tay_bac_xa_tac.glb": {
-    "id": "1uZtOmf9arGsV0M5hDAfU6ANgJRXoVqPG",
-    "source": "tiles",
-    "name": "T20_kim_thuy_tay_bac_xa_tac.glb",
-    "modifiedTime": "2026-11-26T13:52:52.200Z",
-    "size": "4412100"
+    "id": "1bvYSPdaSv-_896MnogYW8wohM-kI3mip",
+    "source": "inbox",
+    "name": "T20__v45_20261201_172400.glb",
+    "modifiedTime": "2026-12-01T10:26:10.740Z",
+    "size": "3452572"
   },
   "T21_kim_thuy_dong_nam_luc_bo.glb": {
-    "id": "1R1v5m7FjWB6SkJm--4R2WzsAvscClaBD",
-    "source": "tiles",
-    "name": "T21_kim_thuy_dong_nam_luc_bo.glb",
-    "modifiedTime": "2026-11-26T13:52:53.281Z",
-    "size": "2844520"
+    "id": "149s6HwuSB1ihIEJcVVUOE0EYR_tUA1J7",
+    "source": "inbox",
+    "name": "T21__v45_20261201_195800.glb",
+    "modifiedTime": "2026-12-01T12:59:57.496Z",
+    "size": "2294532"
   },
   "T22_kim_thuy_dong_bac_tinh_tam_nam.glb": {
     "id": "1WjuwtYeo2BjNN4_cXeYfTTqVIespdZse",
@@ -161,11 +161,11 @@
     "size": "6855756"
   },
   "T24_tinh_tam_bac_tang_thu_lau.glb": {
-    "id": "14gYmtU-3p_6EfLmNxc_hwwzSBgCXE7W2",
-    "source": "tiles",
-    "name": "T24_tinh_tam_bac_tang_thu_lau.glb",
-    "modifiedTime": "2026-11-26T13:52:53.898Z",
-    "size": "8290044"
+    "id": "1qbb0pihYmRsOtPDAoZCTljrIwXi9oJc1",
+    "source": "inbox",
+    "name": "T24__v40_20261201_202400.glb",
+    "modifiedTime": "2026-12-01T13:25:42.797Z",
+    "size": "7045996"
   },
   "T25_thanh_vauban_tay.glb": {
     "id": "1rnFVpKLGb7yhYIlaXLKe8jumdiemjzhk",
