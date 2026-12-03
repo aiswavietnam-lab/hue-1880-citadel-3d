@@ -46,7 +46,7 @@
   "total_tiles": 30,
   "last_sync_backend": "cli",
   "last_sync_applied_files": 8,
-  "last_sync_utc": "2026-12-01T15:55:35+00:00",
+  "last_sync_utc": "2026-12-03T02:04:57+00:00",
   "tile_versions": {
     "T01": {
       "version": 30,
@@ -65,7 +65,7 @@
       "sha256_12": "633140b7b89e"
     },
     "T05": {
-      "version": 40,
+      "version": 46,
       "sha256_12": "8905a580896f"
     },
     "T06": {
@@ -109,28 +109,28 @@
       "sha256_12": "fcc0514c294d"
     },
     "T16": {
-      "version": 43,
-      "sha256_12": "626603a42daa"
+      "version": 49,
+      "sha256_12": "8169d8c891d3"
     },
     "T17": {
-      "version": 40,
-      "sha256_12": "3db27f3fb84b"
+      "version": 44,
+      "sha256_12": "d14942f6f1f6"
     },
     "T18": {
-      "version": 40,
-      "sha256_12": "e2011a253b1e"
+      "version": 44,
+      "sha256_12": "b762eb0bddca"
     },
     "T19": {
-      "version": 46,
-      "sha256_12": "fe3effe42e80"
+      "version": 55,
+      "sha256_12": "1a56b60b2955"
     },
     "T20": {
-      "version": 45,
-      "sha256_12": "45b4ba7b8380"
+      "version": 55,
+      "sha256_12": "c7f798bbf96b"
     },
     "T21": {
-      "version": 45,
-      "sha256_12": "80888a6c27f4"
+      "version": 55,
+      "sha256_12": "e679a6395128"
     },
     "T22": {
       "version": 30,
@@ -141,8 +141,8 @@
       "sha256_12": "c21bfd9a4e80"
     },
     "T24": {
-      "version": 40,
-      "sha256_12": "d086e2b3889b"
+      "version": 44,
+      "sha256_12": "beb7be5bb6ab"
     },
     "T25": {
       "version": 30,

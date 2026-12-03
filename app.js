@@ -17,8 +17,8 @@ import {
   HERO_REALISTIC_OUTFITS,
   buildRealisticHeroRig,
   applyRealisticHeroOutfit,
-} from "./hue_character_realistic.js?v=20261201";
-import { createHueMobileGyro360Controller } from "./hue_mobile_gyro360.js?v=20261201";
+} from "./hue_character_realistic.js?v=20261203";
+import { createHueMobileGyro360Controller } from "./hue_mobile_gyro360.js?v=20261203";
 import {
   HueRenderCullingEngine,
   classifyMeshInterior,

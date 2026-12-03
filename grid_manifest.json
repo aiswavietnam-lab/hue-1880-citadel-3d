@@ -5,7 +5,7 @@
   "coordinate_frame": "master_plan_z_up_meters",
   "total_tiles": 30,
   "completed_tiles": 30,
-  "last_updated_utc": "2026-12-01T15:55:35.432571+00:00",
+  "last_updated_utc": "2026-12-03T02:04:57.908328+00:00",
   "master_bounds_m": {
     "x_min": -1280.0,
     "x_max": 1420.0,
@@ -471,7 +471,7 @@
       ],
       "architectural_brief": "Phục dựng nguyên trạng năm 1880 (đã bị thiêu hủy năm 1947): tường mặt Nam Tử Cấm Thành cao đúng 3.70m bằng gạch vồ trát vôi vữa lợp mũ ngói; Đại Cung Môn 5 gian 3 cửa sơn son thếp vàng mái Hoàng lưu ly làm cổng chính vào Tử Cấm Thành; bên trong là sân Bái Mạng có bể cạn non bộ đặt cân đối, hai bên Đông (+X) là Tả Vu và Tây (-X) là Hữu Vu (mỗi tòa 5 gian 2 chái mái ngói Thanh lưu ly, cột cao 4.2m) nối liền hành lang có mái che.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 40,
+      "version": 46,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-70,70] × Y[38,104] (140×66m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -1512,7 +1512,7 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T16_cua_hoa_binh_vuon_thieu_phuong.glb",
-      "sha256": "626603a42daaba68623e320b242afbc5df1765870762ba116a7c2bfdd637772a",
+      "sha256": "8169d8c891d39ba2ed3ab14014c35655c004f9e82b795b867bd28349186363b8",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1547,7 +1547,7 @@
       ],
       "architectural_brief": "Dải đất mặt Bắc Hoàng Thành (giữa tường Bắc Tử Cấm Thành y=+330m và tường Bắc Hoàng Thành cao 4.0m tại y=+394m): chính giữa trục Thần đạo là Cửa Hòa Bình (cổng Bắc Hoàng Thành 2 tầng mái lưu ly vàng/xanh), hai bên là hành lang vườn Thiệu Phương hình chữ Vạn, giếng cổ và các nhà trực thị vệ.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 43,
+      "version": 49,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-70,70] × Y[365,466] (140×101m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -1607,7 +1607,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T17_cua_quang_duc_than_cong_tay.glb",
-      "sha256": "3db27f3fb84b6979689fe6689be028bf688c010312d86f50ca0e69291fcc4f61",
+      "sha256": "d14942f6f1f62a348f89a01fd0d0688b85685a280f6de21cc3b7c8ddef7409d6",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1641,7 +1641,7 @@
       ],
       "architectural_brief": "Cánh Tây Nam Kinh Thành: đoạn tường Vauban mặt Nam cao 6.6m có pháo đài nhô, Cửa Quảng Đức (Cửa Sập) 2 tầng vọng lâu mái ngói ống, nhà súng Hữu trưng bày 5 khẩu Thần Công (Ngũ Hành) đúc đồng trên giá gỗ chạm, đoạn Hào Kim Thủy phía Tây Nam và đường nội thành trồng phượng vĩ.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 40,
+      "version": 44,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-920,-100] × Y[-395,-176] (820×219m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -1701,7 +1701,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T18_cua_the_nhon_than_cong_dong.glb",
-      "sha256": "e2011a253b1e9e9cc954226e16a418d0f6aee47e5bed27d33d20d2f5d4133770",
+      "sha256": "b762eb0bddca81fbc8c65382ea42b6c1e5faacec904669cd0f31986ab2f8a9a5",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1735,7 +1735,7 @@
       ],
       "architectural_brief": "Cánh Đông Nam Kinh Thành: đoạn tường Vauban mặt Nam cao 6.6m, Cửa Thể Nhơn (Cửa Ngăn) 2 tầng vọng lâu, nhà súng Tả trưng bày 4 khẩu Thần Công (Tứ Thời: Xuân-Hạ-Thu-Đông) đúc đồng, Hào Kim Thủy Đông Nam và cầu đá đi vào Quốc Tử Giám / khu quan lại.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 40,
+      "version": 44,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[100,880] × Y[-395,-176] (780×219m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -1795,7 +1795,7 @@
       "elevation_z": 0.0,
       "poly_budget": 220000,
       "glb_path": "T19_kim_thuy_tay_nam.glb",
-      "sha256": "fe3effe42e806818fb54df3521fbd6d28e5f5f3c9cb88251f15dd4a32e130ec9",
+      "sha256": "1a56b60b2955cf854828c011d39db6e9834827b16e0b279c5f9ad4830f68ee7c",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1828,8 +1828,8 @@
         "P14_binh_phong_gach_kham_sanh"
       ],
       "architectural_brief": "Đoạn Hào Kim Thủy bao sát mặt Tây Nam Hoàng Thành (mặt nước -1.50m, kè đá Thanh, cầu đá sang khu Tây), kèm dãy dinh thự nhà rường Huế mái ngói âm dương của các nha sở triều đình phía Tây.",
-      "detail_stage": "L6_HERITAGE_V46_INTERIOR_AO",
-      "version": 46,
+      "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
+      "version": 55,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-920,-350] × Y[-176,145] (570×321m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -1889,7 +1889,7 @@
       "elevation_z": 0.0,
       "poly_budget": 240000,
       "glb_path": "T20_kim_thuy_tay_bac_xa_tac.glb",
-      "sha256": "45b4ba7b8380ab9d3c48cbf64460439c7eb5107b96b7e4d6c3efba8856c73dee",
+      "sha256": "c7f798bbf96b6c8dd3705b09ccf82577d3fff4003e2fe72aea09473953f119b5",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1923,7 +1923,7 @@
       ],
       "architectural_brief": "Hào Kim Thủy Tây Bắc và cầu vòm đá dẫn vào Cửa Chương Đức; bên ngoài là khuôn viên Đàn Xã Tắc (2 tầng đàn vuông đắp đất ngũ sắc, bậc đá 4 hướng, lan can gạch xây thấp) cùng khu nhà vườn cổ nội thành.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 45,
+      "version": 55,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-920,-350] × Y[145,466] (570×321m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -1983,7 +1983,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T21_kim_thuy_dong_nam_luc_bo.glb",
-      "sha256": "80888a6c27f48bf261dc235d020f72139acac3e603af0522970fcf5a5cc26228",
+      "sha256": "e679a6395128d0a697485a39f4427b84e538c1f911825e672e54070498fb9d42",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2018,7 +2018,7 @@
       ],
       "architectural_brief": "Đoạn Hào Kim Thủy mặt Đông Nam và cụm công sở hành chính cao nhất triều Nguyễn bên ngoài Hoàng Thành: Khu Lục Bộ (Lại, Hộ, Lễ, Binh, Hình, Công), Viện Cơ Mật và Quốc Sử Quán kiến trúc nhà rường 3 gian 2 chái mái ngói liệt có sân vườn cân đối.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 45,
+      "version": 55,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[316,880] × Y[-176,466] (564×642m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [
@@ -2266,7 +2266,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T24_tinh_tam_bac_tang_thu_lau.glb",
-      "sha256": "d086e2b3889b3c93a6abab27b273296b6d4df72732c216877038402ecb065f41",
+      "sha256": "beb7be5bb6ab4434a0f5aaa3554f81df249b3baba3eff794a1079dbd9214dc35",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2301,7 +2301,7 @@
       ],
       "architectural_brief": "Nửa Bắc Hồ Tịnh Tâm (Đảo Bồng Lai, Bồng Doanh Các, Phương Trượng), Hồ Học Hải và Tàng Thư Lâu 2 tầng xây gạch vồ chống cháy nằm giữa đảo hồ (nơi lưu trữ châu bản, địa bạ triều Nguyễn), nối sông Ngự Hà.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 40,
+      "version": 44,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[0,880] × Y[1040,1700] (880×660m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
       "reference_photos": [

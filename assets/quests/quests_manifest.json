@@ -4932,9 +4932,9 @@
     {
       "id": "QZ07_01",
       "tile_id": "T19",
-      "title": "Nghi Lệ Ban Phát Thịt Lộc Tộ Nhục Sau Đại Tế Đàn Xã Tắc",
-      "location_label": "Đàn Xã Tắc - Nhà Thần Trù Phía Tây Đàn",
-      "npc_name": "Quang Lộc Tự Thiếu Khanh Phạm Văn Tuyển",
+      "title": "Quy Cách Chế Rượu Lễ Tam Tửu Và Bài Trí Chum Áng Tại Đàn Xã Tắc",
+      "location_label": "Đàn Xã Tắc - Tôn Điểm Sở Tầng Thượng Đàn",
+      "npc_name": "Quang Lộc Tự Khanh Lê Văn Phổ",
       "npc_outfit": "minister_purple",
       "npc_plan": [
         -465.5,
@@ -4947,25 +4947,25 @@
         0.0
       ],
       "voice_id": "voice_V07_01",
-      "objective_short": "Kiểm định quy trình Quang Lộc Tự phân chia và ban phát thịt lộc tế (tộ nhục) cho hoàng thân và bá quan bồi tế sau đại lễ Đàn Xã Tắc năm 1880.",
-      "dialogue": "Sau khi hoàn tất lễ ẩm phúc thụ tộ và bãi tế Đàn Xã Tắc năm Tự Đức thứ ba mươi ba (1880), các quan viên Quang Lộc Tự tại nhà Thần Trù phải tiến hành nghi thức chia phần thịt sinh lễ gọi là ban tộ nhục. Phần thịt bò, thịt dê và thịt lợn đã hiến tế thần Thái Xã, Thái Tắc mang phúc trạch của quốc gia nên việc phân định số lượng theo phẩm hàm phải tuân thủ nghiêm ngặt quy định trong Khâm Định Đại Nam Hội Điển Sự Lệ.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ và Đại Nam Thực Lục áp dụng năm 1880, phần thịt sinh lễ sau khi hoàn tất đại lễ tế Đàn Xã Tắc được xử lý và ban phát theo quy chế nào?",
+      "objective_short": "Kiểm định quy cách cất rượu lễ ba hạng và phép bài trí các bình đồng Lôi Tôn, Hy Tôn tại Tôn Điểm Sở phục vụ ba tuần hiến lễ Đàn Xã Tắc năm 1880.",
+      "dialogue": "Tại Tôn Điểm Sở trên tầng thượng đàn Đàn Xã Tắc đêm trước đại lễ năm Tự Đức thứ ba mươi ba (1880), các quan viên Quang Lộc Tự đang mở niêm phong những vò rượu lễ thượng hạng. Rượu dâng cúng thần Thái Xã và thần Thái Tắc phải cất từ gạo nếp thơm tinh tuyển cùng nước giếng thiêng, đựng trong các bình đồng lễ khí và múc bằng muôi đồng cán rồng theo đúng quy chế trong Khâm Định Đại Nam Hội Điển Sự Lệ.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ và Đại Nam Thực Lục áp dụng năm 1880, rượu lễ và các bình đồng đựng rượu tại Tôn Điểm Sở trên Đàn Xã Tắc được chuẩn bị và bài trí như thế nào?",
       "choices": [
-        "Quang Lộc Tự thái vuông vắn các phần thịt sinh lễ đã hiến tế, bày lên khay gỗ sơn son để ban phát tộ nhục cho các hoàng thân quốc thích cùng văn võ bá quan dự phần bồi tế và chấp sự theo đúng thứ bậc phẩm hàm.",
-        "Toàn bộ thịt bò, dê, lợn sau khi cúng xong đều phải đem đổ xuống dòng sông Hương ngay trong đêm, tuyệt đối cấm quan viên hay hoàng thân mang về.",
-        "Giao cho lính gác cổng đem toàn bộ thịt tế ra chợ Đông Ba bán đấu giá lấy tiền kẽm nộp vào quỹ riêng của phủ Thừa Thiên."
+        "Quang Lộc Tự cất rượu từ gạo nếp thơm tinh tuyển và nước giếng ngọt lành chia làm ba hạng thanh khiết cho ba tuần sơ hiến, á hiến và chung hiến; rượu được đựng trong các bình đồng Lôi Tôn, Hy Tôn đặt trên án gỗ sơn son tại Tôn Điểm Sở kèm muôi đồng cán chạm đầu rồng để rót vào chén ngọc tước.",
+        "Dùng rượu mạnh mua từ các quán rượu phố cảng Thanh Hà đựng trong bầu quả khô treo quanh lan can tầng hạ đàn, không phân biệt tuần hiến lễ.",
+        "Lễ tế Đàn Xã Tắc tuyệt đối cấm dùng rượu nếp mà chỉ dùng nước mưa hứng trong chậu đất nung đặt dưới chân bậc thềm phương môn phía nam."
       ],
       "correct_index": 0,
-      "hint": "Hãy nhớ tục lệ ban phát phúc lộc (tộ nhục) của triều đình sau các lễ Đại tự: Quang Lộc Tự chia thịt tế trên khay sơn son cho hoàng thân và quan viên bồi tế, chấp sự theo phẩm trật.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lễ và Quang Lộc Tự) cùng Đại Nam Thực Lục năm 1880, sau lễ tế Đàn Xã Tắc, ngoài phần thịt phúc tộ tiến dâng Hoàng đế, phần thịt sinh lễ còn lại được Quang Lộc Tự chia thành từng phần ban phát cho các hoàng thân, đại thần bồi tế và quan viên chấp sự theo đúng lệ ban tộ nhục.",
-      "seal_name": "Ấn Xã Tắc Ban Tộ"
+      "hint": "Tại Tôn Điểm Sở của các lễ Đại tự, rượu nếp do Quang Lộc Tự cất phục vụ ba tuần hiến (sơ hiến, á hiến, chung hiến) được chứa trong các bình đồng cổ lễ gọi là Lôi Tôn, Hy Tôn và dùng muôi đồng cán rồng rót vào ngọc tước.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lễ - Đồ lễ khí và Quang Lộc Tự) cùng Đại Nam Thực Lục năm 1880, rượu tế Đàn Xã Tắc do Quang Lộc Tự chưng cất tinh khiết từ nếp thơm, bày tại Tôn Điểm Sở trong các bình đồng lễ khí (Lôi Tôn, Hy Tôn, Tượng Tôn) kèm muôi đồng và chén ngọc tước cho ba tuần dâng rượu.",
+      "seal_name": "Ấn Xã Tắc Tôn Điểm"
     },
     {
       "id": "QZ07_02",
       "tile_id": "T20",
-      "title": "Lệ Kiểm Kê Thóc Thường Bình Thương Và Xét Án Thu Thẩm Tại Lục Bộ",
-      "location_label": "Khu Lục Bộ - Công Đường Thương Chính Ty Bộ Hộ Và Bộ Hình",
-      "npc_name": "Bộ Hộ Thương Chính Ty Viên Ngoại Lang Đặng Huy Trứ",
+      "title": "Lệ Xét Cấp Ân Phong Và Trao Bằng Cáo Mệnh Tại Khu Lục Bộ",
+      "location_label": "Khu Lục Bộ - Công Đường Phong Điển Thanh Lại Ty Bộ Lại",
+      "npc_name": "Bộ Lại Phong Điển Ty Lang Trung Nguyễn Trọng Hợp",
       "npc_outfit": "scholar_jade",
       "npc_plan": [
         465.5,
@@ -4978,26 +4978,26 @@
         0.0
       ],
       "voice_id": "voice_V07_02",
-      "objective_short": "Xác minh quy chế quản lý sổ thóc kho Thường Bình, Nghĩa Thương của Bộ Hộ và phép phân hạng trọng án kỳ Thu Thẩm của Bộ Hình năm 1880.",
-      "dialogue": "Tại Khu Lục Bộ vào mùa thu năm Tự Đức thứ ba mươi ba (1880), Thương Chính Ty thuộc Bộ Hộ đang tổng hợp sổ sách dự trữ lương thực toàn quốc, trong khi công đường Bộ Hình kế bên đang bước vào kỳ xét duyệt trọng án mùa thu. Cả việc điều tiết kho thóc cứu đói lẫn việc thẩm định sinh mạng phạm nhân đều đòi hỏi sự chính xác tuyệt đối theo điển chế triều Nguyễn.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ áp dụng tại Khu Lục Bộ năm 1880, chức trách của Bộ Hộ đối với hệ thống kho Thường Bình, Nghĩa Thương và của Bộ Hình trong kỳ xét án Thu Thẩm được quy định như thế nào?",
+      "objective_short": "Xác minh thể lệ Phong Điển Ty Bộ Lại xét cấp ân phong, truy phong cho cha mẹ, tổ tiên quan viên từ ngũ phẩm trở lên và quy cách trục cáo mệnh năm 1880.",
+      "dialogue": "Tại công đường Phong Điển Thanh Lại Ty thuộc Bộ Lại trong Khu Lục Bộ năm Tự Đức thứ ba mươi ba (1880), các quan viên đang kiểm duyệt những cuộn trục cáo mệnh chuẩn bị cho kỳ khánh điển của triều đình. Điển chế nhà Nguyễn đề cao đạo hiếu nên các bậc đại thần có công không chỉ được ban tước hàm cho riêng mình mà còn được xin ân phong cho cha mẹ, tổ tiên theo cấp bậc rõ ràng trong Hội Điển.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ áp dụng tại Khu Lục Bộ năm 1880, chế độ ban cấp cáo mệnh ân phong, truy phong của Phong Điển Ty (Bộ Lại) được quy định ra sao?",
       "choices": [
-        "Thương Chính Ty Bộ Hộ kiểm kê sổ thóc dự trữ tại các kho Thường Bình và Nghĩa Thương để bình ổn giá gạo và chẩn tế khi mất mùa; còn Bộ Hình hội đồng rà soát hồ sơ trọng án kỳ Thu Thẩm, phân định các hạng tình thực, khả căng hoặc lưu dưỡng để tấu trình Hoàng đế ngự quyết.",
-        "Bộ Hộ chỉ thu thuế bằng vàng thỏi chứ không quản lý kho thóc nào; còn Bộ Hình tự ý xử trảm tất cả tù nhân trong ngục vào đầu mùa thu mà không cần lập hồ sơ hay trình Hoàng đế phê chuẩn.",
-        "Giao toàn bộ kho thóc Thường Bình cho thương nhân ngoại quốc quản lý, trong khi việc xét xử các vụ trọng án kỳ Thu Thẩm được chuyển giao hết cho Hòa Thanh Thự đảm nhiệm."
+        "Quan viên văn võ có công trạng từ hàng ngũ phẩm trở lên gặp dịp khánh điển được Bộ Lại xét ân phong hoặc truy phong tước hàm cho cha mẹ, ông bà từ một đến ba đời tùy phẩm trật; lời văn do Hàn Lâm Viện soạn và chép lên trục gấm vóc năm màu hoặc giấy sắc vẽ rồng điểm nhũ vàng gắn trục ngà, trục gỗ quý.",
+        "Chỉ có Hoàng thân quốc thích mới được cấp bằng cáo mệnh trên giấy thường, còn toàn bộ quan lại từ nhất phẩm đến cửu phẩm tuyệt đối không bao giờ được xin phong tặng cho cha mẹ hay tổ tiên.",
+        "Việc cấp bằng cáo mệnh phong tặng quan tước do Bộ Công tự khắc lên phiến đá xanh nặng năm mươi cân phát cho mọi binh lính mới nhập ngũ."
       ],
       "correct_index": 0,
-      "hint": "Bộ Hộ có Thương Chính Ty coi sóc kho Thường Bình (bình ổn giá) và Nghĩa Thương (cứu tế), còn Bộ Hình chủ trì kỳ Thu Thẩm phân loại án Tình thực, Khả căng (đáng thương xót giảm nhẹ) hay Lưu dưỡng.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Hộ - Thương chính và Bộ Hình - Thu thẩm) cùng Đại Nam Thực Lục năm 1880, Bộ Hộ giám sát chặt chẽ lượng thóc tích trữ ở Thường Bình Thương và Nghĩa Thương các tỉnh để phòng thiên tai; đồng thời mỗi mùa thu Bộ Hình phải hoàn tất sách Thu Thẩm phân hạng tội danh trình Hoàng đế quyết định.",
-      "seal_name": "Ấn Lục Bộ Thương Thẩm"
+      "hint": "Phong Điển Thanh Lại Ty của Bộ Lại chuyên trách việc xét phong tặng (ân phong khi còn sống, truy phong khi đã khuất) cho cha mẹ, tổ tiên của quan viên từ hàng ngũ phẩm trở lên bằng văn bản Cáo mệnh trên gấm vóc hoặc giấy sắc vẽ rồng.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lại - Phong tặng) và Đại Nam Thực Lục năm 1880, các quan văn võ từ ngũ phẩm trở lên được xét ban Cáo mệnh phong tặng cho cha mẹ, tổ tiên (từ 1 đến 3 đời tùy phẩm hàm); văn bản do Hàn Lâm Viện soạn thảo và Phong Điển Ty Bộ Lại chế tác trên trục gấm ngũ sắc hoặc giấy sắc hoa rồng.",
+      "seal_name": "Ấn Lục Bộ Phong Điển"
     },
     {
       "id": "QZ07_03",
       "tile_id": "T21",
-      "title": "Công Tác Gia Cố Cọc Gỗ Lim Chân Kè Và Khơi Thông Hào Kim Thủy",
-      "location_label": "Hào Kim Thủy - Bờ Kè Đá Thanh Đoạn Tây Nam Hoàng Thành",
-      "npc_name": "Bộ Công Thủy Lợi Tư Vụ Nguyễn Đình Cán",
-      "npc_outfit": "official_blue",
+      "title": "Nghi Thức Truyền Thẻ Đồng Hỏa Bài Qua Cầu Đá Hào Kim Thủy Đêm Khuya",
+      "location_label": "Hào Kim Thủy - Điếm Canh Đầu Cầu Đá Trước Cửa Hoàng Thành",
+      "npc_name": "Loan Giá Vệ Quản Vệ Tôn Thất Thuyết",
+      "npc_outfit": "guard_red",
       "npc_plan": [
         -455.0,
         -55.0,
@@ -5009,18 +5009,18 @@
         0.0
       ],
       "voice_id": "voice_V07_03",
-      "objective_short": "Khảo cứu kỹ thuật đóng cọc gỗ lim gia cố chân móng bờ kè đá Thanh và quy trình vớt rong bèo khơi thông Hào Kim Thủy năm 1880.",
-      "dialogue": "Dọc tuyến Hào Kim Thủy bao quanh Hoàng thành năm Tự Đức thứ ba mươi ba (1880), sau những đợt mưa lớn mùa thu, đội thợ mộc và biền binh Bộ Công phải chèo thuyền kiểm tra kết cấu chân móng dưới mặt nước. Nếu không hiểu rõ kỹ thuật gia cố nền móng dưới lớp bùn sâu và lệ khơi thông thủy đạo trong Hội Điển, bờ kè đá Thanh sẽ dễ bị sụt lún.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Công), để bảo đảm bờ kè đá Thanh của Hào Kim Thủy không bị sụt lở trên nền đất yếu và giữ dòng chảy luôn thông suốt, triều đình áp dụng biện pháp kỹ thuật và duy tu nào?",
+      "objective_short": "Khảo cứu quy trình đối chiếu thẻ đồng Hỏa Bài và thẻ ngà hợp pháp tại điếm canh đầu cầu đá Hào Kim Thủy khi có quân cơ khẩn cấp vào ban đêm năm 1880.",
+      "dialogue": "Đêm khuya năm Tự Đức thứ ba mươi ba (1880), sau khi trống canh một đã điểm và bốn cửa Hoàng thành khóa chặt, mặt cầu đá vòm bắc qua Hào Kim Thủy đặt dưới sự kiểm soát tối cao của Cấm quân. Nếu có việc quân cơ khẩn cấp hoặc chiếu chỉ truyền ra vào giữa đêm, sứ giả không thể chỉ xưng tên mà phải tuân thủ nghiêm ngặt thủ tục kiểm nghiệm tín bài tại điếm canh đầu cầu.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Binh - Môn cấm) áp dụng năm 1880, khi có việc quân cơ khẩn cấp cần đi qua cầu đá Hào Kim Thủy để ra vào cửa Hoàng thành vào ban đêm, thủ tục kiểm nghiệm nào bắt buộc phải thực hiện?",
       "choices": [
-        "Đóng hệ thống cọc gỗ lim dày đặc sâu xuống lớp bùn đáy hào để chịu lực nâng đỡ chân móng kè đá Thanh bên trên, đồng thời định kỳ cử biền binh chèo thuyền kiểm tra chân cọc và vớt sạch rong rêu, lá rụng ngoài vùng sen ngự dụng.",
-        "Chỉ xếp gạch đất nung sống trực tiếp lên mặt bùn lỏng mà không đóng bất kỳ cọc gỗ nào, và lấp kín toàn bộ mặt hào bằng cát trắng mỗi khi đến mùa mưa.",
-        "Dùng dây thừng bện bằng rơm buộc giữ các tảng đá kè vào thân cây liễu trên bờ và cấm tuyệt đối mọi thuyền bè xuống vớt rác hay nạo vét lòng hào."
+        "Người vâng mệnh phải xuất trình tấm Hỏa Bài bằng đồng hoặc thẻ bài ngà khắc chữ tín hiệu hợp pháp; viên Suất đội trực tại điếm canh đầu cầu đá Hào Kim Thủy phải soi đèn đối chiếu khớp đúng với nửa thẻ mẫu lưu giữ và ghi rõ tên tuổi, giờ khắc vào sổ trực mới được mở cửa phụ.",
+        "Người truyền tin chỉ cần đứng bên bờ ngoài Hào Kim Thủy bắn ba phát pháo hoa lên trời thì lính gác sẽ lập tức mở toang cửa chính Hoàng thành mà không cần hỏi thẻ bài.",
+        "Vào ban đêm dù có chiếu chỉ khẩn cấp của Hoàng đế hay báo động quân cơ thì mọi cầu đá Hào Kim Thủy vẫn bị tháo dỡ ván, không bất kỳ ai được phép đi qua cho đến trưa ngày hôm sau."
       ],
       "correct_index": 0,
-      "hint": "Kỹ thuật xây kè thủy lợi truyền thống của Bộ Công triều Nguyễn trên nền đất bùn xứ Huế luôn dùng cọc gỗ lim đóng sâu làm móng chịu lực dưới chân đá Thanh, kết hợp tuần hào vớt rong bèo định kỳ.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Công - Thành hào, Thủy lợi) và tư liệu khảo cổ kiến trúc Hoàng thành Huế năm 1880, chân móng bờ kè đá Thanh dọc Hào Kim Thủy và Ngự Hà được gia cố bằng hệ thống cọc gỗ lim đóng sâu dưới mực nước ngầm để chống lún trượt, đi kèm chế độ tuần tra nạo vét, vớt rong rêu thường xuyên.",
-      "seal_name": "Ấn Kim Thủy Hộ Đê"
+      "hint": "Chế độ môn cấm ban đêm của Hoàng thành Huế đòi hỏi sứ giả truyền mệnh khẩn cấp phải có thẻ đồng Hỏa Bài hoặc thẻ ngà hợp pháp, được viên Suất đội canh cầu soi đèn đối chiếu khớp thẻ mẫu và ghi sổ trực.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Binh - Môn cấm, Phù tín) và Đại Nam Thực Lục năm 1880, sau giờ đóng cửa Hoàng thành ban đêm, việc qua lại cầu đá Hào Kim Thủy bị cấm ngặt; chỉ khi có công việc khẩn cấp mang theo Hỏa Bài bằng đồng hoặc thẻ bài ngà đối chiếu khớp mẫu tại điếm canh mới được phép thông hành.",
+      "seal_name": "Ấn Kim Thủy Hỏa Bài"
     },
     {
       "id": "QZ10_01",
