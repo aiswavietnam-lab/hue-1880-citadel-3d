@@ -1178,14 +1178,33 @@ function cloneNormalizedGeometry(src, matrix, wantUv, flipWinding, isInterior = 
     g.setAttribute("normal", src.attributes.normal.clone());
   }
   if (wantUv) {
-    if (src.attributes.uv) {
-      g.setAttribute("uv", src.attributes.uv.clone());
+    const uvSrc = src.attributes.uv;
+    if (uvSrc && uvSrc.array instanceof Float32Array && uvSrc.itemSize === 2) {
+      g.setAttribute("uv", uvSrc.clone());
     } else {
-      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(posSrc.count * 2), 2));
+      const uvArr = new Float32Array(posSrc.count * 2);
+      if (uvSrc) {
+        for (let i = 0; i < posSrc.count; i++) {
+          uvArr[i * 2] = uvSrc.getX(i);
+          uvArr[i * 2 + 1] = uvSrc.getY(i);
+        }
+      }
+      g.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
     }
   }
-  if (wantVertexColor && src.attributes.color) {
-    g.setAttribute("color", src.attributes.color.clone());
+  if (wantVertexColor) {
+    const cSrc = src.attributes.color;
+    const colArr = new Float32Array(posSrc.count * 3);
+    if (cSrc) {
+      for (let i = 0; i < posSrc.count; i++) {
+        colArr[i * 3] = cSrc.getX(i);
+        colArr[i * 3 + 1] = cSrc.getY(i);
+        colArr[i * 3 + 2] = cSrc.getZ(i);
+      }
+    } else {
+      colArr.fill(1.0);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
   }
   const idxCount = src.index ? src.index.count : posSrc.count;
   const idxArr = new Uint32Array(idxCount);

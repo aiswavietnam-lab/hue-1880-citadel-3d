@@ -41,11 +41,11 @@
       "elevation_z": 0.0,
       "poly_budget": 340000,
       "glb_path": "T01_ky_dai_quang_truong.glb",
-      "sha256": "fecc72af33bd69fe2162b50ce4b37c9542c3dee14e7363f5db65c92c7cdf4600",
+      "sha256": "d818848012d2b19883ac6a50f0f60cf1fd734250800ec228d1b8d5c7ee12bab3",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 246051,
+        "triangle_count": 296331,
         "pivot_ok": true,
         "bbox_ok": false,
         "bounds_y_up": {
@@ -78,9 +78,9 @@
       ],
       "architectural_brief": "Bao gồm Kỳ Đài (pháo đài Nam Chánh tường gạch vồ & đá Thanh 3 tầng chóp cụt cao 17.5m + kỳ đài gỗ/cột cờ cao 37m dựng cờ vàng triều Nguyễn), đoạn tường Kinh Thành Vauban mặt Nam dài 320m, Cầu Kim Thủy đá vòm bắc qua Hào Kim Thủy (y=-255..-220m, cao độ nước -1.5m), và Quảng trường Ngọ Môn lát gạch/đá dẫn thẳng trục Thần đạo tới Ngọ Môn.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 2: 8 Đại bác phòng thủ tầng 3 Kỳ Đài, 2 Vọng lâu Thanh lưu ly & Rừng cây cổ thụ Quảng trường",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 5: Bồi đắp đủ chuẩn 93% với dàn Thần Công chân Kỳ Đài, bình phong P14, vạc đồng P08, bonsai P13 & rừng cây hai cánh",
       "reference_photos": [
         "05_qa_outputs/references/T01/ref_01.jpg",
         "05_qa_outputs/references/T01/ref_02.jpg",
@@ -104,7 +104,7 @@
         "05_qa_outputs/references/T01/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T01_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 246051,
+      "scene_triangle_count": 296331,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -531,11 +531,11 @@
       "elevation_z": 0.0,
       "poly_budget": 620000,
       "glb_path": "T06_dien_can_chanh.glb",
-      "sha256": "f6c4a32c286770abc2cf8ec7dd82c011f415e9f4d2975bf80e7b08238b46e455",
+      "sha256": "c8adb0c8f639f29704c5674419d07b8781769bdab849d39f615d866323c50210",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 575696,
+        "triangle_count": 587000,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -569,10 +569,10 @@
         "P18_o_hoc_phap_lam_co_diem"
       ],
       "architectural_brief": "Phục dựng nguyên bản 1880 (đã mất 1947) nơi Vua Tự Đức thiết thường triều hằng ngày: kiến trúc Trùng thiềm điệp ốc quy mô lớn nhất Tử Cấm Thành (Tiền điện 7 gian 2 chái, Chính điện 5 gian 2 chái, mặt bằng ~42.0m × 27.0m trên nền đá Thanh cao 1.15m có lan can đá chạm). Cột gỗ lim cao 4.60m sơn son thếp vàng không vẽ rồng mà chạm tinh xảo, mái lợp ngói Hoàng lưu ly, cổ diêm pháp lam Huế. Hai bên cánh có Tả/Hữu Tùng Viện và trường lang nối sang Đại Cung Môn & Điện Càn Thành.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-70,70] × Y[104,160] (140×56m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 5: Fix Z-fighting nền, Nội thất Chính điện Cần Chánh, vạc đồng P08, bonsai P13 & cây cảnh sân điện",
       "reference_photos": [
         "05_qa_outputs/references/T06/ref_01.jpg",
         "05_qa_outputs/references/T06/ref_02.jpg",
@@ -599,7 +599,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 575696,
+      "scene_triangle_count": 587000,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -1127,11 +1127,11 @@
       "elevation_z": 0.0,
       "poly_budget": 480000,
       "glb_path": "T12_phu_noi_vu_hien_nhon_mon.glb",
-      "sha256": "467dfe9887dd159bc859494e72d74e927cabb88db47c1fc5658170f5dd2a7659",
+      "sha256": "2256cbb372f0ac1bd2138eb1d4f4453893746f0b905a997f7ecbf9b03c73da51",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 408107,
+        "triangle_count": 458299,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1165,10 +1165,10 @@
         "P18_o_hoc_phap_lam_co_diem"
       ],
       "architectural_brief": "Khu Đông Hoàng Thành: Cửa Hiển Nhơn nguyên bản 1880, Phủ Nội Vụ Trùng thiềm điệp ốc mái Thanh lưu ly, Điện Khâm Văn và kho tàng cung đình.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[190,316] × Y[40,466] (126×426m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 5: Fix Z-fighting nền, Nội thất Cửa Hiển Nhơn, bình phong P14, vạc đồng P08 & 36 cây đại Bắc Phủ Nội Vụ",
       "reference_photos": [
         "05_qa_outputs/references/T12/ref_01.jpg",
         "05_qa_outputs/references/T12/ref_02.jpg",
@@ -1196,7 +1196,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 408107
+      "scene_triangle_count": 458299
     },
     {
       "tile_id": "T13",
@@ -1322,11 +1322,11 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T14_cung_truong_sanh.glb",
-      "sha256": "298b6b59a4e1fff6cf93562130bd028397cf9fbaaf5aba27eed7c6223623c5d3",
+      "sha256": "d54925a0a7f50d97ed6f8794963f3d48b21d734cb130a513ee2a0841a8ce56a5",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 274415,
+        "triangle_count": 305221,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1356,10 +1356,10 @@
         "P14_binh_phong_gach_kham_sanh"
       ],
       "architectural_brief": "Cung Trường Sanh (tẩm cung Thái hậu với hệ thống hồ nước uốn quanh, cầu đá, lầu thủy tạ), Điện Quang Minh và đoạn tường Bắc Hoàng Thành cao 4.0m.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-295,-70] × Y[265,466] (225×201m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 5: Fix Z-fighting nền, Nội thất Chính điện Trường Sanh, 3 non bộ Tam Sơn, bình phong P14 & 36 cây đại vườn ngự",
       "reference_photos": [
         "05_qa_outputs/references/T14/ref_01.jpg",
         "05_qa_outputs/references/T14/ref_02.jpg",
@@ -1387,7 +1387,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 274415
+      "scene_triangle_count": 305221
     },
     {
       "tile_id": "T15",
