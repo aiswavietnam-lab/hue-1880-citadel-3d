@@ -49,16 +49,16 @@
   "last_sync_utc": "2026-12-03T02:04:57+00:00",
   "tile_versions": {
     "T01": {
-      "version": 32,
-      "sha256_12": "d818848012d2"
+      "version": 33,
+      "sha256_12": "7fe7075a13a6"
     },
     "T02": {
       "version": 31,
       "sha256_12": "dc6632046fb6"
     },
     "T03": {
-      "version": 31,
-      "sha256_12": "16a3e11505c1"
+      "version": 32,
+      "sha256_12": "f7d5c535b125"
     },
     "T04": {
       "version": 31,
@@ -69,8 +69,8 @@
       "sha256_12": "bd530bdec6e6"
     },
     "T06": {
-      "version": 31,
-      "sha256_12": "c8adb0c8f639"
+      "version": 32,
+      "sha256_12": "7f4e34cf5c46"
     },
     "T07": {
       "version": 31,
@@ -97,16 +97,16 @@
       "sha256_12": "2256cbb372f0"
     },
     "T13": {
-      "version": 31,
-      "sha256_12": "839950fe01c6"
+      "version": 32,
+      "sha256_12": "b5873d084540"
     },
     "T14": {
       "version": 31,
       "sha256_12": "d54925a0a7f5"
     },
     "T15": {
-      "version": 31,
-      "sha256_12": "39688ea7e3a2"
+      "version": 32,
+      "sha256_12": "3937a428f6fb"
     },
     "T16": {
       "version": 50,

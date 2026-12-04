@@ -34,6 +34,11 @@ from hue_procedural_sculpt_upgrader import (  # noqa: E402
     build_nam_giao_screen_gate_proto,
     build_ngu_binh_hex_pavilion_proto,
     build_ngu_binh_pine_grove_proto,
+    build_p02_stone_lantern_pillar,
+    build_p05_flamboyant_tree,
+    build_p09_cuu_dinh,
+    build_p10_imperial_banner_stand,
+    build_p11_mandarin_rank_stele,
     build_rockery_tam_son_proto,
     build_royal_tree_proto,
     build_trung_thiem_interior_throne_set_proto,
@@ -946,12 +951,159 @@ def upgrade_t26(tile: dict) -> dict:
     return res
 
 
+# =====================================================================
+# CHU KỲ 10 (VÒNG 2): BỒI ĐẮP T01, T03, T13, T15, T06 LÊN ~98.5% NGÂN SÁCH
+# =====================================================================
+
+def _fill_sculpt_round2(
+    app: GlbSceneAppender,
+    target_tris: int,
+    prefix: str,
+    sample_z,
+    points: list,
+    proto_seq: list,
+    default_z: float = 0.15,
+    max_ground_z: float = 1.25,
+) -> int:
+    """Rải đều các đạo cụ cung đình vòng 2 theo tọa độ an toàn trong ngưỡng target_tris."""
+    added = 0
+    for idx_p, (xp, yp, yaw) in enumerate(points):
+        m_idx, m_tris, tag = proto_seq[idx_p % len(proto_seq)]
+        if app.total_tris + m_tris > target_tris:
+            break
+        zg = sample_z(xp, yp, default_z)
+        if zg > max_ground_z:
+            continue
+        if app.place_instance(f"{prefix}_{tag}_{idx_p}", m_idx, m_tris, xp, yp, max(zg, 0.05), yaw_deg=yaw):
+            added += 1
+    return added
+
+
+def upgrade_t01_c10(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    target_tris = int(app.poly_budget * 0.985)
+    idx_p02, t_p02 = app.register_prototype(build_p02_stone_lantern_pillar())
+    idx_p05, t_p05 = app.register_prototype(build_p05_flamboyant_tree())
+    idx_p10, t_p10 = app.register_prototype(build_p10_imperial_banner_stand())
+    idx_p09, t_p09 = app.register_prototype(build_p09_cuu_dinh())
+
+    pts_core = [(-17.5, float(yp), 0.0) for yp in range(-270, -184, 12)] + [(17.5, float(yp), 180.0) for yp in range(-270, -184, 12)]
+    for i, (xp, yp, yaw) in enumerate(pts_core):
+        if app.total_tris + t_p10 <= target_tris:
+            app.place_instance(f"V33_CoHieuThanDao_{i}", idx_p10, t_p10, xp, yp, 0.05, yaw_deg=yaw)
+        if i % 2 == 0 and app.total_tris + t_p02 <= target_tris:
+            app.place_instance(f"V33_DenTruDaThanDao_{i}", idx_p02, t_p02, xp + (2.0 if xp > 0 else -2.0), yp, 0.05, yaw_deg=yaw)
+
+    for i, (xp, yp) in enumerate([(-28.0, -295.0), (28.0, -295.0), (-28.0, -268.0), (28.0, -268.0)]):
+        if app.total_tris + t_p09 <= target_tris:
+            app.place_instance(f"V33_DinhDongKyDai_{i}", idx_p09, t_p09, xp, yp, 0.05, yaw_deg=45.0 * i)
+
+    k_flam = 0
+    for yp in range(-360, -188, 16):
+        for xp in (-94.0, -82.0, -68.0, -48.0, 48.0, 68.0, 82.0, 94.0):
+            if app.total_tris + t_p05 <= target_tris:
+                app.place_instance(f"V33_PhuongViQuangTruong_{k_flam}", idx_p05, t_p05, float(xp), float(yp), 0.05, yaw_deg=float((k_flam * 47) % 360))
+                k_flam += 1
+
+    res = app.save_and_update_metadata(33, "L7_UE5_HERO_INTERIOR_1880", True, "v33 Chu kỳ 10: Cờ hiệu P10, đèn trụ đá P02, đỉnh đồng P09 & rừng phượng vĩ P05")
+    print(f"[T01-c10] -> v33 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t03_c10(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    target_tris = int(app.poly_budget * 0.985)
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh"))
+    idx_p11, t_p11 = app.register_prototype(build_p11_mandarin_rank_stele())
+    idx_p10, t_p10 = app.register_prototype(build_p10_imperial_banner_stand())
+    idx_p02, t_p02 = app.register_prototype(build_p02_stone_lantern_pillar())
+    idx_p05, t_p05 = app.register_prototype(build_p05_flamboyant_tree())
+
+    # Bia phẩm hàm Quan Văn/Võ P11 & Cờ hiệu P10 dọc hai bên Thần đạo |X| >= 12.5m (giữ trống 100% lối đi bộ X=0)
+    pts = []
+    for yp in range(-68, -34, 6):
+        pts.append((-12.8, float(yp), 90.0))
+        pts.append((12.8, float(yp), 270.0))
+        pts.append((-16.5, float(yp), 90.0))
+        pts.append((16.5, float(yp), 270.0))
+    _fill_sculpt_round2(app, target_tris, "V32_ThaiDich", sample_z, pts, [(idx_p11, t_p11, "BiaP11"), (idx_p10, t_p10, "CoP10"), (idx_p02, t_p02, "DenP02")], default_z=1.50, max_ground_z=2.10)
+
+    for i, (xp, yp) in enumerate([(-64.0, -70.0), (64.0, -70.0), (-64.0, -45.0), (64.0, -45.0), (-56.0, -112.0), (56.0, -112.0)]):
+        if app.total_tris + t_p05 <= target_tris:
+            zg = sample_z(xp, yp, 0.25)
+            app.place_instance(f"V32_PhuongViThaiDich_{i}", idx_p05, t_p05, xp, yp, max(zg, 0.05), yaw_deg=55.0 * i)
+
+    res = app.save_and_update_metadata(32, "L7_UE5_HERO_INTERIOR_1880", True, "v32 Chu kỳ 10: Hàng bia phẩm hàm P11, cờ hiệu P10, đèn trụ đá P02 & phượng vĩ P05")
+    print(f"[T03-c10] -> v32 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t13_c10(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    target_tris = int(app.poly_budget * 0.985)
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh", "gach_vo_co"))
+    idx_p02, t_p02 = app.register_prototype(build_p02_stone_lantern_pillar())
+    idx_p05, t_p05 = app.register_prototype(build_p05_flamboyant_tree())
+    idx_p10, t_p10 = app.register_prototype(build_p10_imperial_banner_stand())
+
+    pts = [(-306.0, float(yp), 90.0) for yp in range(-150, 440, 26)] + [(-344.0, float(yp), 270.0) for yp in range(-150, 440, 26)]
+    _fill_sculpt_round2(app, target_tris, "V32_TayHT", sample_z, pts, [(idx_p05, t_p05, "PhuongP05"), (idx_p02, t_p02, "DenP02"), (idx_p10, t_p10, "CoP10")], default_z=0.20, max_ground_z=1.15)
+
+    res = app.save_and_update_metadata(32, "L7_UE5_HERO_INTERIOR_1880", True, "v32 Chu kỳ 10: Bồi đắp phượng vĩ P05, đèn trụ đá P02 & cờ hiệu P10 dọc Tây Hoàng Thành")
+    print(f"[T13-c10] -> v32 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t15_c10(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    target_tris = int(app.poly_budget * 0.985)
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_vuon", "co_xanh"))
+    idx_p02, t_p02 = app.register_prototype(build_p02_stone_lantern_pillar())
+    idx_p05, t_p05 = app.register_prototype(build_p05_flamboyant_tree())
+    idx_p09, t_p09 = app.register_prototype(build_p09_cuu_dinh())
+    idx_p10, t_p10 = app.register_prototype(build_p10_imperial_banner_stand())
+
+    for i, (xp, yp) in enumerate([(116.0, 152.0), (144.0, 152.0), (118.0, 218.0), (144.0, 218.0)]):
+        if app.total_tris + t_p09 <= target_tris:
+            app.place_instance(f"V32_DinhDongCoHa_{i}", idx_p09, t_p09, xp, yp, max(sample_z(xp, yp, 0.2), 0.05), yaw_deg=45.0 * i)
+
+    pts = [(xp, float(yp), 0.0) for yp in range(180, 445, 22) for xp in (96.0, 120.0, 142.0, 166.0)]
+    _fill_sculpt_round2(app, target_tris, "V32_CoHa", sample_z, pts, [(idx_p05, t_p05, "PhuongP05"), (idx_p02, t_p02, "DenP02"), (idx_p10, t_p10, "CoP10")], default_z=0.15, max_ground_z=1.15)
+
+    res = app.save_and_update_metadata(32, "L7_UE5_HERO_INTERIOR_1880", True, "v32 Chu kỳ 10: Đỉnh đồng P09, phượng vĩ P05, đèn trụ đá P02 & cờ lễ Vườn Cơ Hạ")
+    print(f"[T15-c10] -> v32 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t06_c10(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    target_tris = int(app.poly_budget * 0.985)
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh", "co_vuon"))
+    idx_p09, t_p09 = app.register_prototype(build_p09_cuu_dinh())
+    idx_p02, t_p02 = app.register_prototype(build_p02_stone_lantern_pillar())
+    idx_p05, t_p05 = app.register_prototype(build_p05_flamboyant_tree())
+    idx_p10, t_p10 = app.register_prototype(build_p10_imperial_banner_stand())
+    idx_p11, t_p11 = app.register_prototype(build_p11_mandarin_rank_stele())
+
+    for i, (xp, yp) in enumerate([(-18.0, 108.0), (18.0, 108.0), (-34.0, 142.0), (34.0, 142.0)]):
+        if app.total_tris + t_p09 <= target_tris:
+            app.place_instance(f"V32_DinhDongCanChanh_{i}", idx_p09, t_p09, xp, yp, max(sample_z(xp, yp, 0.12), 0.06), yaw_deg=45.0 * i)
+
+    pts = [(xp, yp, 0.0) for yp in (110.0, 118.0, 128.0, 138.0, 148.0, 155.0) for xp in (-65.0, -32.0, 32.0, 65.0)]
+    _fill_sculpt_round2(app, target_tris, "V32_CanChanh", sample_z, pts, [(idx_p05, t_p05, "PhuongP05"), (idx_p11, t_p11, "BiaP11"), (idx_p02, t_p02, "DenP02"), (idx_p10, t_p10, "CoP10")], default_z=0.12, max_ground_z=0.95)
+
+    res = app.save_and_update_metadata(32, "L7_UE5_HERO_INTERIOR_1880", True, "v32 Chu kỳ 10: 4 đỉnh đồng P09, bia phẩm hàm P11, đèn trụ đá P02 & phượng vĩ sân Cần Chánh")
+    print(f"[T06-c10] -> v32 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
 CYCLES = {
     1: [("T29", upgrade_t29), ("T30", upgrade_t30)],
     2: [("T28", upgrade_t28), ("T01", upgrade_t01)],
     4: [("T03", upgrade_t03), ("T13", upgrade_t13), ("T15", upgrade_t15)],
     5: [("T12", upgrade_t12), ("T14", upgrade_t14), ("T06", upgrade_t06), ("T01", upgrade_t01_v32)],
     6: [("T02", upgrade_t02), ("T04", upgrade_t04), ("T11", upgrade_t11), ("T26", upgrade_t26)],
+    10: [("T01", upgrade_t01_c10), ("T03", upgrade_t03_c10), ("T13", upgrade_t13_c10), ("T15", upgrade_t15_c10), ("T06", upgrade_t06_c10)],
 }
 
 

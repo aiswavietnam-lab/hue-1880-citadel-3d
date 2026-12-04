@@ -31,6 +31,11 @@ from hue_procedural_sculpt_upgrader import (  # noqa: E402
     build_kham_sanh_screen_proto,
     build_lotus_cluster_proto,
     build_ngu_binh_pine_grove_proto,
+    build_p02_stone_lantern_pillar,
+    build_p05_flamboyant_tree,
+    build_p09_cuu_dinh,
+    build_p10_imperial_banner_stand,
+    build_p11_mandarin_rank_stele,
     build_royal_tree_proto,
     build_trung_thiem_interior_throne_set_proto,
     export_sculpt_mesh_to_glb,
@@ -46,55 +51,6 @@ def build_p01_hex_lantern() -> SculptMesh:
         ang = k * math.pi / 3.0
         px, py = 0.27 * math.cos(ang), 0.27 * math.sin(ang)
         m.add_cylinder_axis("Mat_go_lim_den", (px, py, 0.22), (px, py, 0.90), 0.018, 0.018, segs=6, ao_val=0.84)
-    return m
-
-
-def build_p02_stone_lantern_pillar() -> SculptMesh:
-    m = SculptMesh("P02_den_tru_da")
-    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(0.42, 0.0), (0.34, 0.35), (0.22, 0.48), (0.20, 2.25), (0.36, 2.38), (0.32, 2.55)], segs=8, ao_bot=0.68, ao_top=0.95)
-    m.add_lathe_z("LanternEmissive", 0.0, 0.0, [(0.18, 2.55), (0.20, 2.95), (0.16, 3.05)], segs=8, ao_bot=0.95, ao_top=1.0)
-    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(0.38, 3.05), (0.24, 3.25), (0.04, 3.55)], segs=8, ao_bot=0.78, ao_top=0.98)
-    return m
-
-
-def build_p05_flamboyant_tree() -> SculptMesh:
-    m = SculptMesh("P05_cay_phuong_vi")
-    m.add_bezier_sweep("Mat_than_cay", [(0.0, 0.0, 0.0), (0.3, 0.1, 1.8), (-0.25, -0.15, 3.4), (0.15, 0.05, 4.6)], [0.36, 0.25, 0.18, 0.10], n_steps=10, n_sides=10, ao_val=0.76)
-    for dx, dy, cz, cr, ch in [(0.0, 0.0, 4.8, 3.1, 1.25), (-1.4, 0.9, 5.4, 2.3, 1.05), (1.4, -0.8, 5.5, 2.4, 1.05)]:
-        m.add_lathe_z("Mat_la_cay", dx, dy, [(0.2 * cr, cz - ch * 0.2), (cr, cz), (0.82 * cr, cz + ch * 0.45), (0.05 * cr, cz + ch)], segs=14, flute_amp=0.14, flute_freq=6, ao_bot=0.68, ao_top=0.96)
-        m.add_lathe_z("Mat_hoa_sen", dx + 0.3, dy - 0.2, [(0.25, cz + ch * 0.6), (cr * 0.62, cz + ch * 0.92), (0.08, cz + ch * 1.12)], segs=10, flute_amp=0.16, flute_freq=5, ao_bot=0.84, ao_top=1.0)
-    return m
-
-
-def build_p09_cuu_dinh() -> SculptMesh:
-    m = SculptMesh("P09_cuu_dinh_dong")
-    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(1.15, 0.0), (1.02, 0.32), (0.88, 0.42)], segs=8, ao_bot=0.68, ao_top=0.92)
-    m.add_lathe_z("Mat_dong_co_patina", 0.0, 0.0, [(0.42, 0.72), (0.68, 1.15), (0.72, 1.52), (0.54, 1.80), (0.62, 1.92), (0.48, 1.92)], segs=18, ao_bot=0.74, ao_top=0.96)
-    for ang_deg in (30.0, 150.0, 270.0):
-        rad = math.radians(ang_deg)
-        m.add_cylinder_axis("Mat_dong_co_patina", (0.46 * math.cos(rad), 0.46 * math.sin(rad), 0.42), (0.38 * math.cos(rad), 0.38 * math.sin(rad), 0.85), 0.09, 0.11, segs=10, ao_val=0.78)
-    for ang_deg in (0.0, 180.0):
-        rad = math.radians(ang_deg)
-        cx, cy = math.cos(rad), math.sin(rad)
-        m.add_bezier_sweep("Mat_thep_vang", [(cx * 0.62, cy * 0.62, 1.55), (cx * 0.84, cy * 0.84, 1.85), (cx * 0.78, cy * 0.78, 2.22), (cx * 0.56, cy * 0.56, 1.96)], [0.05, 0.06, 0.055, 0.045], n_steps=8, n_sides=8, ao_val=0.90)
-    return m
-
-
-def build_p10_imperial_banner_stand() -> SculptMesh:
-    m = SculptMesh("P10_linh_thi_ve_1880")
-    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(0.34, 0.0), (0.28, 0.25)], segs=8, ao_bot=0.68, ao_top=0.92)
-    m.add_cylinder_axis("Mat_son_son", (0.0, 0.0, 0.25), (0.0, 0.0, 3.25), 0.035, 0.025, segs=10, ao_val=0.82)
-    m.add_lathe_z("Mat_thep_vang", 0.0, 0.0, [(0.06, 3.25), (0.10, 3.42), (0.02, 3.68)], segs=8, ao_bot=0.88, ao_top=1.0)
-    m.add_box("Mat_vai_co_do", 0.42, 0.0, 2.15, 0.82, 0.04, 1.05, ao_bot=0.84, ao_top=0.96)
-    m.add_box("Mat_thep_vang", 0.42, 0.0, 2.42, 0.52, 0.06, 0.42, ao_bot=0.88, ao_top=0.98)
-    return m
-
-
-def build_p11_mandarin_rank_stele() -> SculptMesh:
-    m = SculptMesh("P11_quan_van_vo_1880")
-    m.add_box("Mat_da_thanh", 0.0, 0.0, 0.0, 0.52, 0.36, 0.28, ao_bot=0.66, ao_top=0.90)
-    m.add_box("Mat_da_thanh", 0.0, 0.0, 0.28, 0.34, 0.16, 1.15, ao_bot=0.72, ao_top=0.95)
-    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(0.19, 1.43), (0.21, 1.56), (0.06, 1.66)], segs=12, ao_bot=0.78, ao_top=0.98)
     return m
 
 

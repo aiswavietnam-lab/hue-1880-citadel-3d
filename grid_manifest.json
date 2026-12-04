@@ -41,11 +41,11 @@
       "elevation_z": 0.0,
       "poly_budget": 340000,
       "glb_path": "T01_ky_dai_quang_truong.glb",
-      "sha256": "d818848012d2b19883ac6a50f0f60cf1fd734250800ec228d1b8d5c7ee12bab3",
+      "sha256": "7fe7075a13a61a4f5d04560ab1c8c2912e4494baf8fcdc67f19778395a2c31f4",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 296331,
+        "triangle_count": 334883,
         "pivot_ok": true,
         "bbox_ok": false,
         "bounds_y_up": {
@@ -78,9 +78,9 @@
       ],
       "architectural_brief": "Bao gồm Kỳ Đài (pháo đài Nam Chánh tường gạch vồ & đá Thanh 3 tầng chóp cụt cao 17.5m + kỳ đài gỗ/cột cờ cao 37m dựng cờ vàng triều Nguyễn), đoạn tường Kinh Thành Vauban mặt Nam dài 320m, Cầu Kim Thủy đá vòm bắc qua Hào Kim Thủy (y=-255..-220m, cao độ nước -1.5m), và Quảng trường Ngọ Môn lát gạch/đá dẫn thẳng trục Thần đạo tới Ngọ Môn.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 32,
+      "version": 33,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 5: Bồi đắp đủ chuẩn 93% với dàn Thần Công chân Kỳ Đài, bình phong P14, vạc đồng P08, bonsai P13 & rừng cây hai cánh",
+      "orchestrator_note": "[v2_satellite_1to1 · v33] v33 Chu kỳ 10: Cờ hiệu P10, đèn trụ đá P02, đỉnh đồng P09 & rừng phượng vĩ P05",
       "reference_photos": [
         "05_qa_outputs/references/T01/ref_01.jpg",
         "05_qa_outputs/references/T01/ref_02.jpg",
@@ -104,7 +104,7 @@
         "05_qa_outputs/references/T01/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T01_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 296331,
+      "scene_triangle_count": 334883,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -236,11 +236,11 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T03_ho_thai_dich_cau_trung_dao.glb",
-      "sha256": "16a3e11505c1c86f21a7abb2ec3618b0606acf94987e0b4384a662f670ffee44",
+      "sha256": "f7d5c535b1251716b43ff9428a313cf528b9779f3d80f9f7d4b95a2906ff9060",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 302076,
+        "triangle_count": 308876,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -272,9 +272,9 @@
       ],
       "architectural_brief": "Hồ Thái Dịch kè đá Thanh chữ nhật trải ngang (cao độ mặt nước -1.20m) phủ cụm sen Huế; Cầu Trung Đạo đá vòm 3 nhịp bắc chính giữa trục Thần đạo hai đầu dựng cổng Tam Quan đồng thếp vàng (Ngưỡng Quan); tiếp nối là Sân Đại Triều Nghi 2 cấp lát đá Thanh & gạch Bát Tràng đặt hàng bia phẩm sơn (Chánh Nhất phẩm đến Cửu phẩm) hai bên Tả Văn - Hữu Võ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 4: Bài phường đồng Cầu Trung Đạo, 4 vạc đồng P08, bonsai sứ men lam P13, lan can bờ hồ & 43 cụm sen Hồ Thái Dịch",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 10: Hàng bia phẩm hàm P11, cờ hiệu P10, đèn trụ đá P02 & phượng vĩ P05",
       "reference_photos": [
         "05_qa_outputs/references/T03/ref_01.jpg",
         "05_qa_outputs/references/T03/ref_02.jpg",
@@ -301,7 +301,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 302076,
+      "scene_triangle_count": 308876,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -531,11 +531,11 @@
       "elevation_z": 0.0,
       "poly_budget": 620000,
       "glb_path": "T06_dien_can_chanh.glb",
-      "sha256": "c8adb0c8f639f29704c5674419d07b8781769bdab849d39f615d866323c50210",
+      "sha256": "7f4e34cf5c46583bf55b8ea5a2b38b4efa40e1bf36ec8a4a6484215d1ab24d34",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 587000,
+        "triangle_count": 595440,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -570,9 +570,9 @@
       ],
       "architectural_brief": "Phục dựng nguyên bản 1880 (đã mất 1947) nơi Vua Tự Đức thiết thường triều hằng ngày: kiến trúc Trùng thiềm điệp ốc quy mô lớn nhất Tử Cấm Thành (Tiền điện 7 gian 2 chái, Chính điện 5 gian 2 chái, mặt bằng ~42.0m × 27.0m trên nền đá Thanh cao 1.15m có lan can đá chạm). Cột gỗ lim cao 4.60m sơn son thếp vàng không vẽ rồng mà chạm tinh xảo, mái lợp ngói Hoàng lưu ly, cổ diêm pháp lam Huế. Hai bên cánh có Tả/Hữu Tùng Viện và trường lang nối sang Đại Cung Môn & Điện Càn Thành.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 5: Fix Z-fighting nền, Nội thất Chính điện Cần Chánh, vạc đồng P08, bonsai P13 & cây cảnh sân điện",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 10: 4 đỉnh đồng P09, bia phẩm hàm P11, đèn trụ đá P02 & phượng vĩ sân Cần Chánh",
       "reference_photos": [
         "05_qa_outputs/references/T06/ref_01.jpg",
         "05_qa_outputs/references/T06/ref_02.jpg",
@@ -599,7 +599,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 587000,
+      "scene_triangle_count": 595440,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -1226,11 +1226,11 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T13_cua_chuong_duc_tay_ht.glb",
-      "sha256": "839950fe01c6637486d6a0b9ec39ee0778a74d0264dc7e9c3d4f2ef56e3eebcc",
+      "sha256": "b5873d0845408a9d2744624f570be63306f862c3c2e58e2f25bf6f4e580b9e4d",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 301956,
+        "triangle_count": 315060,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1262,9 +1262,9 @@
       ],
       "architectural_brief": "Tuyến tường Tây Hoàng Thành cao 4.0m (x=-311m), Cửa Chương Đức 2 tầng tam quan, dải vườn & sân đệm phía Tây Thế Tổ Miếu và Cung Diên Thọ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 4: Nội thất Vọng Lâu Chương Đức, bình phong P14, bonsai P13, 56 cây đại/thông & 53 nhịp lan can đèn lồng Tây Hoàng Thành",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 10: Bồi đắp phượng vĩ P05, đèn trụ đá P02 & cờ hiệu P10 dọc Tây Hoàng Thành",
       "reference_photos": [
         "05_qa_outputs/references/T13/ref_01.jpg",
         "05_qa_outputs/references/T13/ref_02.jpg",
@@ -1292,7 +1292,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 301956
+      "scene_triangle_count": 315060
     },
     {
       "tile_id": "T14",
@@ -1417,11 +1417,11 @@
       "elevation_z": 0.0,
       "poly_budget": 360000,
       "glb_path": "T15_co_ha_duyet_thi_duong.glb",
-      "sha256": "39688ea7e3a2103e153bd8c1fd335453b4c82b73f859b9bfe2bd881f08f019ce",
+      "sha256": "3937a428f6fb58727ec0d8c99ecfa548032da660c907fd910051844e9062804f",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 339887,
+        "triangle_count": 354567,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1452,9 +1452,9 @@
       ],
       "architectural_brief": "Góc Đông Bắc Hoàng Thành: Duyệt Thị Đường, Thái Bình Lâu, khu Vườn Cơ Hạ mở rộng (hồ sen, đảo non bộ, đình tạ Thanh lưu ly) và góc tường Đông Bắc Hoàng Thành.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 4: Nội thất Duyệt Thị Đường, 4 non bộ Tam Sơn, 4 bình phong khảm sành, bonsai P13 & vườn cây Cơ Hạ",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 10: Đỉnh đồng P09, phượng vĩ P05, đèn trụ đá P02 & cờ lễ Vườn Cơ Hạ",
       "reference_photos": [
         "05_qa_outputs/references/T15/ref_01.jpg",
         "05_qa_outputs/references/T15/ref_02.jpg",
@@ -1482,7 +1482,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 339887
+      "scene_triangle_count": 354567
     },
     {
       "tile_id": "T16",
