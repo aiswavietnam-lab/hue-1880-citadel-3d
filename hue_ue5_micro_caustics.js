@@ -41,6 +41,11 @@ export const MASONRY_MICRO_NORMAL_GLSL = /* glsl */ `
       vec3 worldPerturbN = vec3(gradStepN.x, 0.0, gradStepN.y) * absNyN + vec3(gradStepN.x, gradStepN.y, gradStepN.x) * wallFactorN * 0.55;
       normal = normalize(normal + mat3(viewMatrix) * worldPerturbN);
     }
+    float farFlatMaskN = smoothstep(110.0, 420.0, microDistN) * smoothstep(0.82, 0.96, absNyN);
+    if (farFlatMaskN > 0.01) {
+      vec3 geoViewN = normalize(mat3(viewMatrix) * wnN);
+      normal = normalize(mix(normal, geoViewN, farFlatMaskN * 0.78));
+    }
 `;
 
 export const LACQUER_MICRO_RELIEF_GLSL = /* glsl */ `

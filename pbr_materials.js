@@ -281,6 +281,7 @@ export class HuePbrMaterialLibrary {
       tex.repeat.set(customRepeat[0], customRepeat[1]);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = this.currentAniso;
       tex.colorSpace = isSrgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       tex.userData = { ...(tex.userData || {}), shared: true };
       this.textureCache.set(key, tex);
@@ -405,7 +406,10 @@ export class HuePbrMaterialLibrary {
     }
 
     for (const tex of this.textureCache.values()) {
-      tex.anisotropy = this.currentAniso;
+      if (tex.anisotropy !== this.currentAniso) {
+        tex.anisotropy = this.currentAniso;
+        if (tex.image) tex.needsUpdate = true;
+      }
     }
     for (const mat of this.upgradedMaterials) {
       const b = mat.userData.baseNormalScale || 0.8;
