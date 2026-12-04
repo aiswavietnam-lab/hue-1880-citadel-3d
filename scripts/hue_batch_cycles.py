@@ -813,11 +813,145 @@ def upgrade_t01_v32(tile: dict) -> dict:
     return res
 
 
+# =====================================================================
+# CHU KỲ 6: CUNG ĐIỆN LÕI HOÀNG THÀNH (T02, T04, T11, T26 -> v31 L7)
+# =====================================================================
+
+def upgrade_t02(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T02] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T02", dy=-0.35)
+    target_tris = int(app.poly_budget * 0.998)
+
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh"))
+    idx_int, tris_int = app.register_prototype(build_trung_thiem_interior_throne_set_proto())
+    idx_caul, tris_caul = app.register_prototype(build_imperial_bronze_cauldron_proto())
+    idx_scr, tris_scr = app.register_prototype(build_kham_sanh_screen_proto())
+    idx_bon, tris_bon = app.register_prototype(build_bonsai_pot_proto())
+    idx_tree, tris_tree = app.register_prototype(build_royal_tree_proto("Proto_CayDaiNgoMon_T02"))
+
+    app.place_instance("INT_NoiThat_LauNguPhung_Tang2", idx_int, tris_int, 0.0, -132.2, 9.20, yaw_deg=0.0, scale_xyz=(0.56, 0.56, 0.56))
+    for i, (xp, yp) in enumerate([(-22.0, -162.0), (22.0, -162.0)]):
+        if app.total_tris + tris_caul <= target_tris:
+            app.place_instance(f"V31_VacDongNgoMon_{i}", idx_caul, tris_caul, xp, yp, max(sample_z(xp, yp, 0.25), 0.05), yaw_deg=45.0 * i)
+    for i, (xp, yp) in enumerate([(-34.0, -162.0), (34.0, -162.0)]):
+        if app.total_tris + tris_scr <= target_tris:
+            app.place_instance(f"V31_BinhPhongNgoMon_{i}", idx_scr, tris_scr, xp, yp, max(sample_z(xp, yp, 0.25), 0.05), yaw_deg=0.0)
+    k_bon = 0
+    for xp, yp in [(-16.0, -158.0), (16.0, -158.0), (-16.0, -142.0), (16.0, -142.0), (-16.0, -122.0), (16.0, -122.0), (-26.0, -148.0), (26.0, -148.0)]:
+        if app.total_tris + tris_bon <= target_tris:
+            app.place_instance(f"V31_ChauBonsaiNgoMon_{k_bon}", idx_bon, tris_bon, xp, yp, max(sample_z(xp, yp, 0.06), 0.05), yaw_deg=20.0 * k_bon)
+            k_bon += 1
+    for i, (xp, yp) in enumerate([(-58.0, -162.0), (58.0, -162.0), (-58.0, -124.0), (58.0, -124.0), (-45.0, -124.0), (45.0, -124.0)]):
+        if app.total_tris + tris_tree <= target_tris:
+            app.place_instance(f"V31_CayDaiNgoMon_{i}", idx_tree, tris_tree, xp, yp, max(sample_z(xp, yp, 0.06), 0.05), yaw_deg=60.0 * i)
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L7_UE5_HERO_INTERIOR_1880",
+        interior_ready=True,
+        note="v31 Chu kỳ 6: Fix Z-fighting nền, Nội thất Lầu Ngũ Phụng, vạc đồng P08, bình phong P14 & bonsai Ngọ Môn",
+    )
+    print(f"[T02] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t04(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T04] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T04", dy=-0.35)
+    target_tris = int(app.poly_budget * 0.999)
+
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh"))
+    idx_caul, tris_caul = app.register_prototype(build_imperial_bronze_cauldron_proto())
+    idx_bon, tris_bon = app.register_prototype(build_bonsai_pot_proto())
+
+    for i, (xp, yp) in enumerate([(-20.0, -22.0), (20.0, -22.0)]):
+        if app.total_tris + tris_caul <= target_tris:
+            app.place_instance(f"V31_VacDongThaiHoa_{i}", idx_caul, tris_caul, xp, yp, max(sample_z(xp, yp, 0.52), 0.10), yaw_deg=45.0 * i)
+    k_bon = 0
+    for xp, yp in [(-14.0, -26.0), (14.0, -26.0), (-26.0, -14.0), (26.0, -14.0)]:
+        if app.total_tris + tris_bon <= target_tris:
+            app.place_instance(f"V31_ChauBonsaiThaiHoa_{k_bon}", idx_bon, tris_bon, xp, yp, max(sample_z(xp, yp, 0.52), 0.10), yaw_deg=30.0 * k_bon)
+            k_bon += 1
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L7_UE5_HERO_INTERIOR_1880",
+        interior_ready=True,
+        note="v31 Chu kỳ 6: Fix Z-fighting nền Đại Triều Nghi & bổ sung vạc đồng P08, bonsai sứ men lam P13 thềm Điện Thái Hòa",
+    )
+    print(f"[T04] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t11(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T11] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T11", dy=-0.35)
+    target_tris = int(app.poly_budget * 0.999)
+
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh"))
+    idx_int, tris_int = app.register_prototype(build_trung_thiem_interior_throne_set_proto())
+    idx_caul, tris_caul = app.register_prototype(build_imperial_bronze_cauldron_proto())
+    idx_bon, tris_bon = app.register_prototype(build_bonsai_pot_proto())
+
+    app.place_instance("INT_NoiThat_CungDienTho_ChinhDien", idx_int, tris_int, -239.0, 195.0, 0.71, yaw_deg=0.0, scale_xyz=(0.70, 0.70, 0.74))
+    for i, (xp, yp) in enumerate([(-246.0, 168.0), (-232.0, 168.0)]):
+        if app.total_tris + tris_caul <= target_tris:
+            app.place_instance(f"V31_VacDongDienTho_{i}", idx_caul, tris_caul, xp, yp, max(sample_z(xp, yp, 0.14), 0.10), yaw_deg=45.0 * i)
+    k_bon = 0
+    for xp, yp in [(-252.0, 174.0), (-226.0, 174.0), (-252.0, 156.0), (-226.0, 156.0), (-248.0, 140.0), (-230.0, 140.0)]:
+        if app.total_tris + tris_bon <= target_tris:
+            app.place_instance(f"V31_ChauBonsaiDienTho_{k_bon}", idx_bon, tris_bon, xp, yp, max(sample_z(xp, yp, 0.14), 0.10), yaw_deg=25.0 * k_bon)
+            k_bon += 1
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L7_UE5_HERO_INTERIOR_1880",
+        interior_ready=True,
+        note="v31 Chu kỳ 6: Fix Z-fighting nền, Nội thất Chính điện Cung Diên Thọ, vạc đồng P08 & bonsai sứ men lam P13",
+    )
+    print(f"[T11] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t26(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T26] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T26", dy=-0.35)
+    target_tris = int(app.poly_budget * 0.998)
+
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh", "gach_vo_co"))
+    idx_can, tris_can = app.register_prototype(build_imperial_bronze_cannon_cart_proto())
+    idx_tree, tris_tree = app.register_prototype(build_royal_tree_proto("Proto_CayDaiVaubanDong_T26"))
+
+    for i, yp in enumerate((-90.0, 130.0)):
+        if app.total_tris + tris_can <= target_tris:
+            app.place_instance(f"V31_PhaoDaiVaubanDong_{i}", idx_can, tris_can, 1001.5, yp, 8.10, yaw_deg=270.0)
+    k_tree = 0
+    for yp in (-240.0, -80.0, 60.0, 220.0, 420.0, 650.0, 920.0):
+        if app.total_tris + tris_tree <= target_tris:
+            zg = max(sample_z(955.0, yp, 1.54), 0.10)
+            app.place_instance(f"V31_CayDaiVaubanDong_{k_tree}", idx_tree, tris_tree, 955.0, yp, zg, yaw_deg=45.0 * k_tree)
+            k_tree += 1
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L6_PHOTOREAL_AO_WEATHERED",
+        interior_ready=False,
+        note="v31 Chu kỳ 6: Fix Z-fighting nền Thành Vauban Đông, bổ sung 2 Thần Công mặt thành & hàng cây đại chân thành",
+    )
+    print(f"[T26] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
 CYCLES = {
     1: [("T29", upgrade_t29), ("T30", upgrade_t30)],
     2: [("T28", upgrade_t28), ("T01", upgrade_t01)],
     4: [("T03", upgrade_t03), ("T13", upgrade_t13), ("T15", upgrade_t15)],
     5: [("T12", upgrade_t12), ("T14", upgrade_t14), ("T06", upgrade_t06), ("T01", upgrade_t01_v32)],
+    6: [("T02", upgrade_t02), ("T04", upgrade_t04), ("T11", upgrade_t11), ("T26", upgrade_t26)],
 }
 
 
