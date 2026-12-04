@@ -737,8 +737,11 @@ function buildMasterTerrainGuide() {
 
   const ground = new THREE.Mesh(new THREE.CircleGeometry(8200, 64), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.09, -450);
+  ground.position.set(0, -0.68, -450);
   ground.receiveShadow = true;
+  ground.material.polygonOffset = true;
+  ground.material.polygonOffsetFactor = 4;
+  ground.material.polygonOffsetUnits = 4;
   freezeStaticObject(ground);
   terrainGroup.add(ground);
   terrainGroundMeshes.push(ground);
@@ -751,8 +754,11 @@ function buildMasterTerrainGuide() {
     })
   );
   hoangThanhBase.rotation.x = -Math.PI / 2;
-  hoangThanhBase.position.copy(planToThree(-17, 145, -0.06));
+  hoangThanhBase.position.copy(planToThree(-17, 145, -0.56));
   hoangThanhBase.receiveShadow = true;
+  hoangThanhBase.material.polygonOffset = true;
+  hoangThanhBase.material.polygonOffsetFactor = 4;
+  hoangThanhBase.material.polygonOffsetUnits = 4;
   freezeStaticObject(hoangThanhBase);
   terrainGroup.add(hoangThanhBase);
   terrainGroundMeshes.push(hoangThanhBase);
@@ -765,8 +771,11 @@ function buildMasterTerrainGuide() {
     })
   );
   tuCamThanhBase.rotation.x = -Math.PI / 2;
-  tuCamThanhBase.position.copy(planToThree(0, 211, -0.04));
+  tuCamThanhBase.position.copy(planToThree(0, 211, -0.48));
   tuCamThanhBase.receiveShadow = true;
+  tuCamThanhBase.material.polygonOffset = true;
+  tuCamThanhBase.material.polygonOffsetFactor = 4;
+  tuCamThanhBase.material.polygonOffsetUnits = 4;
   freezeStaticObject(tuCamThanhBase);
   terrainGroup.add(tuCamThanhBase);
   terrainGroundMeshes.push(tuCamThanhBase);
@@ -779,8 +788,11 @@ function buildMasterTerrainGuide() {
     })
   );
   axisRoad.rotation.x = -Math.PI / 2;
-  axisRoad.position.copy(planToThree(0, -54.5, 0.01));
+  axisRoad.position.copy(planToThree(0, -54.5, -0.42));
   axisRoad.receiveShadow = true;
+  axisRoad.material.polygonOffset = true;
+  axisRoad.material.polygonOffsetFactor = 4;
+  axisRoad.material.polygonOffsetUnits = 4;
   freezeStaticObject(axisRoad);
   terrainGroup.add(axisRoad);
   terrainGroundMeshes.push(axisRoad);

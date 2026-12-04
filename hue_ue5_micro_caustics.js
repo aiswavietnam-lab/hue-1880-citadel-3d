@@ -58,9 +58,27 @@ export const LACQUER_MICRO_RELIEF_GLSL = /* glsl */ `
         1.0
       );
       if (metalness > 0.35) {
-        diffuseColor.rgb *= mix(1.0, 1.06, microMask * (0.5 + lacquerGrain));
+        vec3 goldSun = normalize(uUe5SunDir);
+        float sunWarm = clamp(dot(wn, goldSun) * 0.5 + 0.5, 0.0, 1.0) * smoothstep(0.65, 0.08, max(goldSun.y, 0.02));
+        diffuseColor.rgb *= mix(1.0, 1.08, microMask * (0.5 + lacquerGrain));
+        diffuseColor.rgb += uUe5SunColor * vec3(0.06, 0.042, 0.012) * sunWarm * (0.4 + 0.6 * microMask);
       }
     }
+`;
+
+export const FOLIAGE_MULTI_GUST_GLSL = /* glsl */ `
+  float hueCanopyMask = smoothstep(0.55, 5.0, hueWorldRaw.y);
+  float hueLotusMask = smoothstep(0.08, 0.45, hueWorldRaw.y) * (1.0 - smoothstep(0.50, 0.90, hueWorldRaw.y)) * 0.28;
+  float hueSway = max(hueCanopyMask, hueLotusMask);
+  if (hueSway > 0.001) {
+    float macroField = sin(hueWorldRaw.x * 0.045 - hueWorldRaw.z * 0.038 + uHueWindTime * 0.72);
+    float gustEnv = 0.62 + 0.38 * macroField;
+    float wPhase = uHueWindTime * 1.48 + hueWorldRaw.x * 0.24 + hueWorldRaw.z * 0.19;
+    float flutter = sin(wPhase * 2.65 + hueWorldRaw.y * 0.85) * 0.016;
+    float gust = (sin(wPhase) * 0.056 + cos(wPhase * 1.83 + hueWorldRaw.y * 0.42) * 0.026) * gustEnv + flutter;
+    transformed.x += gust * hueSway;
+    transformed.z += (gust * 0.74 + cos(wPhase * 1.37) * 0.018 * gustEnv) * hueSway;
+  }
 `;
 
 export const WATER_CAUSTICS_GLSL = /* glsl */ `

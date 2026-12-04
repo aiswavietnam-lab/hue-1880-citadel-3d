@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { ue5Uniforms } from "./hue_ue5_engine.js";
-import { MASONRY_MICRO_RELIEF_GLSL, MASONRY_MICRO_NORMAL_GLSL, LACQUER_MICRO_RELIEF_GLSL } from "./hue_ue5_micro_caustics.js";
+import {
+  MASONRY_MICRO_RELIEF_GLSL,
+  MASONRY_MICRO_NORMAL_GLSL,
+  LACQUER_MICRO_RELIEF_GLSL,
+  FOLIAGE_MULTI_GUST_GLSL,
+} from "./hue_ue5_micro_caustics.js";
 
 /**
  * hue_realism_shaders.js — Bộ Shader Chân Thực Khí Hậu Huế, Lumen GI Đa Nảy, Clearcoat Sơn Mài & Tán Xạ Dưới Bề Mặt Lá (UE5)
@@ -77,15 +82,7 @@ varying float vHueArchOcc;
 function buildVertexBeforeProject(mode) {
   const windBlock =
     mode === HUE_REALISM_MODES.FOLIAGE_WIND
-      ? /* glsl */ `
-  float hueCanopyMask = smoothstep(0.65, 5.2, hueWorldRaw.y);
-  if (hueCanopyMask > 0.001) {
-    float wPhase = uHueWindTime * 1.45 + hueWorldRaw.x * 0.23 + hueWorldRaw.z * 0.19;
-    float gust = sin(wPhase) * 0.055 + cos(wPhase * 1.83 + hueWorldRaw.y * 0.4) * 0.024;
-    transformed.x += gust * hueCanopyMask;
-    transformed.z += gust * 0.72 * hueCanopyMask;
-  }
-`
+      ? FOLIAGE_MULTI_GUST_GLSL
       : "";
 
   return /* glsl */ `
