@@ -236,11 +236,11 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T03_ho_thai_dich_cau_trung_dao.glb",
-      "sha256": "a59a9f7f661ec3d4a127b679bd1ee343eb1444b566ec3386264ea0541b814e83",
+      "sha256": "16a3e11505c1c86f21a7abb2ec3618b0606acf94987e0b4384a662f670ffee44",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 236172,
+        "triangle_count": 302076,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -271,10 +271,10 @@
         "P11_quan_van_vo_1880"
       ],
       "architectural_brief": "Hồ Thái Dịch kè đá Thanh chữ nhật trải ngang (cao độ mặt nước -1.20m) phủ cụm sen Huế; Cầu Trung Đạo đá vòm 3 nhịp bắc chính giữa trục Thần đạo hai đầu dựng cổng Tam Quan đồng thếp vàng (Ngưỡng Quan); tiếp nối là Sân Đại Triều Nghi 2 cấp lát đá Thanh & gạch Bát Tràng đặt hàng bia phẩm sơn (Chánh Nhất phẩm đến Cửu phẩm) hai bên Tả Văn - Hữu Võ.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-70,70] × Y[-116,-32] (140×84m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 4: Bài phường đồng Cầu Trung Đạo, 4 vạc đồng P08, bonsai sứ men lam P13, lan can bờ hồ & 43 cụm sen Hồ Thái Dịch",
       "reference_photos": [
         "05_qa_outputs/references/T03/ref_01.jpg",
         "05_qa_outputs/references/T03/ref_02.jpg",
@@ -301,7 +301,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 236172,
+      "scene_triangle_count": 302076,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -1226,11 +1226,11 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T13_cua_chuong_duc_tay_ht.glb",
-      "sha256": "e059a9ecfac638b633b22606f5352b02d258ea40f87601fa150436e5b75c342d",
+      "sha256": "839950fe01c6637486d6a0b9ec39ee0778a74d0264dc7e9c3d4f2ef56e3eebcc",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 191562,
+        "triangle_count": 301956,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1261,10 +1261,10 @@
         "P14_binh_phong_gach_kham_sanh"
       ],
       "architectural_brief": "Tuyến tường Tây Hoàng Thành cao 4.0m (x=-311m), Cửa Chương Đức 2 tầng tam quan, dải vườn & sân đệm phía Tây Thế Tổ Miếu và Cung Diên Thọ.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-350,-295] × Y[-176,466] (55×642m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 4: Nội thất Vọng Lâu Chương Đức, bình phong P14, bonsai P13, 56 cây đại/thông & 53 nhịp lan can đèn lồng Tây Hoàng Thành",
       "reference_photos": [
         "05_qa_outputs/references/T13/ref_01.jpg",
         "05_qa_outputs/references/T13/ref_02.jpg",
@@ -1292,7 +1292,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 191562
+      "scene_triangle_count": 301956
     },
     {
       "tile_id": "T14",
@@ -1417,11 +1417,11 @@
       "elevation_z": 0.0,
       "poly_budget": 360000,
       "glb_path": "T15_co_ha_duyet_thi_duong.glb",
-      "sha256": "fcc0514c294d522870256d11270f81b56197a1a3cac892cb2c3d3a78904ab268",
+      "sha256": "39688ea7e3a2103e153bd8c1fd335453b4c82b73f859b9bfe2bd881f08f019ce",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 237917,
+        "triangle_count": 339887,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1451,10 +1451,10 @@
         "P13_chau_bonsai_su_men_lam"
       ],
       "architectural_brief": "Góc Đông Bắc Hoàng Thành: Duyệt Thị Đường, Thái Bình Lâu, khu Vườn Cơ Hạ mở rộng (hồ sen, đảo non bộ, đình tạ Thanh lưu ly) và góc tường Đông Bắc Hoàng Thành.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[70,190] × Y[40,466] (120×426m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 4: Nội thất Duyệt Thị Đường, 4 non bộ Tam Sơn, 4 bình phong khảm sành, bonsai P13 & vườn cây Cơ Hạ",
       "reference_photos": [
         "05_qa_outputs/references/T15/ref_01.jpg",
         "05_qa_outputs/references/T15/ref_02.jpg",
@@ -1482,7 +1482,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 237917
+      "scene_triangle_count": 339887
     },
     {
       "tile_id": "T16",

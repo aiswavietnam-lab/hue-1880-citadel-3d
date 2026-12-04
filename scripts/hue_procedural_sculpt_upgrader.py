@@ -1078,3 +1078,99 @@ def build_trung_thiem_interior_throne_set_proto() -> SculptMesh:
             [0.05, 0.06, 0.05, 0.035], n_steps=14, n_sides=8, ao_val=0.94,
         )
     return m
+
+
+def build_royal_tree_proto(name: str = "Proto_CayCoThuCungDinh_1880") -> SculptMesh:
+    """Cây cổ thụ cung đình Huế (đại/sứ/phượng vĩ) thân uốn Bezier & 4 tầng tán hữu cơ."""
+    m = SculptMesh(name)
+    m.add_bezier_sweep(
+        "Mat_than_cay",
+        [(0.0, 0.0, 0.0), (0.25, -0.15, 1.5), (-0.2, 0.2, 3.0), (0.05, 0.05, 4.2)],
+        [0.34, 0.24, 0.18, 0.10], n_steps=10, n_sides=10, ao_val=0.76,
+    )
+    canopies = [
+        (0.0, 0.0, 4.4, 2.4, 1.35),
+        (-1.1, 0.8, 5.1, 1.9, 1.15),
+        (1.1, -0.7, 5.3, 1.85, 1.15),
+        (0.0, 0.1, 6.0, 1.65, 1.10),
+    ]
+    for dx, dy, cz, cr, ch in canopies:
+        m.add_lathe_z(
+            "Mat_la_cay", dx, dy,
+            [(0.2 * cr, cz - ch * 0.2), (cr, cz), (0.8 * cr, cz + ch * 0.45), (0.05 * cr, cz + ch)],
+            segs=14, flute_amp=0.14, flute_freq=6, ao_bot=0.66, ao_top=0.96,
+        )
+    return m
+
+
+def build_imperial_arch_pai_lou_proto() -> SculptMesh:
+    """Bài phường đồng pháp lam & cột đá Thanh 3 gian (chừa thông thủy giữa rộng >= 8.2m cho lối đi bộ)."""
+    m = SculptMesh("Proto_BaiPhuongDongPhapLam_1880")
+    for sx in (-6.6, -4.4, 4.4, 6.6):
+        h_col = 6.2 if abs(sx) < 5.0 else 4.9
+        m.add_box("Mat_da_thanh", sx, 0.0, 0.0, 0.85, 0.85, 0.65, ao_bot=0.68, ao_top=0.92)
+        m.add_lathe_z("Mat_phap_lam_hue", sx, 0.0, [(0.24, 0.65), (0.20, h_col), (0.28, h_col + 0.18), (0.06, h_col + 0.55)], segs=12, ao_bot=0.74, ao_top=0.98)
+    # Thanh xà ngang nối gian chính (cao 4.8m - 5.9m) để tuyệt đối không cản người đi bộ dưới cầu
+    m.add_box("Mat_phap_lam_hue", 0.0, 0.0, 4.95, 9.2, 0.42, 0.52, ao_bot=0.80, ao_top=0.96)
+    m.add_box("Mat_thep_vang", 0.0, 0.0, 5.47, 3.6, 0.48, 0.46, ao_bot=0.84, ao_top=0.98)
+    m.add_hue_curved_roof("Mat_hoang_luu_ly", "Mat_thep_vang", 0.0, 0.0, 5.92, 6.8, 1.5, 0.85, rib_step_x=0.55)
+    for sx in (-5.5, 5.5):
+        m.add_box("Mat_phap_lam_hue", sx, 0.0, 3.95, 2.3, 0.36, 0.42, ao_bot=0.78, ao_top=0.95)
+        m.add_hue_curved_roof("Mat_thanh_luu_ly", "Mat_thep_vang", sx, 0.0, 4.38, 2.8, 1.2, 0.55, rib_step_x=0.55)
+    return m
+
+
+def build_kham_sanh_screen_proto() -> SculptMesh:
+    """Bình phong gạch khảm sành sứ (P14) + bệ đá Thanh & lư hương."""
+    m = SculptMesh("Proto_BinhPhongKhamSanh_P14_1880")
+    m.add_box("Mat_da_thanh", 0.0, 0.0, 0.0, 5.2, 1.5, 0.42, ao_bot=0.68, ao_top=0.92)
+    m.add_box("Mat_tuong_voi", 0.0, 0.0, 0.42, 4.4, 0.55, 2.65, ao_bot=0.74, ao_top=0.95)
+    m.add_box("Mat_phap_lam_hue", 0.0, 0.28, 0.72, 3.6, 0.12, 2.0, ao_bot=0.82, ao_top=0.96)
+    m.add_box("Mat_phap_lam_hue", 0.0, -0.28, 0.72, 3.6, 0.12, 2.0, ao_bot=0.82, ao_top=0.96)
+    m.add_hue_curved_roof("Mat_hoang_luu_ly", "Mat_thep_vang", 0.0, 0.0, 3.02, 5.0, 1.1, 0.55, rib_step_x=0.50)
+    for sx in (-2.35, 2.35):
+        m.add_lathe_z("Mat_su_men_lam", sx, 0.0, [(0.26, 0.42), (0.30, 1.8), (0.26, 3.15)], segs=12, ao_bot=0.78, ao_top=0.96)
+        m.add_lathe_z("Mat_thep_vang", sx, 0.0, [(0.16, 3.15), (0.04, 3.55)], segs=10, ao_bot=0.86, ao_top=0.98)
+    return m
+
+
+def build_imperial_bronze_cauldron_proto() -> SculptMesh:
+    """Vạc đồng / Lư hương cung đình đặt trên bệ đá Thanh bát giác (P08)."""
+    m = SculptMesh("Proto_VacDongLuHuong_P08_1880")
+    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(1.25, 0.0), (1.12, 0.28), (0.95, 0.52)], segs=8, ao_bot=0.68, ao_top=0.92)
+    m.add_lathe_z("Mat_dong_co_patina", 0.0, 0.0, [(0.52, 0.52), (0.78, 0.98), (0.82, 1.32), (0.64, 1.56), (0.72, 1.66), (0.58, 1.66)], segs=18, ao_bot=0.72, ao_top=0.96)
+    for ang_deg in (0.0, 90.0, 180.0, 270.0):
+        rad = math.radians(ang_deg)
+        cx, cy = math.cos(rad), math.sin(rad)
+        m.add_bezier_sweep(
+            "Mat_dong_co_patina",
+            [(cx * 0.72, cy * 0.72, 1.15), (cx * 0.96, cy * 0.96, 1.45), (cx * 0.88, cy * 0.88, 1.82), (cx * 0.68, cy * 0.68, 1.62)],
+            [0.055, 0.065, 0.06, 0.05], n_steps=8, n_sides=8, ao_val=0.88,
+        )
+    return m
+
+
+def build_bonsai_pot_proto() -> SculptMesh:
+    """Chậu bonsai sứ men lam lục giác (P13) & cây tùng uốn thế long giáng."""
+    m = SculptMesh("Proto_ChauBonsaiSuMenLam_P13_1880")
+    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(0.48, 0.0), (0.42, 0.38)], segs=6, ao_bot=0.68, ao_top=0.90)
+    m.add_lathe_z("Mat_su_men_lam", 0.0, 0.0, [(0.44, 0.38), (0.58, 0.82), (0.62, 0.88), (0.48, 0.88)], segs=6, ao_bot=0.74, ao_top=0.96)
+    m.add_bezier_sweep(
+        "Mat_than_cay",
+        [(0.0, 0.0, 0.82), (0.28, 0.14, 1.25), (-0.24, -0.10, 1.68), (0.10, 0.08, 2.05)],
+        [0.11, 0.085, 0.065, 0.04], n_steps=8, n_sides=8, ao_val=0.76,
+    )
+    for dx, dy, cz, cr in [(0.26, 0.12, 1.42, 0.42), (-0.22, -0.10, 1.78, 0.46), (0.10, 0.08, 2.12, 0.52)]:
+        m.add_lathe_z("Mat_la_cay", dx, dy, [(0.12 * cr, cz - 0.15), (cr, cz), (0.72 * cr, cz + 0.22), (0.04 * cr, cz + 0.36)], segs=10, flute_amp=0.12, flute_freq=5, ao_bot=0.70, ao_top=0.96)
+    return m
+
+
+def build_rockery_tam_son_proto() -> SculptMesh:
+    """Non bộ Tam Sơn đá vôi + bể cạn lục giác trong vườn ngự uyển Huế 1880."""
+    m = SculptMesh("Proto_NonBoTamSon_1880")
+    m.add_lathe_z("Mat_da_thanh", 0.0, 0.0, [(2.8, 0.0), (2.9, 0.45), (2.5, 0.45)], segs=10, ao_bot=0.68, ao_top=0.94)
+    peaks = [(0.0, 0.0, 0.95, 2.65), (-1.15, 0.35, 0.72, 1.95), (1.10, -0.30, 0.68, 1.85)]
+    for px, py, pr, ph in peaks:
+        m.add_lathe_z("Mat_da_thanh", px, py, [(pr, 0.35), (pr * 0.82, 0.35 + ph * 0.48), (pr * 0.42, 0.35 + ph * 0.82), (0.08, 0.35 + ph)], segs=10, flute_amp=0.18, flute_freq=5, ao_bot=0.62, ao_top=0.95)
+    m.add_lathe_z("Mat_la_cay", -0.8, 0.4, [(0.1, 2.1), (0.45, 2.3), (0.05, 2.55)], segs=8, ao_bot=0.74, ao_top=0.96)
+    return m

@@ -23,14 +23,19 @@ from hue_procedural_sculpt_upgrader import (  # noqa: E402
     GlbSceneAppender,
     SculptMesh,
     build_ben_ngu_pavilion_pier_proto,
+    build_bonsai_pot_proto,
     build_escort_mandarin_boat_proto,
     build_guard_watchtower_pavilion_proto,
+    build_imperial_arch_pai_lou_proto,
     build_imperial_bronze_cannon_cart_proto,
-    build_imperial_dragon_boat_proto,
+    build_imperial_bronze_cauldron_proto,
+    build_kham_sanh_screen_proto,
     build_lotus_cluster_proto,
     build_nam_giao_screen_gate_proto,
     build_ngu_binh_hex_pavilion_proto,
     build_ngu_binh_pine_grove_proto,
+    build_rockery_tam_son_proto,
+    build_royal_tree_proto,
     build_trung_thiem_interior_throne_set_proto,
 )
 from refit_glbs_to_v2 import get_world_matrices, xpt  # noqa: E402
@@ -122,27 +127,15 @@ def build_ground_sampler(appender: GlbSceneAppender, terrain_mat_tokens=("co_doi
     return sample_z
 
 
-def build_royal_tree_proto(name: str = "Proto_CayCoThuCungDinh_1880") -> SculptMesh:
-    """Cây cổ thụ cung đình Huế (đại/sứ/phượng vĩ) thân uốn Bezier & 4 tầng tán hữu cơ."""
-    m = SculptMesh(name)
-    m.add_bezier_sweep(
-        "Mat_than_cay",
-        [(0.0, 0.0, 0.0), (0.25, -0.15, 1.5), (-0.2, 0.2, 3.0), (0.05, 0.05, 4.2)],
-        [0.34, 0.24, 0.18, 0.10], n_steps=10, n_sides=10, ao_val=0.76,
-    )
-    canopies = [
-        (0.0, 0.0, 4.4, 2.4, 1.35),
-        (-1.1, 0.8, 5.1, 1.9, 1.15),
-        (1.1, -0.7, 5.3, 1.85, 1.15),
-        (0.0, 0.1, 6.0, 1.65, 1.10),
-    ]
-    for dx, dy, cz, cr, ch in canopies:
-        m.add_lathe_z(
-            "Mat_la_cay", dx, dy,
-            [(0.2 * cr, cz - ch * 0.2), (cr, cz), (0.8 * cr, cz + ch * 0.45), (0.05 * cr, cz + ch)],
-            segs=14, flute_amp=0.14, flute_freq=6, ao_bot=0.66, ao_top=0.96,
-        )
-    return m
+def lower_seamless_base(app: GlbSceneAppender, tid: str, dy: float = -0.32) -> None:
+    """Hạ node đế ghép vệ tinh V2 xuống để triệt tiêu Z-fighting với sân/hồ hiện hữu."""
+    target_name = f"{tid}_V2_Satellite_Seamless_Base"
+    for n in app.gltf.get("nodes") or []:
+        if n.get("name") == target_name:
+            tr = n.get("translation", [0.0, 0.0, 0.0])
+            if tr[1] > dy * 0.5:
+                n["translation"] = [tr[0], tr[1] + dy, tr[2]]
+                print(f"  Offset {target_name} Y by {dy:.2f}m (Z-fighting fix)")
 
 
 # =====================================================================
@@ -383,9 +376,225 @@ def upgrade_t01(tile: dict) -> dict:
     return res
 
 
+# =====================================================================
+# CHU KỲ 4: T03 (HỒ THÁI DỊCH - CẦU TRUNG ĐẠO), T13 (CHƯƠNG ĐỨC), T15 (DUYỆT THỊ ĐƯỜNG)
+# =====================================================================
+
+def upgrade_t03(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T03] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T03", dy=-0.35)
+    target_tris = int(app.poly_budget * 0.945)
+
+    sample_land = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh"))
+    idx_gate, tris_gate = app.register_prototype(build_imperial_arch_pai_lou_proto())
+    idx_caul, tris_caul = app.register_prototype(build_imperial_bronze_cauldron_proto())
+    idx_bon, tris_bon = app.register_prototype(build_bonsai_pot_proto())
+    idx_lotus, tris_lotus = app.register_prototype(build_lotus_cluster_proto())
+    idx_bal, tris_bal = app.register_prototype(build_stone_balustrade_lantern_proto())
+    idx_tree, tris_tree = app.register_prototype(build_royal_tree_proto("Proto_CayDaiThaiDich_T03"))
+
+    # 1. Bài phường đồng pháp lam đầu Bắc Cầu Trung Đạo (trụ ở ±4.4m, chừa thông thủy giữa >= 8m cho lối đi bộ X=0)
+    z_bridge = sample_land(0.0, -72.0, 1.50)
+    app.place_instance("V31_BaiPhuongBacCauTrungDao", idx_gate, tris_gate, 0.0, -72.5, z_bridge - 0.04, yaw_deg=0.0)
+
+    # 2. 4 Vạc đồng / Lư hương cung đình P08 hai bên sân Đại Triều Nghi Nam
+    for i, (xp, yp) in enumerate([(-22.0, -56.0), (22.0, -56.0), (-22.0, -42.0), (22.0, -42.0)]):
+        zg = sample_land(xp, yp, 1.48)
+        app.place_instance(f"V31_VacDongSanDaiTrieu_{i}", idx_caul, tris_caul, xp, yp, zg, yaw_deg=45.0 * i)
+
+    # 3. 8 Chậu bonsai sứ men lam P13 dọc hai rìa lối Thần Đạo (|X|=10.5m, cách xa trục đi bộ X=0)
+    k_bon = 0
+    for yp in (-67.0, -58.0, -49.0, -39.0):
+        for sx in (-10.5, 10.5):
+            if app.total_tris + tris_bon <= target_tris:
+                zg = sample_land(sx, yp, 1.50)
+                app.place_instance(f"V31_ChauBonsaiThanDao_{k_bon}", idx_bon, tris_bon, sx, yp, zg, yaw_deg=15.0 * k_bon)
+                k_bon += 1
+
+    # 4. Cây đại cổ thụ trên thảm cỏ Đông-Tây Hồ Thái Dịch & góc sân Đại Triều Nghi
+    for i, (xp, yp) in enumerate([
+        (-62.5, -104.0), (-62.5, -86.0), (62.5, -104.0), (62.5, -86.0),
+        (-52.0, -38.0), (52.0, -38.0), (-44.0, -64.0), (44.0, -64.0),
+    ]):
+        if app.total_tris + tris_tree <= target_tris:
+            zg = sample_land(xp, yp, 0.15 if abs(xp) > 58 else 1.48)
+            app.place_instance(f"V31_CayDaiHoThaiDich_{i}", idx_tree, tris_tree, xp, yp, zg, yaw_deg=35.0 * i)
+
+    # 5. Lan can đá Thanh đèn lồng viền bờ Bắc Hồ Thái Dịch (|X| >= 11m)
+    k_bal = 0
+    for xp in range(-50, 52, 4):
+        if abs(xp) < 12:
+            continue
+        if app.total_tris + tris_bal <= target_tris:
+            zg = sample_land(float(xp), -71.5, 1.48)
+            app.place_instance(f"V31_LanCanBoHoThaiDich_{k_bal}", idx_bal, tris_bal, float(xp), -71.5, zg, yaw_deg=90.0)
+            k_bal += 1
+
+    # 6. Cụm hoa sen & lá sen nổi trên mặt Hồ Thái Dịch (Z=0.02m, |X| in [10, 52], Y in [-110, -76])
+    rng = np.random.default_rng(30031)
+    k_lotus = 0
+    while app.total_tris + tris_lotus <= target_tris and k_lotus < 140:
+        side = -1.0 if (k_lotus % 2 == 0) else 1.0
+        xp = side * float(rng.uniform(11.0, 51.0))
+        yp = float(rng.uniform(-109.0, -76.5))
+        sc = float(rng.uniform(0.85, 1.25))
+        if not app.place_instance(f"V31_CumSenThaiDich_{k_lotus}", idx_lotus, tris_lotus, xp, yp, 0.02, yaw_deg=float(rng.uniform(0, 360)), scale_xyz=(sc, sc, sc)):
+            break
+        k_lotus += 1
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L7_UE5_HERO_INTERIOR_1880",
+        interior_ready=True,
+        note=f"v31 Chu kỳ 4: Bài phường đồng Cầu Trung Đạo, 4 vạc đồng P08, bonsai sứ men lam P13, lan can bờ hồ & {k_lotus} cụm sen Hồ Thái Dịch",
+    )
+    print(f"[T03] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t13(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T13] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T13", dy=-0.32)
+    target_tris = int(app.poly_budget * 0.945)
+
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_xanh", "gach_vo_co"))
+    idx_int, tris_int = app.register_prototype(build_trung_thiem_interior_throne_set_proto())
+    idx_scr, tris_scr = app.register_prototype(build_kham_sanh_screen_proto())
+    idx_caul, tris_caul = app.register_prototype(build_imperial_bronze_cauldron_proto())
+    idx_bon, tris_bon = app.register_prototype(build_bonsai_pot_proto())
+    idx_bal, tris_bal = app.register_prototype(build_stone_balustrade_lantern_proto())
+    idx_tree, tris_tree = app.register_prototype(build_royal_tree_proto("Proto_CayDaiChuongDuc_T13"))
+    idx_pine, tris_pine = app.register_prototype(build_ngu_binh_pine_grove_proto())
+
+    # 1. Nội thất Vọng lâu tầng 2 Cửa Chương Đức
+    app.place_instance("INT_NoiThat_CuaChuongDuc_VongLau", idx_int, tris_int, -324.2, 33.0, 5.57, yaw_deg=90.0, scale_xyz=(0.68, 0.68, 0.70))
+
+    # 2. Bình phong khảm sành sứ P14 & Vạc đồng P08 dọc sân Trường Lang Tây
+    for i, (xp, yp) in enumerate([(-311.5, 22.0), (-311.5, 44.0), (-308.0, 120.0), (-308.0, 260.0)]):
+        zg = sample_z(xp, yp, 0.35)
+        if zg < 1.2:
+            app.place_instance(f"V31_BinhPhongTruongLangTay_{i}", idx_scr, tris_scr, xp, yp, zg, yaw_deg=90.0)
+    for i, (xp, yp) in enumerate([(-310.0, 10.0), (-310.0, 56.0), (-306.0, 165.0), (-306.0, 320.0)]):
+        zg = sample_z(xp, yp, 0.35)
+        if zg < 1.2:
+            app.place_instance(f"V31_VacDongTruongLangTay_{i}", idx_caul, tris_caul, xp, yp, zg, yaw_deg=45.0 * i)
+
+    # 3. Chậu bonsai sứ men lam dọc dãy Trường Lang Tây
+    k_bon = 0
+    for yp in range(-140, 420, 28):
+        xp = -307.5
+        zg = sample_z(xp, float(yp), 0.35)
+        if zg < 1.1 and app.total_tris + tris_bon <= target_tris:
+            app.place_instance(f"V31_BonsaiTruongLangTay_{k_bon}", idx_bon, tris_bon, xp, float(yp), zg, yaw_deg=90.0)
+            k_bon += 1
+
+    # 4. Cây đại cổ thụ & cụm Thông hai bên hành lang Tây Hoàng Thành
+    rng = np.random.default_rng(1331)
+    k_tree, k_pine = 0, 0
+    for yp in range(-160, 440, 22):
+        for xp in (-342.0, -304.0):
+            zg = sample_z(xp, float(yp), 0.15)
+            if zg > 1.2:
+                continue
+            if (k_tree + k_pine) % 3 == 0 and app.total_tris + tris_pine <= target_tris:
+                app.place_instance(f"V31_CumThongTayHoangThanh_{k_pine}", idx_pine, tris_pine, xp, float(yp), zg, yaw_deg=float(rng.uniform(0, 360)), scale_xyz=(0.76, 0.76, 0.80))
+                k_pine += 1
+            elif app.total_tris + tris_tree <= target_tris:
+                app.place_instance(f"V31_CayDaiTayHoangThanh_{k_tree}", idx_tree, tris_tree, xp, float(yp), zg, yaw_deg=float(rng.uniform(0, 360)))
+                k_tree += 1
+
+    # 5. Dãy lan can đá Thanh đèn lồng ven đường dạo Tây Hoàng Thành (-338, Y)
+    k_bal = 0
+    for yp in range(-150, 430, 6):
+        if 15 <= yp <= 52:
+            continue
+        if app.total_tris + tris_bal <= target_tris:
+            zg = sample_z(-338.0, float(yp), 0.0)
+            app.place_instance(f"V31_LanCanTayHoangThanh_{k_bal}", idx_bal, tris_bal, -338.0, float(yp), max(zg, 0.0), yaw_deg=0.0)
+            k_bal += 1
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L7_UE5_HERO_INTERIOR_1880",
+        interior_ready=True,
+        note=f"v31 Chu kỳ 4: Nội thất Vọng Lâu Chương Đức, bình phong P14, bonsai P13, {k_tree+k_pine} cây đại/thông & {k_bal} nhịp lan can đèn lồng Tây Hoàng Thành",
+    )
+    print(f"[T13] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
+def upgrade_t15(tile: dict) -> dict:
+    app = GlbSceneAppender(tile)
+    print(f"[T15] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
+    lower_seamless_base(app, "T15", dy=-0.32)
+    target_tris = int(app.poly_budget * 0.945)
+
+    sample_z = build_ground_sampler(app, ("gach_bat_trang", "da_thanh", "co_vuon", "co_xanh"))
+    idx_int, tris_int = app.register_prototype(build_trung_thiem_interior_throne_set_proto())
+    idx_scr, tris_scr = app.register_prototype(build_kham_sanh_screen_proto())
+    idx_rock, tris_rock = app.register_prototype(build_rockery_tam_son_proto())
+    idx_bon, tris_bon = app.register_prototype(build_bonsai_pot_proto())
+    idx_lotus, tris_lotus = app.register_prototype(build_lotus_cluster_proto())
+    idx_tree, tris_tree = app.register_prototype(build_royal_tree_proto("Proto_CayDaiCoHa_T15"))
+    idx_pine, tris_pine = app.register_prototype(build_ngu_binh_pine_grove_proto())
+
+    # 1. Nội thất Ngự Tọa khán đài Duyệt Thị Đường (X=128, Y=134.5, Z=0.92)
+    app.place_instance("INT_NoiThat_DuyetThiDuong_KhanDai", idx_int, tris_int, 128.0, 134.5, 0.92, yaw_deg=180.0, scale_xyz=(0.68, 0.68, 0.72))
+
+    # 2. Non bộ Tam Sơn & Bình phong khảm sành trong Vườn Cơ Hạ & sân Thái Bình Lâu
+    for i, (xp, yp, yaw) in enumerate([(131.0, 232.0, 0.0), (112.0, 278.0, 90.0), (148.0, 278.0, 270.0), (131.0, 345.0, 180.0)]):
+        zg = sample_z(xp, yp, 0.16)
+        app.place_instance(f"V31_NonBoVuonCoHa_{i}", idx_rock, tris_rock, xp, yp, max(zg, 0.05), yaw_deg=yaw)
+
+    for i, (xp, yp, yaw) in enumerate([(131.0, 220.0, 0.0), (115.0, 165.0, 0.0), (147.0, 165.0, 0.0), (131.0, 395.0, 0.0)]):
+        zg = sample_z(xp, yp, 0.20)
+        app.place_instance(f"V31_BinhPhongVuonCoHa_{i}", idx_scr, tris_scr, xp, yp, max(zg, 0.05), yaw_deg=yaw)
+
+    # 3. 16 Chậu bonsai sứ men lam quanh sân Thái Bình Lâu & hành lang Duyệt Thị Đường
+    k_bon = 0
+    for yp in (116.0, 136.0, 174.0, 214.0, 245.0, 310.0):
+        for xp in (116.0, 146.0):
+            if app.total_tris + tris_bon <= target_tris:
+                zg = sample_z(xp, yp, 0.20)
+                if zg < 1.2:
+                    app.place_instance(f"V31_ChauBonsaiCoHa_{k_bon}", idx_bon, tris_bon, xp, yp, max(zg, 0.05), yaw_deg=25.0 * k_bon)
+                    k_bon += 1
+
+    # 4. Cây cổ thụ, cụm Thông & cụm sen trong Vườn Cơ Hạ (Y in [235..445], X in [82..178])
+    rng = np.random.default_rng(1531)
+    k_tree, k_pine, k_lotus = 0, 0, 0
+    for yp in range(236, 448, 22):
+        for xp in (86.0, 108.0, 152.0, 174.0):
+            zg = sample_z(xp, float(yp), 0.10)
+            if (k_tree + k_pine) % 3 == 0 and app.total_tris + tris_pine <= target_tris:
+                app.place_instance(f"V31_CumThongVuonCoHa_{k_pine}", idx_pine, tris_pine, xp, float(yp), max(zg, 0.0), yaw_deg=float(rng.uniform(0, 360)), scale_xyz=(0.82, 0.82, 0.85))
+                k_pine += 1
+            elif app.total_tris + tris_tree <= target_tris:
+                app.place_instance(f"V31_CayDaiVuonCoHa_{k_tree}", idx_tree, tris_tree, xp, float(yp), max(zg, 0.0), yaw_deg=float(rng.uniform(0, 360)))
+                k_tree += 1
+    while app.total_tris + tris_lotus <= target_tris and k_lotus < 50:
+        xp = float(rng.uniform(118.0, 144.0))
+        yp = float(rng.uniform(252.0, 336.0))
+        if not app.place_instance(f"V31_CumSenCoHa_{k_lotus}", idx_lotus, tris_lotus, xp, yp, 0.05, yaw_deg=float(rng.uniform(0, 360))):
+            break
+        k_lotus += 1
+
+    res = app.save_and_update_metadata(
+        new_version=31,
+        detail_stage="L7_UE5_HERO_INTERIOR_1880",
+        interior_ready=True,
+        note=f"v31 Chu kỳ 4: Nội thất Duyệt Thị Đường, 4 non bộ Tam Sơn, 4 bình phong khảm sành, bonsai P13 & vườn cây Cơ Hạ",
+    )
+    print(f"[T15] -> v31 tris={res['triangle_count']:,}/{res['poly_budget']:,} ({100*res['triangle_count']/res['poly_budget']:.1f}%)")
+    return res
+
+
 CYCLES = {
     1: [("T29", upgrade_t29), ("T30", upgrade_t30)],
     2: [("T28", upgrade_t28), ("T01", upgrade_t01)],
+    4: [("T03", upgrade_t03), ("T13", upgrade_t13), ("T15", upgrade_t15)],
 }
 
 
