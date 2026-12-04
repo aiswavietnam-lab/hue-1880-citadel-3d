@@ -7,24 +7,60 @@
 
 export const MASONRY_MICRO_RELIEF_GLSL = /* glsl */ `
     float microDist = length(cameraPosition - vHueWPos);
-    float microMask = (1.0 - smoothstep(4.5, 28.0, microDist)) * step(0.55, uUe5Quality);
+    float microQual = step(0.55, uUe5Quality);
+    float tileVarMask = (1.0 - smoothstep(28.0, 145.0, microDist)) * microQual;
+    if (tileVarMask > 0.01) {
+      vec2 floorTileId = floor(vHueWPos.xz * 2.15);
+      vec2 wallTileId = floor(vec2(vHueWPos.x + vHueWPos.z, vHueWPos.y * 2.2));
+      float floorHash = hueHash21(floorTileId);
+      float floorToneHash = hueHash21(floorTileId + vec2(37.2, 19.7));
+      float wallHash = hueHash21(wallTileId);
+      float wallToneHash = hueHash21(wallTileId + vec2(11.4, 53.8));
+
+      float tileFloorW = smoothstep(0.82, 0.96, absNy);
+      float tileSurfaceW = max(tileFloorW, wallFactor);
+      float tileVal = mix(wallHash, floorHash, tileFloorW);
+      float tileWarm = mix(wallToneHash, floorToneHash, tileFloorW) - 0.5;
+      float tileShift = (tileVal - 0.5) * 0.17 * tileVarMask * tileSurfaceW;
+      vec3 tileHueTint = vec3(1.0 + tileWarm * 0.055, 1.0 + tileWarm * 0.012, 1.0 - tileWarm * 0.045);
+
+      diffuseColor.rgb *= mix(vec3(1.0), tileHueTint * (1.0 + tileShift), tileVarMask * tileSurfaceW);
+      roughnessFactor = clamp(roughnessFactor + tileWarm * 0.11 * tileVarMask * tileSurfaceW, 0.08, 1.0);
+
+      // Vệt mòn lối đi trục giữa nhẹ nhàng tự nhiên (Trục Thần Đạo quanh x = 0)
+      float axisWander = (hueValueNoise(vec2(vHueWPos.z * 0.085, 3.7)) - 0.5) * 2.1;
+      float axisDist = abs(vHueWPos.x + axisWander);
+      float axisSpanZ = smoothstep(-260.0, -210.0, vHueWPos.z) * (1.0 - smoothstep(460.0, 540.0, vHueWPos.z));
+      float axisBand = (1.0 - smoothstep(1.8, 6.4, axisDist)) * tileFloorW * axisSpanZ;
+      float axisPatch = 0.65 + 0.35 * hueValueNoise(vHueWPos.xz * 0.38);
+      float axisWear = axisBand * axisPatch * (0.45 + 0.55 * tileVarMask);
+      diffuseColor.rgb *= (1.0 + axisWear * 0.042);
+      roughnessFactor = clamp(roughnessFactor - axisWear * 0.10, 0.08, 1.0);
+    }
+
+    float microMask = (1.0 - smoothstep(10.0, 34.0, microDist)) * microQual;
     if (microMask > 0.01) {
       float brickCourse = abs(fract(vHueWPos.y * 7.8) - 0.5);
       float courseIdx = floor(vHueWPos.y * 7.8);
       float brickRun = abs(fract((vHueWPos.x + vHueWPos.z) * 3.1 + mod(courseIdx, 2.0) * 0.5) - 0.5);
-      float mortarWall = (1.0 - smoothstep(0.41, 0.48, max(brickCourse, brickRun))) * wallFactor;
+      float mortarWall = smoothstep(0.40, 0.47, max(brickCourse, brickRun)) * wallFactor;
 
       float paverX = abs(fract(vHueWPos.x * 2.15) - 0.5);
       float paverZ = abs(fract(vHueWPos.z * 2.15) - 0.5);
-      float mortarFloor = (1.0 - smoothstep(0.455, 0.495, max(paverX, paverZ))) * smoothstep(0.80, 0.96, absNy);
+      float mortarFloor = smoothstep(0.438, 0.484, max(paverX, paverZ)) * smoothstep(0.80, 0.96, absNy);
 
       float grainA = hueValueNoise(vHueWPos.xz * 14.5 + vHueWPos.y * 9.5);
       float grainB = hueValueNoise(vHueWPos.xz * 29.0 - vHueWPos.y * 17.0);
       float microHeight = (grainA * 0.65 + grainB * 0.35 - 0.5);
-      float jointDarken = max(mortarWall * 0.14, mortarFloor * 0.18) * microMask;
+      float mortarMask = max(mortarWall, mortarFloor);
+      float jointDarken = max(mortarWall * 0.22, mortarFloor * 0.25) * microMask;
 
-      diffuseColor.rgb *= (1.0 - jointDarken + microHeight * 0.055 * microMask);
-      roughnessFactor = clamp(roughnessFactor + max(mortarWall, mortarFloor) * 0.12 * microMask - microHeight * 0.04 * microMask, 0.08, 1.0);
+      diffuseColor.rgb *= (1.0 - jointDarken + microHeight * (1.0 - mortarMask * 0.6) * 0.06 * microMask);
+      roughnessFactor = clamp(
+        roughnessFactor + mortarMask * 0.18 * microMask - microHeight * 0.045 * microMask,
+        0.08,
+        1.0
+      );
     }
 `;
 
@@ -33,12 +69,21 @@ export const MASONRY_MICRO_NORMAL_GLSL = /* glsl */ `
     float absNyN = abs(wnN.y);
     float wallFactorN = smoothstep(0.76, 0.32, absNyN);
     float microDistN = length(cameraPosition - vHueWPos);
-    float microMaskN = (1.0 - smoothstep(4.5, 28.0, microDistN)) * step(0.55, uUe5Quality);
+    float microMaskN = (1.0 - smoothstep(10.0, 34.0, microDistN)) * step(0.55, uUe5Quality);
     if (microMaskN > 0.01) {
       float grainAN = hueValueNoise(vHueWPos.xz * 14.5 + vHueWPos.y * 9.5);
       float grainBN = hueValueNoise(vHueWPos.xz * 29.0 - vHueWPos.y * 17.0);
-      vec2 gradStepN = vec2(grainAN - 0.5, grainBN - 0.5) * (0.048 * microMaskN);
-      vec3 worldPerturbN = vec3(gradStepN.x, 0.0, gradStepN.y) * absNyN + vec3(gradStepN.x, gradStepN.y, gradStepN.x) * wallFactorN * 0.55;
+      vec2 gradStepN = vec2(grainAN - 0.5, grainBN - 0.5) * (0.052 * microMaskN);
+
+      float fxN = fract(vHueWPos.x * 2.15) - 0.5;
+      float fzN = fract(vHueWPos.z * 2.15) - 0.5;
+      float bevelFloorX = -sign(fxN) * smoothstep(0.435, 0.482, abs(fxN)) * (1.0 - smoothstep(0.482, 0.50, abs(fxN)));
+      float bevelFloorZ = -sign(fzN) * smoothstep(0.435, 0.482, abs(fzN)) * (1.0 - smoothstep(0.482, 0.50, abs(fzN)));
+      vec3 mortarBevelN = vec3(bevelFloorX, 0.0, bevelFloorZ) * (0.085 * smoothstep(0.80, 0.96, absNyN) * microMaskN);
+
+      vec3 worldPerturbN = vec3(gradStepN.x, 0.0, gradStepN.y) * absNyN
+        + vec3(gradStepN.x, gradStepN.y, gradStepN.x) * wallFactorN * 0.58
+        + mortarBevelN;
       normal = normalize(normal + mat3(viewMatrix) * worldPerturbN);
     }
     float farFlatMaskN = smoothstep(110.0, 420.0, microDistN) * smoothstep(0.82, 0.96, absNyN);
@@ -50,24 +95,53 @@ export const MASONRY_MICRO_NORMAL_GLSL = /* glsl */ `
 
 export const LACQUER_MICRO_RELIEF_GLSL = /* glsl */ `
     float microDist = length(cameraPosition - vHueWPos);
-    float microMask = (1.0 - smoothstep(4.5, 24.0, microDist)) * step(0.55, uUe5Quality);
-    if (microMask > 0.01) {
-      float ribWave = sin((vHueWPos.x + vHueWPos.z) * 26.0 + vHueWPos.y * 6.0);
+    float microQual = step(0.55, uUe5Quality);
+    float roofRibMask = (1.0 - smoothstep(26.0, 85.0, microDist)) * microQual;
+    float microMask = (1.0 - smoothstep(8.0, 28.0, microDist)) * microQual;
+    float lacquerGrain = hueValueNoise(vHueWPos.xz * 11.0 + vHueWPos.y * 18.0) - 0.5;
+
+    if (roofRibMask > 0.01) {
+      float useZSlope = step(abs(wn.x), abs(wn.z));
+      float roofAcross = mix(vHueWPos.z, vHueWPos.x, useZSlope);
+      float ribPhase = roofAcross * 26.0;
+      float ribWave = sin(ribPhase);
+      float ribGrad = cos(ribPhase);
+      float tileJoint = smoothstep(0.82, 0.98, abs(sin(vHueWPos.y * 14.5)));
       float roofSlope = smoothstep(0.25, 0.85, abs(wn.y)) * (1.0 - smoothstep(0.95, 0.999, abs(wn.y)));
-      float lacquerGrain = hueValueNoise(vHueWPos.xz * 11.0 + vHueWPos.y * 18.0) - 0.5;
       float tileCrown = clamp(0.5 + 0.5 * ribWave, 0.0, 1.0) * roofSlope;
-      diffuseColor.rgb *= (1.0 + (tileCrown * 0.05 + lacquerGrain * 0.04) * microMask);
+      float tileValley = (1.0 - clamp(0.5 + 0.5 * ribWave, 0.0, 1.0)) * roofSlope;
+      float glazeTileHash = hueHash21(floor(vec2(roofAcross * 4.14, vHueWPos.y * 4.6))) - 0.5;
+
+      vec3 glazeSun = normalize(uUe5SunDir);
+      float sunLateral = mix(glazeSun.z, glazeSun.x, useZSlope);
+      float sunHeightVis = clamp(glazeSun.y * 3.2, 0.0, 1.0);
+      float ribDirectionalLit = (-ribGrad * sunLateral) * roofSlope * sunHeightVis;
+
+      diffuseColor.rgb *= (
+        1.0
+        + tileCrown * 0.075 * roofRibMask
+        - tileValley * 0.14 * roofRibMask
+        - tileJoint * roofSlope * 0.07 * roofRibMask
+        + ribDirectionalLit * 0.11 * roofRibMask
+        + glazeTileHash * 0.065 * roofSlope * roofRibMask
+        + lacquerGrain * 0.035 * microMask
+      );
+
       roughnessFactor = clamp(
-        roughnessFactor * mix(1.0, 0.84, tileCrown * microMask) + (1.0 - tileCrown) * roofSlope * 0.06 * microMask,
+        roughnessFactor * mix(1.0, 0.62, tileCrown * roofRibMask)
+        + tileValley * 0.21 * roofRibMask
+        + tileJoint * roofSlope * 0.08 * roofRibMask,
         0.05,
         1.0
       );
-      if (metalness > 0.35) {
-        vec3 goldSun = normalize(uUe5SunDir);
-        float sunWarm = clamp(dot(wn, goldSun) * 0.5 + 0.5, 0.0, 1.0) * smoothstep(0.65, 0.08, max(goldSun.y, 0.02));
-        diffuseColor.rgb *= mix(1.0, 1.08, microMask * (0.5 + lacquerGrain));
-        diffuseColor.rgb += uUe5SunColor * vec3(0.06, 0.042, 0.012) * sunWarm * (0.4 + 0.6 * microMask);
-      }
+    }
+
+    if (metalness > 0.35 && (microMask > 0.01 || roofRibMask > 0.01)) {
+      vec3 goldSun = normalize(uUe5SunDir);
+      float sunWarm = clamp(dot(wn, goldSun) * 0.5 + 0.5, 0.0, 1.0) * smoothstep(0.65, 0.08, max(goldSun.y, 0.02));
+      float goldWeight = max(microMask, roofRibMask * 0.45);
+      diffuseColor.rgb *= mix(1.0, 1.08, microMask * (0.5 + lacquerGrain));
+      diffuseColor.rgb += uUe5SunColor * vec3(0.06, 0.042, 0.012) * sunWarm * (0.4 + 0.6 * goldWeight);
     }
 `;
 
@@ -87,14 +161,27 @@ export const FOLIAGE_MULTI_GUST_GLSL = /* glsl */ `
 `;
 
 export const WATER_CAUSTICS_GLSL = /* glsl */ `
-  float caustMask = shallows * distanceFade * clamp(hueSkySunDir.y * 3.0 + 0.12, 0.0, 1.0) * step(0.5, hueDetail);
+  float caustDist = length(vViewPosition);
+  float caustRange = 1.0 - smoothstep(26.0, 125.0, caustDist);
+  float caustSunVis = clamp(hueSkySunDir.y * 3.2 + 0.14, 0.0, 1.0);
+  float caustMask = pow(shallows, 1.35) * distanceFade * caustRange * caustSunVis * step(0.5, hueDetail);
   if (caustMask > 0.005) {
-    vec2 cp1 = vHueAirPos.xz * 0.85 + vec2(hueWaterTime * 0.18, -hueWaterTime * 0.13);
-    vec2 cp2 = vHueAirPos.xz * 1.32 + vec2(-hueWaterTime * 0.15, hueWaterTime * 0.21);
-    float c1 = abs(sin(cp1.x + sin(cp1.y * 1.4)) * cos(cp1.y - cos(cp1.x * 1.2)));
-    float c2 = abs(sin(cp2.x * 1.1 - cos(cp2.y)) * cos(cp2.y * 1.3 + sin(cp2.x)));
-    float causticNet = pow(clamp(1.0 - min(c1, c2) * 1.65, 0.0, 1.0), 4.2);
-    outgoingLight += hueSkySunColor * (causticNet * caustMask * 0.16);
+    mat2 caustRotA = mat2(0.82, -0.57, 0.57, 0.82);
+    mat2 caustRotB = mat2(0.64, 0.77, -0.77, 0.64);
+    vec2 caustWp = vHueAirPos.xz + vec2(
+      sin(vHueAirPos.z * 0.45 + hueWaterTime * 0.42),
+      cos(vHueAirPos.x * 0.41 - hueWaterTime * 0.37)
+    ) * 0.28;
+    vec2 caustP1 = (caustRotA * caustWp) * 1.48 + vec2(hueWaterTime * 0.24, -hueWaterTime * 0.17);
+    vec2 caustP2 = (caustRotB * caustWp) * 2.18 + vec2(-hueWaterTime * 0.19, hueWaterTime * 0.27);
+    float caustW1 = abs(sin(caustP1.x + 0.65 * sin(caustP1.y * 1.35)) + cos(caustP1.y - 0.65 * cos(caustP1.x * 1.25)));
+    float caustW2 = abs(sin(caustP2.x * 1.12 - 0.6 * cos(caustP2.y * 1.18)) + cos(caustP2.y * 1.24 + 0.6 * sin(caustP2.x * 1.08)));
+    float caustSharp = pow(clamp(1.0 - min(caustW1, caustW2) * 0.85, 0.0, 1.0), 3.4);
+    float caustGlow = pow(clamp(1.0 - (caustW1 + caustW2) * 0.34, 0.0, 1.0), 2.0) * 0.35;
+    float caustNet = caustSharp + caustGlow;
+    float caustTrans = mix(0.38, 1.0, 1.0 - fresnel);
+    vec3 caustTint = hueSkySunColor * vec3(0.76, 0.94, 0.88);
+    outgoingLight += caustTint * (caustNet * caustMask * caustTrans * 0.24);
   }
 `;
 

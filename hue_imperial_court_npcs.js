@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { ue5Uniforms } from "./hue_ue5_engine.js";
 
 /* =========================================================================
  * HỆ THỐNG NHÂN VẬT TRIỀU ĐÌNH & CẤM QUÂN HUẾ 1880 (1.70m CHUẨN NHÂN TRẮC)
@@ -23,7 +24,26 @@ const _eulerA = new THREE.Euler();
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
 
-function paintGeo(geo, hex, shadeTop = 1.04, shadeBot = 0.86) {
+// Định nghĩa kênh chất liệu vật lý trên đỉnh (aMatPbr = [roughness, metalness, clearcoat, classId])
+// Cho phép tách chuẩn PBR (da, tóc, lụa, sơn mài mây đan, đồng chạm, thép rèn, ngọc, gỗ, lọng vàng)
+// mà không làm tăng dù chỉ 1 Draw Call trong Multi-Part InstancedMesh.
+const MAT_PBR = {
+  SKIN: [0.62, 0.0, 0.0, 1.0],
+  HAIR: [0.68, 0.0, 0.06, 2.0],
+  SILK_FABRIC: [0.56, 0.02, 0.0, 3.0],
+  BROCADE_TRIM: [0.36, 0.30, 0.0, 3.0],
+  RATTAN_LACQUER: [0.28, 0.03, 0.72, 4.0],
+  COURT_LACQUER: [0.25, 0.04, 0.64, 5.0],
+  GILDED_METAL: [0.21, 0.88, 0.06, 6.0],
+  BRONZE: [0.30, 0.84, 0.04, 6.0],
+  FORGED_STEEL: [0.19, 0.93, 0.04, 7.0],
+  JADE: [0.15, 0.04, 0.78, 8.0],
+  IVORY: [0.32, 0.02, 0.36, 8.0],
+  LACQUER_WOOD: [0.40, 0.02, 0.24, 9.0],
+  PARASOL_SILK: [0.44, 0.04, 0.0, 10.0],
+};
+
+function paintGeo(geo, hex, shadeTop = 1.03, shadeBot = 0.90, matSpec = MAT_PBR.SILK_FABRIC) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   g.deleteAttribute("uv");
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -33,19 +53,27 @@ function paintGeo(geo, hex, shadeTop = 1.04, shadeBot = 0.86) {
   const spanY = Math.max(0.001, (g.boundingBox ? g.boundingBox.max.y : 0.5) - minY);
   _tmpCol.setHex(hex);
   const colors = new Float32Array(pos.count * 3);
+  const pbrData = new Float32Array(pos.count * 4);
+  const [rVal, mVal, cVal, clsId] = matSpec || MAT_PBR.SILK_FABRIC;
   for (let i = 0; i < pos.count; i++) {
     const t = (pos.getY(i) - minY) / spanY;
     const s = shadeBot + (shadeTop - shadeBot) * t;
     colors[i * 3 + 0] = Math.min(1, _tmpCol.r * s);
     colors[i * 3 + 1] = Math.min(1, _tmpCol.g * s);
     colors[i * 3 + 2] = Math.min(1, _tmpCol.b * s);
+
+    pbrData[i * 4 + 0] = rVal;
+    pbrData[i * 4 + 1] = mVal;
+    pbrData[i * 4 + 2] = cVal;
+    pbrData[i * 4 + 3] = clsId;
   }
   g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  g.setAttribute("aMatPbr", new THREE.BufferAttribute(pbrData, 4));
   return g;
 }
 
-function addPart(list, geo, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
-  const pg = paintGeo(geo, hex);
+function addPart(list, geo, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, matSpec = MAT_PBR.SILK_FABRIC) {
+  const pg = paintGeo(geo, hex, 1.03, 0.90, matSpec);
   _eulerA.set(rx, ry, rz, "XYZ");
   _quatA.setFromEuler(_eulerA);
   _vec3A.set(x, y, z);
@@ -66,7 +94,8 @@ function finalizeParts(list) {
       const px = pos.getX(i);
       const py = pos.getY(i);
       const pz = pos.getZ(i);
-      uvs[i * 2 + 0] = Math.atan2(px, pz) / (Math.PI * 2) + 0.5;
+      // Dùng abs(atan2) để tọa độ U liên tục khép kín vòng tròn, tránh đường cắt UV seam giữa ngực/lưng áo
+      uvs[i * 2 + 0] = Math.abs(Math.atan2(px, pz)) / Math.PI;
       uvs[i * 2 + 1] = py * 2.2;
     }
     merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
@@ -78,18 +107,37 @@ function finalizeParts(list) {
 }
 
 export function createSoftBlobShadowTexture() {
+  const size = 128;
   const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 64;
+  c.width = size;
+  c.height = size;
   const ctx = c.getContext("2d");
-  const grad = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
-  grad.addColorStop(0, "rgba(0, 0, 0, 0.54)");
-  grad.addColorStop(0.55, "rgba(0, 0, 0, 0.22)");
-  grad.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+
+  // Bóng tiếp xúc 2 lớp tông nâu-than ấm hòa hợp nền sân gạch Bát Tràng dưới nắng UE5:
+  // (1) Vòng phủ ambient occlusion mềm toàn thân / tà áo
+  const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 58);
+  grad.addColorStop(0.0, "rgba(12, 8, 7, 0.80)");
+  grad.addColorStop(0.20, "rgba(14, 9, 8, 0.66)");
+  grad.addColorStop(0.42, "rgba(16, 11, 10, 0.38)");
+  grad.addColorStop(0.68, "rgba(18, 13, 12, 0.14)");
+  grad.addColorStop(0.86, "rgba(20, 14, 13, 0.04)");
+  grad.addColorStop(1.0, "rgba(20, 14, 13, 0.0)");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillRect(0, 0, size, size);
+
+  // (2) Lõi tiếp xúc kép ngay dưới hai đế giày để nhân vật bám chặt mặt sân gạch, không bị "bay"
+  [54, 74].forEach((fx) => {
+    const footGrad = ctx.createRadialGradient(fx, 64, 1, fx, 64, 22);
+    footGrad.addColorStop(0.0, "rgba(8, 5, 4, 0.34)");
+    footGrad.addColorStop(0.55, "rgba(10, 6, 5, 0.12)");
+    footGrad.addColorStop(1.0, "rgba(10, 6, 5, 0.0)");
+    ctx.fillStyle = footGrad;
+    ctx.fillRect(fx - 24, 40, 48, 48);
+  });
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -213,111 +261,113 @@ export function createRankBadgeTexture(motif = "crane") {
  * - Đỉnh đầu nhân trắc học ở y = 1.695m – 1.705m.
  * ========================================================================= */
 export function buildImperialCourtGeometries() {
-  const SKIN = 0xdcb38e;
-  const SKIN_SHADE = 0xc69872;
-  const HAIR = 0x191513;
-  const LACQUER_BLACK = 0x1c1816;
-  const GOLD = 0xe3b33d;
-  const GOLD_BRIGHT = 0xf5cf67;
-  const BRASS = 0xc99732;
-  const SILVER_STEEL = 0xd4dbe0;
-  const DARK_IRON = 0x35393e;
-  const WHITE_SILK = 0xf0ece1;
-  const IVORY = 0xf5efe0;
-  const CRIMSON = 0xb5241c;
-  const JADE = 0x26856e;
-  const WOOD_POLE = 0x542318;
+  const SKIN = 0xd6aa83;
+  const SKIN_SHADE = 0xbd8d67;
+  const HAIR = 0x221c18;
+  const LACQUER_BLACK = 0x28201b;
+  const FABRIC_DARK = 0x26211e;
+  const BADGE_NAVY = 0x1a2738;
+  const BADGE_CRIMSON = 0x3b1817;
+  const GOLD = 0xd9a838;
+  const GOLD_BRIGHT = 0xedc454;
+  const BRASS = 0xc69234;
+  const SILVER_STEEL = 0xcbd3da;
+  const WHITE_SILK = 0xe8e2d4;
+  const IVORY = 0xede4cf;
+  const CRIMSON = 0xa6251e;
+  const JADE = 0x25846c;
+  const WOOD_POLE = 0x5c291c;
 
   // 1. ĐẦU CHUNG & RÂU QUAN VĂN / QUAN VÕ (Gốc khớp cổ tại y = 1.44m -> đỉnh đầu 1.70m)
   const makeHeadGeo = (beardMode) => {
     const p = [];
     // Cổ & gân cổ
-    addPart(p, new THREE.CylinderGeometry(0.050, 0.058, 0.088, 12), SKIN_SHADE, 0, 0.032, 0);
+    addPart(p, new THREE.CylinderGeometry(0.050, 0.058, 0.088, 12), SKIN_SHADE, 0, 0.032, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
     // Hộp sọ, xương gò má & quai hàm cằm
-    addPart(p, new THREE.SphereGeometry(0.105, 16, 14), SKIN, 0, 0.146, 0, 0, 0, 0, 0.89, 1.07, 0.96);
-    addPart(p, new THREE.SphereGeometry(0.052, 10, 8), SKIN, 0, 0.088, -0.042, 0, 0, 0, 0.96, 0.82, 1.08);
+    addPart(p, new THREE.SphereGeometry(0.105, 16, 14), SKIN, 0, 0.146, 0, 0, 0, 0, 0.89, 1.07, 0.96, MAT_PBR.SKIN);
+    addPart(p, new THREE.SphereGeometry(0.052, 10, 8), SKIN, 0, 0.088, -0.042, 0, 0, 0, 0.96, 0.82, 1.08, MAT_PBR.SKIN);
     // Sống mũi, chóp mũi & cánh mũi hướng -Z
-    addPart(p, new THREE.BoxGeometry(0.018, 0.038, 0.026), SKIN, 0, 0.138, -0.098, -0.22, 0, 0);
-    addPart(p, new THREE.SphereGeometry(0.010, 8, 8), SKIN, 0, 0.123, -0.108, 0, 0, 0, 0.95, 0.85, 0.95);
-    addPart(p, new THREE.SphereGeometry(0.007, 6, 6), SKIN_SHADE, -0.010, 0.122, -0.101);
-    addPart(p, new THREE.SphereGeometry(0.007, 6, 6), SKIN_SHADE, 0.010, 0.122, -0.101);
+    addPart(p, new THREE.BoxGeometry(0.018, 0.038, 0.026), SKIN, 0, 0.138, -0.098, -0.22, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
+    addPart(p, new THREE.SphereGeometry(0.010, 8, 8), SKIN, 0, 0.123, -0.108, 0, 0, 0, 0.95, 0.85, 0.95, MAT_PBR.SKIN);
+    addPart(p, new THREE.SphereGeometry(0.007, 6, 6), SKIN_SHADE, -0.010, 0.122, -0.101, 0, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
+    addPart(p, new THREE.SphereGeometry(0.007, 6, 6), SKIN_SHADE, 0.010, 0.122, -0.101, 0, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
     // Đôi môi tự nhiên
-    addPart(p, new THREE.BoxGeometry(0.030, 0.008, 0.012), 0xb06a58, 0, 0.102, -0.096);
+    addPart(p, new THREE.BoxGeometry(0.030, 0.008, 0.012), 0xa8604f, 0, 0.102, -0.096, 0, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
     // Hai vành tai
-    addPart(p, new THREE.SphereGeometry(0.024, 8, 6), SKIN_SHADE, -0.095, 0.140, 0.004, 0, 0, 0, 0.44, 1.05, 0.70);
-    addPart(p, new THREE.SphereGeometry(0.024, 8, 6), SKIN_SHADE, 0.095, 0.140, 0.004, 0, 0, 0, 0.44, 1.05, 0.70);
+    addPart(p, new THREE.SphereGeometry(0.024, 8, 6), SKIN_SHADE, -0.095, 0.140, 0.004, 0, 0, 0, 0.44, 1.05, 0.70, MAT_PBR.SKIN);
+    addPart(p, new THREE.SphereGeometry(0.024, 8, 6), SKIN_SHADE, 0.095, 0.140, 0.004, 0, 0, 0, 0.44, 1.05, 0.70, MAT_PBR.SKIN);
     // Chân mày, tròng trắng & con ngươi đen có thần
-    addPart(p, new THREE.BoxGeometry(0.032, 0.0065, 0.010), HAIR, -0.034, 0.169, -0.093, 0, 0, 0.09);
-    addPart(p, new THREE.BoxGeometry(0.032, 0.0065, 0.010), HAIR, 0.034, 0.169, -0.093, 0, 0, -0.09);
-    addPart(p, new THREE.SphereGeometry(0.013, 8, 6), IVORY, -0.033, 0.152, -0.092, 0, 0, 0, 1.15, 0.72, 0.52);
-    addPart(p, new THREE.SphereGeometry(0.013, 8, 6), IVORY, 0.033, 0.152, -0.092, 0, 0, 0, 1.15, 0.72, 0.52);
-    addPart(p, new THREE.SphereGeometry(0.0075, 6, 6), HAIR, -0.033, 0.152, -0.098, 0, 0, 0, 1.0, 0.9, 0.45);
-    addPart(p, new THREE.SphereGeometry(0.0075, 6, 6), HAIR, 0.033, 0.152, -0.098, 0, 0, 0, 1.0, 0.9, 0.45);
+    addPart(p, new THREE.BoxGeometry(0.032, 0.0065, 0.010), HAIR, -0.034, 0.169, -0.093, 0, 0, 0.09, 1, 1, 1, MAT_PBR.HAIR);
+    addPart(p, new THREE.BoxGeometry(0.032, 0.0065, 0.010), HAIR, 0.034, 0.169, -0.093, 0, 0, -0.09, 1, 1, 1, MAT_PBR.HAIR);
+    addPart(p, new THREE.SphereGeometry(0.013, 8, 6), IVORY, -0.033, 0.152, -0.092, 0, 0, 0, 1.15, 0.72, 0.52, MAT_PBR.IVORY);
+    addPart(p, new THREE.SphereGeometry(0.013, 8, 6), IVORY, 0.033, 0.152, -0.092, 0, 0, 0, 1.15, 0.72, 0.52, MAT_PBR.IVORY);
+    addPart(p, new THREE.SphereGeometry(0.0075, 6, 6), HAIR, -0.033, 0.152, -0.098, 0, 0, 0, 1.0, 0.9, 0.45, MAT_PBR.JADE);
+    addPart(p, new THREE.SphereGeometry(0.0075, 6, 6), HAIR, 0.033, 0.152, -0.098, 0, 0, 0, 1.0, 0.9, 0.45, MAT_PBR.JADE);
     // Nền tóc vấn khăn chữ Nhân & búi tóc sau gáy
-    addPart(p, new THREE.SphereGeometry(0.107, 12, 10), HAIR, 0, 0.158, 0.012, -0.18, 0, 0, 0.92, 0.96, 0.96);
-    addPart(p, new THREE.SphereGeometry(0.052, 9, 8), HAIR, 0, 0.155, 0.102);
+    addPart(p, new THREE.SphereGeometry(0.107, 12, 10), HAIR, 0, 0.158, 0.012, -0.18, 0, 0, 0.92, 0.96, 0.96, MAT_PBR.HAIR);
+    addPart(p, new THREE.SphereGeometry(0.052, 9, 8), HAIR, 0, 0.155, 0.102, 0, 0, 0, 1, 1, 1, MAT_PBR.HAIR);
 
     if (beardMode === "civil") {
       // Chòm râu dài tam chòm nho nhã của Quan Văn
-      addPart(p, new THREE.BoxGeometry(0.048, 0.009, 0.012), HAIR, 0, 0.108, -0.098);
-      addPart(p, new THREE.ConeGeometry(0.018, 0.085, 6), HAIR, 0, 0.048, -0.094, Math.PI, 0, 0);
+      addPart(p, new THREE.BoxGeometry(0.048, 0.009, 0.012), HAIR, 0, 0.108, -0.098, 0, 0, 0, 1, 1, 1, MAT_PBR.HAIR);
+      addPart(p, new THREE.ConeGeometry(0.018, 0.085, 6), HAIR, 0, 0.048, -0.094, Math.PI, 0, 0, 1, 1, 1, MAT_PBR.HAIR);
     } else if (beardMode === "martial") {
       // Râu quai nón & ria mép uy dũng của Quan Võ
-      addPart(p, new THREE.BoxGeometry(0.066, 0.013, 0.016), HAIR, 0, 0.108, -0.098);
-      addPart(p, new THREE.BoxGeometry(0.042, 0.038, 0.018), HAIR, 0, 0.076, -0.090);
+      addPart(p, new THREE.BoxGeometry(0.066, 0.013, 0.016), HAIR, 0, 0.108, -0.098, 0, 0, 0, 1, 1, 1, MAT_PBR.HAIR);
+      addPart(p, new THREE.BoxGeometry(0.042, 0.038, 0.018), HAIR, 0, 0.076, -0.090, 0, 0, 0, 1, 1, 1, MAT_PBR.HAIR);
     }
     return finalizeParts(p);
   };
 
   // 2. BỐN LOẠI MŨ MÃO ĐẶC TRƯNG TRIỀU NGUYỄN (Gắn đồng bộ theo khớp đầu)
-  // 2a. Nón Dấu Cấm Binh / Thị Vệ (nón chóp mây sơn then, chóp đồng, tua đỏ, quai lụa)
+  // 2a. Nón Dấu Cấm Binh / Thị Vệ (nón chóp mây sơn mài bóng sâu, chóp đồng chạm, tua đỏ, quai lụa)
   const hatGuardParts = [];
-  addPart(hatGuardParts, new THREE.ConeGeometry(0.225, 0.135, 18), LACQUER_BLACK, 0, 0.258, 0);
-  addPart(hatGuardParts, new THREE.TorusGeometry(0.223, 0.009, 6, 18), BRASS, 0, 0.192, 0, Math.PI / 2, 0, 0);
-  addPart(hatGuardParts, new THREE.CylinderGeometry(0.024, 0.036, 0.025, 10), GOLD, 0, 0.326, 0);
-  addPart(hatGuardParts, new THREE.ConeGeometry(0.018, 0.062, 8), GOLD_BRIGHT, 0, 0.365, 0);
-  addPart(hatGuardParts, new THREE.SphereGeometry(0.026, 8, 6), CRIMSON, 0, 0.318, 0, 0, 0, 0, 1.0, 0.65, 1.0);
-  // Quai nón ôm cằm
-  addPart(hatGuardParts, new THREE.BoxGeometry(0.008, 0.11, 0.012), CRIMSON, -0.088, 0.138, -0.032, 0, 0, 0.18);
-  addPart(hatGuardParts, new THREE.BoxGeometry(0.008, 0.11, 0.012), CRIMSON, 0.088, 0.138, -0.032, 0, 0, -0.18);
+  addPart(hatGuardParts, new THREE.ConeGeometry(0.225, 0.135, 18), LACQUER_BLACK, 0, 0.258, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.RATTAN_LACQUER);
+  addPart(hatGuardParts, new THREE.TorusGeometry(0.223, 0.009, 6, 18), BRASS, 0, 0.192, 0, Math.PI / 2, 0, 0, 1, 1, 1, MAT_PBR.BRONZE);
+  addPart(hatGuardParts, new THREE.CylinderGeometry(0.024, 0.036, 0.025, 10), GOLD, 0, 0.326, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(hatGuardParts, new THREE.ConeGeometry(0.018, 0.062, 8), GOLD_BRIGHT, 0, 0.365, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(hatGuardParts, new THREE.SphereGeometry(0.026, 8, 6), CRIMSON, 0, 0.318, 0, 0, 0, 0, 1.0, 0.65, 1.0, MAT_PBR.SILK_FABRIC);
+  // Quai nón lụa đỏ ôm cằm
+  addPart(hatGuardParts, new THREE.BoxGeometry(0.008, 0.11, 0.012), CRIMSON, -0.088, 0.138, -0.032, 0, 0, 0.18, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(hatGuardParts, new THREE.BoxGeometry(0.008, 0.11, 0.012), CRIMSON, 0.088, 0.138, -0.032, 0, 0, -0.18, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   const hatGuardGeo = finalizeParts(hatGuardParts);
 
-  // 2b. Mũ Cánh Chuồn Quan Văn (Phốc Đầu Bác Sơn thếp vàng, hai cánh chuồn viền kim tuyến)
+  // 2b. Mũ Cánh Chuồn Quan Văn (Phốc Đầu Bác Sơn thếp vàng, hai cánh chuồn đan mã vĩ sơn mài viền kim tuyến)
   const hatCivilParts = [];
-  addPart(hatCivilParts, new THREE.CylinderGeometry(0.102, 0.110, 0.095, 14), LACQUER_BLACK, 0, 0.228, 0.005);
-  addPart(hatCivilParts, new THREE.CylinderGeometry(0.096, 0.102, 0.085, 14), LACQUER_BLACK, 0, 0.295, 0.028, -0.12, 0, 0);
+  addPart(hatCivilParts, new THREE.CylinderGeometry(0.102, 0.110, 0.095, 14), LACQUER_BLACK, 0, 0.228, 0.005, 0, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(hatCivilParts, new THREE.CylinderGeometry(0.096, 0.102, 0.085, 14), LACQUER_BLACK, 0, 0.295, 0.028, -0.12, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
   // Đai vàng & hoa Bác Sơn trước trán
-  addPart(hatCivilParts, new THREE.CylinderGeometry(0.113, 0.113, 0.022, 14), GOLD, 0, 0.192, 0.005);
-  addPart(hatCivilParts, new THREE.BoxGeometry(0.068, 0.056, 0.016), GOLD_BRIGHT, 0, 0.242, -0.102);
-  addPart(hatCivilParts, new THREE.SphereGeometry(0.015, 7, 7), JADE, 0, 0.242, -0.110);
+  addPart(hatCivilParts, new THREE.CylinderGeometry(0.113, 0.113, 0.022, 14), GOLD, 0, 0.192, 0.005, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(hatCivilParts, new THREE.BoxGeometry(0.068, 0.056, 0.016), GOLD_BRIGHT, 0, 0.242, -0.102, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(hatCivilParts, new THREE.SphereGeometry(0.015, 7, 7), JADE, 0, 0.242, -0.110, 0, 0, 0, 1, 1, 1, MAT_PBR.JADE);
   // Hai cánh chuồn vươn ngang thanh thoát
   [-1, 1].forEach((s) => {
-    addPart(hatCivilParts, new THREE.CylinderGeometry(0.032, 0.022, 0.23, 10), LACQUER_BLACK, s * 0.195, 0.242, 0.038, 0, s * -0.12, Math.PI / 2, 1.0, 1.0, 0.28);
-    addPart(hatCivilParts, new THREE.BoxGeometry(0.22, 0.009, 0.014), GOLD, s * 0.195, 0.268, 0.038, 0, s * -0.12, 0);
+    addPart(hatCivilParts, new THREE.CylinderGeometry(0.032, 0.022, 0.23, 10), LACQUER_BLACK, s * 0.195, 0.242, 0.038, 0, s * -0.12, Math.PI / 2, 1.0, 1.0, 0.28, MAT_PBR.COURT_LACQUER);
+    addPart(hatCivilParts, new THREE.BoxGeometry(0.22, 0.009, 0.014), GOLD, s * 0.195, 0.268, 0.038, 0, s * -0.12, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
   });
   const hatCivilGeo = finalizeParts(hatCivilParts);
 
-  // 2c. Mũ Hổ Đầu / Xuân Thu Quan Võ (mão cao đính Hổ Phù vàng, cánh én vểnh cao & chóp anh vũ đỏ)
+  // 2c. Mũ Hổ Đầu / Xuân Thu Quan Võ (mão cao sơn mài đính Hổ Phù vàng, cánh én vểnh cao & chóp anh vũ đỏ)
   const hatMartialParts = [];
-  addPart(hatMartialParts, new THREE.CylinderGeometry(0.098, 0.112, 0.135, 14), LACQUER_BLACK, 0, 0.245, 0.006);
-  addPart(hatMartialParts, new THREE.CylinderGeometry(0.115, 0.115, 0.026, 14), GOLD, 0, 0.194, 0.006);
+  addPart(hatMartialParts, new THREE.CylinderGeometry(0.098, 0.112, 0.135, 14), LACQUER_BLACK, 0, 0.245, 0.006, 0, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(hatMartialParts, new THREE.CylinderGeometry(0.115, 0.115, 0.026, 14), GOLD, 0, 0.194, 0.006, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
   // Hổ phù chạm nổi trước trán
-  addPart(hatMartialParts, new THREE.SphereGeometry(0.038, 8, 8), GOLD_BRIGHT, 0, 0.250, -0.102, 0, 0, 0, 1.15, 1.0, 0.45);
-  // Đỉnh kim khôi & bôngù đỏ
-  addPart(hatMartialParts, new THREE.ConeGeometry(0.032, 0.055, 10), GOLD, 0, 0.335, 0.006);
-  addPart(hatMartialParts, new THREE.SphereGeometry(0.030, 8, 8), CRIMSON, 0, 0.372, 0.012, 0, 0, 0, 0.85, 1.35, 0.95);
+  addPart(hatMartialParts, new THREE.SphereGeometry(0.038, 8, 8), GOLD_BRIGHT, 0, 0.250, -0.102, 0, 0, 0, 1.15, 1.0, 0.45, MAT_PBR.GILDED_METAL);
+  // Đỉnh kim khôi & bông anh vũ đỏ
+  addPart(hatMartialParts, new THREE.ConeGeometry(0.032, 0.055, 10), GOLD, 0, 0.335, 0.006, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(hatMartialParts, new THREE.SphereGeometry(0.030, 8, 8), CRIMSON, 0, 0.372, 0.012, 0, 0, 0, 0.85, 1.35, 0.95, MAT_PBR.SILK_FABRIC);
   [-1, 1].forEach((s) => {
-    addPart(hatMartialParts, new THREE.BoxGeometry(0.13, 0.042, 0.014), GOLD, s * 0.135, 0.278, 0.032, 0, s * -0.18, s * 0.38);
+    addPart(hatMartialParts, new THREE.BoxGeometry(0.13, 0.042, 0.014), GOLD, s * 0.135, 0.278, 0.032, 0, s * -0.18, s * 0.38, 1, 1, 1, MAT_PBR.GILDED_METAL);
   });
   const hatMartialGeo = finalizeParts(hatMartialParts);
 
-  // 2d. Khăn Vành Phượng Nữ Quan / Cung Nữ (vành khăn xếp tầng vàng kim & trâm phượng)
+  // 2d. Khăn Vành Phượng Nữ Quan / Cung Nữ (vành khăn gấm chỉ vàng xếp tầng & trâm phượng)
   const hatLadyParts = [];
-  addPart(hatLadyParts, new THREE.TorusGeometry(0.106, 0.032, 8, 18), GOLD, 0, 0.212, 0.006, Math.PI / 2 - 0.14, 0, 0);
-  addPart(hatLadyParts, new THREE.TorusGeometry(0.096, 0.026, 8, 18), CRIMSON, 0, 0.242, 0.012, Math.PI / 2 - 0.14, 0, 0);
-  addPart(hatLadyParts, new THREE.SphereGeometry(0.022, 8, 8), GOLD_BRIGHT, 0, 0.242, -0.106);
+  addPart(hatLadyParts, new THREE.TorusGeometry(0.106, 0.032, 8, 18), GOLD, 0, 0.212, 0.006, Math.PI / 2 - 0.14, 0, 0, 1, 1, 1, MAT_PBR.BROCADE_TRIM);
+  addPart(hatLadyParts, new THREE.TorusGeometry(0.096, 0.026, 8, 18), CRIMSON, 0, 0.242, 0.012, Math.PI / 2 - 0.14, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(hatLadyParts, new THREE.SphereGeometry(0.022, 8, 8), GOLD_BRIGHT, 0, 0.242, -0.106, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
   [-1, 1].forEach((s) => {
-    addPart(hatLadyParts, new THREE.CylinderGeometry(0.005, 0.002, 0.09, 6), GOLD_BRIGHT, s * 0.118, 0.245, 0.02, 0, 0, s * -0.45);
+    addPart(hatLadyParts, new THREE.CylinderGeometry(0.005, 0.002, 0.09, 6), GOLD_BRIGHT, s * 0.118, 0.245, 0.02, 0, 0, s * -0.45, 1, 1, 1, MAT_PBR.GILDED_METAL);
   });
   const hatLadyGeo = finalizeParts(hatLadyParts);
 
@@ -331,12 +381,12 @@ export function buildImperialCourtGeometries() {
     // Tà áo trước & tà áo sau xẻ tà chuẩn Áo Tấc / Cẩm Y
     const flapLen = isRobeWide ? 0.48 : 0.34;
     const flapW = isRobeWide ? 0.34 : 0.28;
-    addPart(p, new THREE.BoxGeometry(flapW, flapLen, 0.036), 0xebebeb, 0, -flapLen * 0.5 + 0.02, -0.118, -0.04, 0, 0);
-    addPart(p, new THREE.BoxGeometry(flapW + 0.02, flapLen + 0.04, 0.038), 0xe2e2e2, 0, -(flapLen + 0.04) * 0.5 + 0.02, 0.118, 0.05, 0, 0);
+    addPart(p, new THREE.BoxGeometry(flapW, flapLen, 0.036), 0xf0ece6, 0, -flapLen * 0.5 + 0.02, -0.118, -0.04, 0, 0);
+    addPart(p, new THREE.BoxGeometry(flapW + 0.02, flapLen + 0.04, 0.038), 0xe8e4de, 0, -(flapLen + 0.04) * 0.5 + 0.02, 0.118, 0.05, 0, 0);
     if (isRobeWide) {
       // Hai dải tà phụ bên hông (Áo đại triều)
       [-1, 1].forEach((s) => {
-        addPart(p, new THREE.BoxGeometry(0.04, 0.42, 0.19), 0xe6e6e6, s * 0.172, -0.19, 0);
+        addPart(p, new THREE.BoxGeometry(0.04, 0.42, 0.19), 0xebe7e0, s * 0.172, -0.19, 0);
       });
     }
     return finalizeParts(p);
@@ -345,45 +395,51 @@ export function buildImperialCourtGeometries() {
   const makeTorsoTrim = (roleType) => {
     const p = [];
     // Cổ áo lót lụa trắng Giao Lĩnh chữ Y trước ngực
-    addPart(p, new THREE.BoxGeometry(0.036, 0.22, 0.022), WHITE_SILK, -0.038, 0.44, -0.128, 0, 0, -0.34);
-    addPart(p, new THREE.BoxGeometry(0.036, 0.22, 0.022), WHITE_SILK, 0.038, 0.44, -0.128, 0, 0, 0.34);
+    addPart(p, new THREE.BoxGeometry(0.036, 0.22, 0.022), WHITE_SILK, -0.038, 0.44, -0.128, 0, 0, -0.34, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+    addPart(p, new THREE.BoxGeometry(0.036, 0.22, 0.022), WHITE_SILK, 0.038, 0.44, -0.128, 0, 0, 0.34, 1, 1, 1, MAT_PBR.SILK_FABRIC);
     // Viền cổ kim tuyến
-    addPart(p, new THREE.CylinderGeometry(0.074, 0.088, 0.052, 12), GOLD, 0, 0.535, 0, 0, 0, 0, 1.05, 1.0, 0.95);
+    addPart(p, new THREE.CylinderGeometry(0.074, 0.088, 0.052, 12), GOLD, 0, 0.535, 0, 0, 0, 0, 1.05, 1.0, 0.95, MAT_PBR.GILDED_METAL);
 
     if (roleType === "lady") {
       // Cổ Nhật Bình hình chữ nhật thếp vàng rực rỡ & dải Phượng Đai
-      addPart(p, new THREE.BoxGeometry(0.24, 0.19, 0.028), GOLD_BRIGHT, 0, 0.41, -0.132);
-      addPart(p, new THREE.BoxGeometry(0.18, 0.14, 0.032), CRIMSON, 0, 0.42, -0.135);
-      addPart(p, new THREE.SphereGeometry(0.026, 8, 8), GOLD_BRIGHT, 0, 0.42, -0.148);
-      addPart(p, new THREE.CylinderGeometry(0.165, 0.170, 0.06, 14), CRIMSON, 0, 0.05, 0, 0, 0, 0, 1.16, 1.0, 0.82);
+      addPart(p, new THREE.BoxGeometry(0.24, 0.19, 0.028), GOLD_BRIGHT, 0, 0.41, -0.132, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+      addPart(p, new THREE.BoxGeometry(0.18, 0.14, 0.032), CRIMSON, 0, 0.42, -0.135, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+      addPart(p, new THREE.SphereGeometry(0.026, 8, 8), GOLD_BRIGHT, 0, 0.42, -0.148, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+      addPart(p, new THREE.CylinderGeometry(0.165, 0.170, 0.06, 14), CRIMSON, 0, 0.05, 0, 0, 0, 0, 1.16, 1.0, 0.82, MAT_PBR.SILK_FABRIC);
     } else if (roleType === "guard") {
-      // Giáp tâm Hổ Phù đồng & Đai lưng nạm đinh tán Cấm Binh + Thẻ bài ngà
-      addPart(p, new THREE.CylinderGeometry(0.170, 0.176, 0.085, 14), JADE, 0, 0.045, 0, 0, 0, 0, 1.15, 1.0, 0.83);
-      addPart(p, new THREE.BoxGeometry(0.085, 0.068, 0.035), GOLD_BRIGHT, 0, 0.045, -0.146);
-      // Bổ tử đoàn long tròn trước ngực & sau lưng
+      // Giáp Hộ Tâm đồng chạm & Đai lưng nạm đinh tán Cấm Binh + Thẻ bài ngà
+      addPart(p, new THREE.CylinderGeometry(0.170, 0.176, 0.085, 14), JADE, 0, 0.045, 0, 0, 0, 0, 1.15, 1.0, 0.83, MAT_PBR.SILK_FABRIC);
+      addPart(p, new THREE.BoxGeometry(0.085, 0.068, 0.035), GOLD_BRIGHT, 0, 0.045, -0.146, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+      // Đinh tán đồng dọc đai lưng
+      [-0.125, -0.075, 0.075, 0.125].forEach((rx) => {
+        addPart(p, new THREE.SphereGeometry(0.011, 6, 6), BRASS, rx, 0.045, -0.142, 0, 0, 0, 1.0, 1.0, 0.55, MAT_PBR.BRONZE);
+      });
+      // Bổ tử & Đĩa giáp Hộ Tâm đồng chạm trước ngực & sau lưng
       [-0.136, 0.134].forEach((zOff) => {
-        addPart(p, new THREE.CylinderGeometry(0.082, 0.082, 0.018, 12), GOLD, 0, 0.33, zOff, Math.PI / 2, 0, 0);
-        addPart(p, new THREE.CylinderGeometry(0.056, 0.056, 0.022, 10), CRIMSON, 0, 0.33, zOff + Math.sign(zOff) * 0.003, Math.PI / 2, 0, 0);
+        const sgn = Math.sign(zOff);
+        addPart(p, new THREE.CylinderGeometry(0.084, 0.084, 0.018, 14), BRASS, 0, 0.33, zOff, Math.PI / 2, 0, 0, 1, 1, 1, MAT_PBR.BRONZE);
+        addPart(p, new THREE.CylinderGeometry(0.062, 0.062, 0.022, 12), BADGE_CRIMSON, 0, 0.33, zOff + sgn * 0.003, Math.PI / 2, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+        addPart(p, new THREE.SphereGeometry(0.025, 8, 8), GOLD_BRIGHT, 0, 0.33, zOff + sgn * 0.011, 0, 0, 0, 1.0, 1.0, 0.42, MAT_PBR.GILDED_METAL);
       });
       // Thẻ bài ngà đeo bên hông phải
-      addPart(p, new THREE.BoxGeometry(0.016, 0.085, 0.042), IVORY, 0.188, -0.03, -0.03);
-      // Viền gấu áo vàng
-      addPart(p, new THREE.BoxGeometry(0.285, 0.028, 0.042), GOLD, 0, -0.14, -0.124);
+      addPart(p, new THREE.BoxGeometry(0.016, 0.085, 0.042), IVORY, 0.188, -0.03, -0.03, 0, 0, 0, 1, 1, 1, MAT_PBR.IVORY);
+      // Viền gấu áo kim tuyến vàng
+      addPart(p, new THREE.BoxGeometry(0.285, 0.028, 0.042), GOLD, 0, -0.14, -0.124, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
     } else {
       // Quan Văn / Quan Võ: Bổ tử vuông thêu Hạc trắng (Văn) hoặc Kỳ Lân vàng (Võ) + Đai Ngọc Khuê
       const isCivil = roleType === "civil";
-      addPart(p, new THREE.CylinderGeometry(0.182, 0.186, 0.068, 14), CRIMSON, 0, 0.05, 0, 0, 0, 0, 1.19, 1.0, 0.85);
+      addPart(p, new THREE.CylinderGeometry(0.182, 0.186, 0.068, 14), CRIMSON, 0, 0.05, 0, 0, 0, 0, 1.19, 1.0, 0.85, MAT_PBR.SILK_FABRIC);
       // Khóa ngọc Bạch Ngọc / Kim Khuê quanh đai
-      addPart(p, new THREE.BoxGeometry(0.078, 0.054, 0.032), GOLD_BRIGHT, 0, 0.05, -0.158);
-      addPart(p, new THREE.BoxGeometry(0.050, 0.036, 0.036), isCivil ? JADE : GOLD_BRIGHT, 0, 0.05, -0.160);
+      addPart(p, new THREE.BoxGeometry(0.078, 0.054, 0.032), GOLD_BRIGHT, 0, 0.05, -0.158, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+      addPart(p, new THREE.BoxGeometry(0.050, 0.036, 0.036), isCivil ? JADE : GOLD_BRIGHT, 0, 0.05, -0.160, 0, 0, 0, 1, 1, 1, isCivil ? MAT_PBR.JADE : MAT_PBR.GILDED_METAL);
       [-0.12, 0.12].forEach((xOff) => {
-        addPart(p, new THREE.BoxGeometry(0.036, 0.040, 0.025), IVORY, xOff, 0.05, -0.145, 0, xOff * 0.4, 0);
+        addPart(p, new THREE.BoxGeometry(0.036, 0.040, 0.025), IVORY, xOff, 0.05, -0.145, 0, xOff * 0.4, 0, 1, 1, 1, MAT_PBR.IVORY);
       });
       // Bổ tử vuông trước ngực & sau lưng
       [-0.136, 0.136].forEach((zOff) => {
         const sgn = Math.sign(zOff);
-        addPart(p, new THREE.BoxGeometry(0.175, 0.175, 0.016), GOLD, 0, 0.33, zOff);
-        addPart(p, new THREE.BoxGeometry(0.145, 0.145, 0.020), LACQUER_BLACK, 0, 0.33, zOff + sgn * 0.002);
+        addPart(p, new THREE.BoxGeometry(0.175, 0.175, 0.016), GOLD, 0, 0.33, zOff, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+        addPart(p, new THREE.BoxGeometry(0.145, 0.145, 0.020), isCivil ? BADGE_NAVY : BADGE_CRIMSON, 0, 0.33, zOff + sgn * 0.002, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
         // Hình nổi Hạc trắng (Quan Văn) hoặc Kỳ Lân vàng (Quan Võ)
         addPart(
           p,
@@ -397,13 +453,14 @@ export function buildImperialCourtGeometries() {
           0,
           isCivil ? 1.25 : 1.0,
           isCivil ? 0.85 : 1.05,
-          0.35
+          0.35,
+          isCivil ? MAT_PBR.SILK_FABRIC : MAT_PBR.GILDED_METAL
         );
-        addPart(p, new THREE.SphereGeometry(0.014, 6, 6), CRIMSON, 0, 0.375, zOff + sgn * 0.011);
+        addPart(p, new THREE.SphereGeometry(0.014, 6, 6), CRIMSON, 0, 0.375, zOff + sgn * 0.011, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
       });
       // Viền gấu tà áo kim tuyến
-      addPart(p, new THREE.BoxGeometry(0.345, 0.032, 0.042), GOLD, 0, -0.21, -0.128);
-      addPart(p, new THREE.BoxGeometry(0.365, 0.032, 0.044), GOLD, 0, -0.23, 0.130);
+      addPart(p, new THREE.BoxGeometry(0.345, 0.032, 0.042), GOLD, 0, -0.21, -0.128, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+      addPart(p, new THREE.BoxGeometry(0.365, 0.032, 0.044), GOLD, 0, -0.23, 0.130, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
     }
     return finalizeParts(p);
   };
@@ -412,106 +469,106 @@ export function buildImperialCourtGeometries() {
   // Cánh tay tính từ khớp vai (0,0,0) đi xuống -Y (dài ~0.52m)
   const armGuardClothParts = [];
   addPart(armGuardClothParts, new THREE.CylinderGeometry(0.054, 0.048, 0.27, 9), 0xffffff, 0, -0.13, 0);
-  addPart(armGuardClothParts, new THREE.CylinderGeometry(0.048, 0.044, 0.23, 9), 0xf2f2f2, 0, -0.36, -0.02, 0.14, 0, 0);
+  addPart(armGuardClothParts, new THREE.CylinderGeometry(0.048, 0.044, 0.23, 9), 0xf4f2ee, 0, -0.36, -0.02, 0.14, 0, 0);
   const armGuardClothGeo = finalizeParts(armGuardClothParts);
 
   const armGuardTrimParts = [];
-  // Bao cổ tay thêu vàng & bàn tay nắm chắc
-  addPart(armGuardTrimParts, new THREE.CylinderGeometry(0.049, 0.047, 0.065, 9), GOLD, 0, -0.43, -0.032, 0.14, 0, 0);
-  addPart(armGuardTrimParts, new THREE.SphereGeometry(0.040, 8, 8), SKIN, 0, -0.495, -0.042);
+  // Bao cổ tay hộ uyển đồng chạm thêu vàng & bàn tay nắm chắc
+  addPart(armGuardTrimParts, new THREE.CylinderGeometry(0.049, 0.047, 0.065, 9), BRASS, 0, -0.43, -0.032, 0.14, 0, 0, 1, 1, 1, MAT_PBR.BRONZE);
+  addPart(armGuardTrimParts, new THREE.SphereGeometry(0.040, 8, 8), SKIN, 0, -0.495, -0.042, 0, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
   const armGuardTrimGeo = finalizeParts(armGuardTrimParts);
 
   const armWideClothParts = [];
   addPart(armWideClothParts, new THREE.CylinderGeometry(0.058, 0.072, 0.26, 10), 0xffffff, 0, -0.12, 0);
   // Tay thụng buông rủ hình giọt nước uy nghi
-  addPart(armWideClothParts, new THREE.CylinderGeometry(0.072, 0.118, 0.28, 12), 0xf5f5f5, 0, -0.35, -0.025, 0.16, 0, 0, 0.68, 1.0, 1.28);
+  addPart(armWideClothParts, new THREE.CylinderGeometry(0.072, 0.118, 0.28, 12), 0xf6f4f0, 0, -0.35, -0.025, 0.16, 0, 0, 0.68, 1.0, 1.28);
   const armWideClothGeo = finalizeParts(armWideClothParts);
 
   const armWideTrimParts = [];
   // Viền lụa trắng Tuyết Bạch bên trong ống tay thụng + bàn tay
-  addPart(armWideTrimParts, new THREE.CylinderGeometry(0.072, 0.119, 0.042, 12), WHITE_SILK, 0, -0.475, -0.045, 0.16, 0, 0, 0.70, 1.0, 1.30);
-  addPart(armWideTrimParts, new THREE.SphereGeometry(0.039, 8, 8), SKIN, 0, -0.505, -0.052);
+  addPart(armWideTrimParts, new THREE.CylinderGeometry(0.072, 0.119, 0.042, 12), WHITE_SILK, 0, -0.475, -0.045, 0.16, 0, 0, 0.70, 1.0, 1.30, MAT_PBR.SILK_FABRIC);
+  addPart(armWideTrimParts, new THREE.SphereGeometry(0.039, 8, 8), SKIN, 0, -0.505, -0.052, 0, 0, 0, 1, 1, 1, MAT_PBR.SKIN);
   const armWideTrimGeo = finalizeParts(armWideTrimParts);
 
   // 5. ĐÔI CHÂN: (A) CHÂN QUẤN XÀ CẠP CẤM BINH vs (B) QUẦN LỤA & ỦNG QUAN ĐẾ TRẮNG MŨI HẾCH
   // Tính từ khớp hông (0,0,0) xuống mặt đất y = -0.86m
   const legGuardParts = [];
-  addPart(legGuardParts, new THREE.CylinderGeometry(0.070, 0.058, 0.42, 9), LACQUER_BLACK, 0, -0.20, 0);
+  addPart(legGuardParts, new THREE.CylinderGeometry(0.070, 0.058, 0.42, 9), FABRIC_DARK, 0, -0.20, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   // Bắp chân quấn xà cạp vải trắng ngà & dây chéo đỏ
-  addPart(legGuardParts, new THREE.CylinderGeometry(0.056, 0.045, 0.36, 9), IVORY, 0, -0.58, 0);
-  addPart(legGuardParts, new THREE.TorusGeometry(0.053, 0.007, 5, 10), CRIMSON, 0, -0.48, 0, Math.PI / 2 + 0.2, 0, 0);
-  addPart(legGuardParts, new THREE.TorusGeometry(0.049, 0.007, 5, 10), CRIMSON, 0, -0.60, 0, Math.PI / 2 - 0.2, 0, 0);
+  addPart(legGuardParts, new THREE.CylinderGeometry(0.056, 0.045, 0.36, 9), IVORY, 0, -0.58, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(legGuardParts, new THREE.TorusGeometry(0.053, 0.007, 5, 10), CRIMSON, 0, -0.48, 0, Math.PI / 2 + 0.2, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(legGuardParts, new THREE.TorusGeometry(0.049, 0.007, 5, 10), CRIMSON, 0, -0.60, 0, Math.PI / 2 - 0.2, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   // Hài / giày vải đen Cấm quân
-  addPart(legGuardParts, new THREE.BoxGeometry(0.088, 0.068, 0.21), LACQUER_BLACK, 0, -0.825, -0.032);
-  addPart(legGuardParts, new THREE.BoxGeometry(0.090, 0.018, 0.215), IVORY, 0, -0.852, -0.032);
+  addPart(legGuardParts, new THREE.BoxGeometry(0.088, 0.068, 0.21), FABRIC_DARK, 0, -0.825, -0.032, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(legGuardParts, new THREE.BoxGeometry(0.090, 0.018, 0.215), IVORY, 0, -0.852, -0.032, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   const legGuardGeo = finalizeParts(legGuardParts);
 
   const legBootParts = [];
-  addPart(legBootParts, new THREE.CylinderGeometry(0.072, 0.062, 0.42, 9), WHITE_SILK, 0, -0.20, 0);
-  // Cổ ủng satin đen & đế ủng trắng dày mũi hếch đặc trưng quan lại Triều Nguyễn
-  addPart(legBootParts, new THREE.CylinderGeometry(0.060, 0.052, 0.37, 10), LACQUER_BLACK, 0, -0.58, 0);
-  addPart(legBootParts, new THREE.BoxGeometry(0.094, 0.076, 0.225), LACQUER_BLACK, 0, -0.812, -0.035);
-  addPart(legBootParts, new THREE.BoxGeometry(0.098, 0.026, 0.232), WHITE_SILK, 0, -0.848, -0.036);
-  addPart(legBootParts, new THREE.SphereGeometry(0.042, 7, 6), WHITE_SILK, 0, -0.822, -0.148, 0, 0, 0, 1.05, 0.65, 0.9);
+  addPart(legBootParts, new THREE.CylinderGeometry(0.072, 0.062, 0.42, 9), WHITE_SILK, 0, -0.20, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  // Cổ ủng satin sơn đen & đế ủng trắng dày mũi hếch đặc trưng quan lại Triều Nguyễn
+  addPart(legBootParts, new THREE.CylinderGeometry(0.060, 0.052, 0.37, 10), LACQUER_BLACK, 0, -0.58, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(legBootParts, new THREE.BoxGeometry(0.094, 0.076, 0.225), LACQUER_BLACK, 0, -0.812, -0.035, 0, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(legBootParts, new THREE.BoxGeometry(0.098, 0.026, 0.232), WHITE_SILK, 0, -0.848, -0.036, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(legBootParts, new THREE.SphereGeometry(0.042, 7, 6), WHITE_SILK, 0, -0.822, -0.148, 0, 0, 0, 1.05, 0.65, 0.9, MAT_PBR.SILK_FABRIC);
   const legBootGeo = finalizeParts(legBootParts);
 
   // 6. NĂM LOẠI ĐẠO CỤ CHỨC NĂNG (VŨ KHÍ, NGHI TRƯỢNG, TẤU CHƯƠNG, ĐÈN LỒNG)
   // 6a. Trường Kích / Giáo Cờ Lệnh 2.38m (Gốc cầm tay tại 0,0,0)
   const spearParts = [];
-  addPart(spearParts, new THREE.CylinderGeometry(0.015, 0.017, 2.18, 8), WOOD_POLE, 0, 0.48, 0);
-  addPart(spearParts, new THREE.CylinderGeometry(0.022, 0.022, 0.06, 8), BRASS, 0, -0.59, 0);
-  addPart(spearParts, new THREE.CylinderGeometry(0.022, 0.018, 0.08, 8), GOLD, 0, 1.58, 0);
-  // Mũi giáo thép sáng & ngạnh trăng khuyết + tua hồng mao đỏ + cờ lệnh tam giác
-  addPart(spearParts, new THREE.ConeGeometry(0.026, 0.24, 6), SILVER_STEEL, 0, 1.74, 0, 0, 0, 0, 1.0, 1.0, 0.38);
-  addPart(spearParts, new THREE.BoxGeometry(0.09, 0.11, 0.008), SILVER_STEEL, 0.048, 1.66, 0, 0, 0, -0.25);
-  addPart(spearParts, new THREE.ConeGeometry(0.042, 0.11, 8), CRIMSON, 0, 1.54, 0, Math.PI, 0, 0);
-  addPart(spearParts, new THREE.ConeGeometry(0.14, 0.34, 3), CRIMSON, 0, 1.38, 0.15, Math.PI / 2, 0, 0, 0.08, 1.0, 1.0);
-  addPart(spearParts, new THREE.BoxGeometry(0.012, 0.22, 0.28), GOLD, 0, 1.38, 0.14, 0.25, 0, 0);
+  addPart(spearParts, new THREE.CylinderGeometry(0.015, 0.017, 2.18, 8), WOOD_POLE, 0, 0.48, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.LACQUER_WOOD);
+  addPart(spearParts, new THREE.CylinderGeometry(0.022, 0.022, 0.06, 8), BRASS, 0, -0.59, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.BRONZE);
+  addPart(spearParts, new THREE.CylinderGeometry(0.022, 0.018, 0.08, 8), GOLD, 0, 1.58, 0, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  // Mũi giáo thép rèn sáng & ngạnh trăng khuyết + tua hồng mao đỏ + cờ lệnh tam giác
+  addPart(spearParts, new THREE.ConeGeometry(0.026, 0.24, 6), SILVER_STEEL, 0, 1.74, 0, 0, 0, 0, 1.0, 1.0, 0.38, MAT_PBR.FORGED_STEEL);
+  addPart(spearParts, new THREE.BoxGeometry(0.09, 0.11, 0.008), SILVER_STEEL, 0.048, 1.66, 0, 0, 0, -0.25, 1, 1, 1, MAT_PBR.FORGED_STEEL);
+  addPart(spearParts, new THREE.ConeGeometry(0.042, 0.11, 8), CRIMSON, 0, 1.54, 0, Math.PI, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(spearParts, new THREE.ConeGeometry(0.14, 0.34, 3), CRIMSON, 0, 1.38, 0.15, Math.PI / 2, 0, 0, 0.08, 1.0, 1.0, MAT_PBR.SILK_FABRIC);
+  addPart(spearParts, new THREE.BoxGeometry(0.012, 0.22, 0.28), GOLD, 0, 1.38, 0.14, 0.25, 0, 0, 1, 1, 1, MAT_PBR.BROCADE_TRIM);
   const propSpearGeo = finalizeParts(spearParts);
 
   // 6b. Bội Đao / Trường Kiếm vỏ sơn đen bịt đồng đeo bên hông trái (chuôi hướng chếch lên phía trước -Z)
   const saberParts = [];
-  addPart(saberParts, new THREE.BoxGeometry(0.024, 0.052, 0.68), LACQUER_BLACK, 0, -0.02, 0.06, 0.42, 0, 0);
-  addPart(saberParts, new THREE.BoxGeometry(0.028, 0.058, 0.06), GOLD, 0, 0.09, -0.18, 0.42, 0, 0);
-  addPart(saberParts, new THREE.BoxGeometry(0.028, 0.056, 0.08), GOLD, 0, -0.15, 0.34, 0.42, 0, 0);
-  addPart(saberParts, new THREE.CylinderGeometry(0.044, 0.044, 0.014, 10), GOLD_BRIGHT, 0, 0.12, -0.25, Math.PI / 2 + 0.42, 0, 0);
-  addPart(saberParts, new THREE.CylinderGeometry(0.015, 0.014, 0.16, 8), CRIMSON, 0, 0.16, -0.33, Math.PI / 2 + 0.42, 0, 0);
+  addPart(saberParts, new THREE.BoxGeometry(0.024, 0.052, 0.68), LACQUER_BLACK, 0, -0.02, 0.06, 0.42, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(saberParts, new THREE.BoxGeometry(0.028, 0.058, 0.06), BRASS, 0, 0.09, -0.18, 0.42, 0, 0, 1, 1, 1, MAT_PBR.BRONZE);
+  addPart(saberParts, new THREE.BoxGeometry(0.028, 0.056, 0.08), BRASS, 0, -0.15, 0.34, 0.42, 0, 0, 1, 1, 1, MAT_PBR.BRONZE);
+  addPart(saberParts, new THREE.CylinderGeometry(0.044, 0.044, 0.014, 10), GOLD_BRIGHT, 0, 0.12, -0.25, Math.PI / 2 + 0.42, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(saberParts, new THREE.CylinderGeometry(0.015, 0.014, 0.16, 8), CRIMSON, 0, 0.16, -0.33, Math.PI / 2 + 0.42, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   const propSaberGeo = finalizeParts(saberParts);
 
   // 6c. Hốt Ngà Bạch Ngọc (Quan đại triều cầm hai tay dâng lễ trước Điện Thái Hòa)
   const tabletParts = [];
-  addPart(tabletParts, new THREE.BoxGeometry(0.062, 0.38, 0.014), IVORY, 0, 0.14, 0, -0.24, 0, 0);
-  addPart(tabletParts, new THREE.BoxGeometry(0.064, 0.032, 0.016), GOLD, 0, -0.03, 0.04, -0.24, 0, 0);
+  addPart(tabletParts, new THREE.BoxGeometry(0.062, 0.38, 0.014), IVORY, 0, 0.14, 0, -0.24, 0, 0, 1, 1, 1, MAT_PBR.IVORY);
+  addPart(tabletParts, new THREE.BoxGeometry(0.064, 0.032, 0.016), GOLD, 0, -0.03, 0.04, -0.24, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
   const propTabletGeo = finalizeParts(tabletParts);
 
   // 6d. Quyển Tấu Chương / Sổ Bộ Lục Bộ bọc gấm vàng
   const scrollParts = [];
-  addPart(scrollParts, new THREE.CylinderGeometry(0.026, 0.026, 0.30, 10), GOLD_BRIGHT, 0, 0.02, 0, 0, 0, Math.PI / 2);
-  addPart(scrollParts, new THREE.CylinderGeometry(0.029, 0.029, 0.05, 10), CRIMSON, 0, 0.02, 0, 0, 0, Math.PI / 2);
-  addPart(scrollParts, new THREE.CylinderGeometry(0.012, 0.012, 0.35, 8), IVORY, 0, 0.02, 0, 0, 0, Math.PI / 2);
+  addPart(scrollParts, new THREE.CylinderGeometry(0.026, 0.026, 0.30, 10), GOLD_BRIGHT, 0, 0.02, 0, 0, 0, Math.PI / 2, 1, 1, 1, MAT_PBR.BROCADE_TRIM);
+  addPart(scrollParts, new THREE.CylinderGeometry(0.029, 0.029, 0.05, 10), CRIMSON, 0, 0.02, 0, 0, 0, Math.PI / 2, 1, 1, 1, MAT_PBR.SILK_FABRIC);
+  addPart(scrollParts, new THREE.CylinderGeometry(0.012, 0.012, 0.35, 8), IVORY, 0, 0.02, 0, 0, 0, Math.PI / 2, 1, 1, 1, MAT_PBR.IVORY);
   const propScrollGeo = finalizeParts(scrollParts);
 
-  // 6e. Đèn Lồng Tuần Đêm & Cung Nữ (tách khung gỗ và bầu lụa phát sáng ban đêm)
+  // 6e. Đèn Lồng Tuần Đêm & Cung Nữ (tách khung gỗ sơn và bầu lụa phát sáng ban đêm)
   const lanternFrameParts = [];
-  addPart(lanternFrameParts, new THREE.CylinderGeometry(0.009, 0.010, 0.56, 6), WOOD_POLE, 0, 0.02, -0.18, Math.PI / 2 - 0.18, 0, 0);
-  addPart(lanternFrameParts, new THREE.CylinderGeometry(0.085, 0.105, 0.045, 6), LACQUER_BLACK, 0, -0.14, -0.42);
-  addPart(lanternFrameParts, new THREE.CylinderGeometry(0.095, 0.075, 0.040, 6), LACQUER_BLACK, 0, -0.38, -0.42);
-  addPart(lanternFrameParts, new THREE.ConeGeometry(0.028, 0.12, 6), CRIMSON, 0, -0.46, -0.42, Math.PI, 0, 0);
+  addPart(lanternFrameParts, new THREE.CylinderGeometry(0.009, 0.010, 0.56, 6), WOOD_POLE, 0, 0.02, -0.18, Math.PI / 2 - 0.18, 0, 0, 1, 1, 1, MAT_PBR.LACQUER_WOOD);
+  addPart(lanternFrameParts, new THREE.CylinderGeometry(0.085, 0.105, 0.045, 6), LACQUER_BLACK, 0, -0.14, -0.42, 0, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(lanternFrameParts, new THREE.CylinderGeometry(0.095, 0.075, 0.040, 6), LACQUER_BLACK, 0, -0.38, -0.42, 0, 0, 0, 1, 1, 1, MAT_PBR.COURT_LACQUER);
+  addPart(lanternFrameParts, new THREE.ConeGeometry(0.028, 0.12, 6), CRIMSON, 0, -0.46, -0.42, Math.PI, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   const propLanternFrameGeo = finalizeParts(lanternFrameParts);
 
   const lanternGlowParts = [];
-  addPart(lanternGlowParts, new THREE.CylinderGeometry(0.098, 0.098, 0.21, 8), 0xffcf70, 0, -0.26, -0.42);
+  addPart(lanternGlowParts, new THREE.CylinderGeometry(0.098, 0.098, 0.21, 8), 0xffcf70, 0, -0.26, -0.42, 0, 0, 0, 1, 1, 1, MAT_PBR.SILK_FABRIC);
   const propLanternGlowGeo = finalizeParts(lanternGlowParts);
 
   // 6f. Lọng Vàng Cửu Long Nghi Trượng cao 3.25m che cho Đại Quan xuất tuần
   const parasolParts = [];
-  addPart(parasolParts, new THREE.CylinderGeometry(0.018, 0.022, 3.05, 8), WOOD_POLE, 0, 1.08, -0.18, -0.12, 0, 0);
-  // Tán lọng hai tầng thêu kim tuyến & diềm tua rủ đỏ vàng
-  addPart(parasolParts, new THREE.ConeGeometry(0.88, 0.34, 16), GOLD_BRIGHT, 0, 2.48, -0.35, -0.06, 0, 0);
-  addPart(parasolParts, new THREE.CylinderGeometry(0.88, 0.89, 0.14, 16), CRIMSON, 0, 2.26, -0.34, -0.06, 0, 0);
-  addPart(parasolParts, new THREE.CylinderGeometry(0.895, 0.895, 0.035, 16), GOLD, 0, 2.19, -0.34, -0.06, 0, 0);
-  addPart(parasolParts, new THREE.ConeGeometry(0.54, 0.22, 14), GOLD, 0, 2.68, -0.37, -0.06, 0, 0);
-  addPart(parasolParts, new THREE.SphereGeometry(0.055, 8, 8), GOLD_BRIGHT, 0, 2.84, -0.38);
+  addPart(parasolParts, new THREE.CylinderGeometry(0.018, 0.022, 3.05, 8), WOOD_POLE, 0, 1.08, -0.18, -0.12, 0, 0, 1, 1, 1, MAT_PBR.LACQUER_WOOD);
+  // Tán lọng lụa gấm hai tầng thêu kim tuyến & diềm tua rủ đỏ vàng + đỉnh hồ lô vàng ròng
+  addPart(parasolParts, new THREE.ConeGeometry(0.88, 0.34, 16), GOLD_BRIGHT, 0, 2.48, -0.35, -0.06, 0, 0, 1, 1, 1, MAT_PBR.PARASOL_SILK);
+  addPart(parasolParts, new THREE.CylinderGeometry(0.88, 0.89, 0.14, 16), CRIMSON, 0, 2.26, -0.34, -0.06, 0, 0, 1, 1, 1, MAT_PBR.PARASOL_SILK);
+  addPart(parasolParts, new THREE.CylinderGeometry(0.895, 0.895, 0.035, 16), GOLD, 0, 2.19, -0.34, -0.06, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
+  addPart(parasolParts, new THREE.ConeGeometry(0.54, 0.22, 14), GOLD, 0, 2.68, -0.37, -0.06, 0, 0, 1, 1, 1, MAT_PBR.PARASOL_SILK);
+  addPart(parasolParts, new THREE.SphereGeometry(0.055, 8, 8), GOLD_BRIGHT, 0, 2.84, -0.38, 0, 0, 0, 1, 1, 1, MAT_PBR.GILDED_METAL);
   const propParasolGeo = finalizeParts(parasolParts);
 
   return {
@@ -603,22 +660,106 @@ export function buildDetailedGtaPlayerRig(gfxEngine) {
   };
 
   const mats = {
-    robe: new THREE.MeshStandardMaterial({ color: GTA_COURT_OUTFITS[0].robe, roughness: 0.48, metalness: 0.06 }),
-    skirt: new THREE.MeshStandardMaterial({ color: GTA_COURT_OUTFITS[0].skirt, roughness: 0.54, metalness: 0.04 }),
-    sash: new THREE.MeshStandardMaterial({ color: GTA_COURT_OUTFITS[0].sash, roughness: 0.40, metalness: 0.12 }),
-    trim: new THREE.MeshStandardMaterial({ color: GTA_COURT_OUTFITS[0].trim, roughness: 0.28, metalness: 0.76 }),
-    pants: new THREE.MeshStandardMaterial({ color: GTA_COURT_OUTFITS[0].pants, roughness: 0.68 }),
-    boots: new THREE.MeshStandardMaterial({ color: 0x171412, roughness: 0.52 }),
-    whiteSilk: new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 0.58 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xdcb490, roughness: 0.60 }),
-    hair: new THREE.MeshStandardMaterial({ color: 0x191513, roughness: 0.72 }),
-    hatDark: new THREE.MeshStandardMaterial({ color: 0x1c1715, roughness: 0.38, metalness: 0.12 }),
-    crimson: new THREE.MeshStandardMaterial({ color: 0xb8241b, roughness: 0.46 }),
-    jade: new THREE.MeshStandardMaterial({ color: 0x268870, roughness: 0.26, metalness: 0.15 }),
+    robe: new THREE.MeshPhysicalMaterial({
+      color: GTA_COURT_OUTFITS[0].robe,
+      roughness: 0.56,
+      metalness: 0.02,
+      sheen: 0.54,
+      sheenRoughness: 0.46,
+      sheenColor: new THREE.Color(0xf6dfb8),
+      envMapIntensity: 0.84,
+    }),
+    skirt: new THREE.MeshPhysicalMaterial({
+      color: GTA_COURT_OUTFITS[0].skirt,
+      roughness: 0.60,
+      metalness: 0.02,
+      sheen: 0.46,
+      sheenRoughness: 0.50,
+      sheenColor: new THREE.Color(0xf4dcba),
+      envMapIntensity: 0.82,
+    }),
+    sash: new THREE.MeshPhysicalMaterial({
+      color: GTA_COURT_OUTFITS[0].sash,
+      roughness: 0.46,
+      metalness: 0.06,
+      sheen: 0.42,
+      sheenRoughness: 0.48,
+      envMapIntensity: 0.90,
+    }),
+    trim: new THREE.MeshStandardMaterial({
+      color: GTA_COURT_OUTFITS[0].trim,
+      roughness: 0.22,
+      metalness: 0.88,
+      envMapIntensity: 1.48,
+    }),
+    pants: new THREE.MeshPhysicalMaterial({
+      color: GTA_COURT_OUTFITS[0].pants,
+      roughness: 0.64,
+      metalness: 0.0,
+      sheen: 0.26,
+      sheenRoughness: 0.58,
+      envMapIntensity: 0.78,
+    }),
+    boots: new THREE.MeshPhysicalMaterial({
+      color: 0x241d19,
+      roughness: 0.30,
+      metalness: 0.04,
+      clearcoat: 0.52,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 1.05,
+    }),
+    whiteSilk: new THREE.MeshPhysicalMaterial({
+      color: 0xe8e2d4,
+      roughness: 0.56,
+      metalness: 0.0,
+      sheen: 0.36,
+      sheenRoughness: 0.52,
+      envMapIntensity: 0.80,
+    }),
+    skin: new THREE.MeshPhysicalMaterial({
+      color: 0xd6aa83,
+      roughness: 0.62,
+      metalness: 0.0,
+      sheen: 0.14,
+      sheenRoughness: 0.76,
+      sheenColor: new THREE.Color(0xd26e52),
+      envMapIntensity: 0.74,
+    }),
+    hair: new THREE.MeshStandardMaterial({
+      color: 0x221c18,
+      roughness: 0.68,
+      metalness: 0.0,
+      envMapIntensity: 0.72,
+    }),
+    hatDark: new THREE.MeshPhysicalMaterial({
+      color: 0x28201b,
+      roughness: 0.26,
+      metalness: 0.04,
+      clearcoat: 0.68,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.15,
+    }),
+    crimson: new THREE.MeshPhysicalMaterial({
+      color: 0xa6251e,
+      roughness: 0.52,
+      metalness: 0.02,
+      sheen: 0.40,
+      sheenRoughness: 0.48,
+      envMapIntensity: 0.85,
+    }),
+    jade: new THREE.MeshPhysicalMaterial({
+      color: 0x25846c,
+      roughness: 0.16,
+      metalness: 0.04,
+      clearcoat: 0.76,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.18,
+    }),
     badge: new THREE.MeshStandardMaterial({
       map: badgeTextures.medallion,
-      roughness: 0.36,
-      metalness: 0.35,
+      roughness: 0.34,
+      metalness: 0.42,
+      envMapIntensity: 1.15,
     }),
   };
 
@@ -627,13 +768,15 @@ export function buildDetailedGtaPlayerRig(gfxEngine) {
     new THREE.MeshBasicMaterial({
       map: createSoftBlobShadowTexture(),
       transparent: true,
+      opacity: 0.92,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
     })
   );
   blobShadow.rotation.x = -Math.PI / 2;
-  blobShadow.position.y = 0.03;
+  blobShadow.position.y = 0.007;
   root.add(blobShadow);
 
   const hips = new THREE.Group();
@@ -1128,7 +1271,7 @@ export function buildCourtNpcRoster() {
       roleTitle: g.title,
       archetype: idx >= 10 && idx <= 17 ? "captain" : "guard",
       behavior: "sentry_guard",
-      clothHex: idx >= 10 && idx <= 17 ? 0x9c1e18 : 0x861c17,
+      clothHex: idx >= 10 && idx <= 17 ? 0x8f221b : 0x7a1d17,
       prop: "spear",
       hasSaber: true,
       nightLantern: idx % 2 === 0,
@@ -1146,7 +1289,7 @@ export function buildCourtNpcRoster() {
     roleTitle: "Đội Trưởng Tuần Thành Ngọ Môn",
     archetype: "captain",
     behavior: "patrol_march",
-    clothHex: 0xa12119,
+    clothHex: 0x93231b,
     prop: "none",
     hasSaber: true,
     nightLantern: true,
@@ -1171,7 +1314,7 @@ export function buildCourtNpcRoster() {
       roleTitle: "Cấm Binh Tuần Quảng Trường",
       archetype: "guard",
       behavior: "patrol_march",
-      clothHex: 0x851b16,
+      clothHex: 0x791d17,
       prop: "spear",
       hasSaber: true,
       nightLantern: k < 2,
@@ -1193,7 +1336,7 @@ export function buildCourtNpcRoster() {
       roleTitle: "Vệ Binh Thượng Thành Ngọ Môn",
       archetype: k === 0 ? "captain" : "guard",
       behavior: "patrol_march",
-      clothHex: k === 0 ? 0x9e2119 : 0x7d1a15,
+      clothHex: k === 0 ? 0x90231b : 0x741c17,
       prop: "spear",
       hasSaber: true,
       nightLantern: k === 0,
@@ -1224,7 +1367,7 @@ export function buildCourtNpcRoster() {
         roleTitle: route.label,
         archetype: k === 0 ? "captain" : "guard",
         behavior: "patrol_march",
-        clothHex: rIdx === 2 ? 0x991f18 : 0x781915,
+        clothHex: rIdx === 2 ? 0x8c221b : 0x721b17,
         prop: "spear",
         hasSaber: true,
         nightLantern: k === 0,
@@ -1242,7 +1385,7 @@ export function buildCourtNpcRoster() {
   });
 
   // --- C. QUAN VĂN BÊN TẢ (+X) & QUAN VÕ BÊN HỮU (-X) THIẾT TRIỀU SÂN ĐẠI TRIỀU NGHI (T04) ---
-  const civilColors = [0x1b3d5c, 0x224c6e, 0x1a4b46, 0x293961];
+  const civilColors = [0x1e4466, 0x265378, 0x1d524c, 0x2b3d69];
   const civilRanks = [
     [5.4, -21.8],
     [8.1, -21.8],
@@ -1271,7 +1414,7 @@ export function buildCourtNpcRoster() {
     });
   });
 
-  const martialColors = [0x4c1d3e, 0x691e26, 0x3b234a, 0x59261f];
+  const martialColors = [0x562346, 0x6e232a, 0x422854, 0x612b22];
   civilRanks.forEach(([rx, ry], idx) => {
     pushNpc({
       roleTitle: `Quan Võ Tòng ${Math.min(4, Math.floor(idx / 2) + 1)} Phẩm · Sân Đại Triều`,
@@ -1355,7 +1498,7 @@ export function buildCourtNpcRoster() {
       roleTitle: "Quan Lễ Bộ Tế Tự Cửu Đỉnh · Thế Miếu",
       archetype: "civil",
       behavior: "court_ritual",
-      clothHex: 0x193854,
+      clothHex: 0x1d405e,
       prop: "tablet",
       hasSaber: false,
       nightLantern: false,
@@ -1373,7 +1516,7 @@ export function buildCourtNpcRoster() {
     {
       title: "Thượng Thư Bộ Lễ Xuất Tuần",
       archetype: "civil",
-      clothHex: 0x183c5e,
+      clothHex: 0x1c4366,
       waypoints: [
         [34, -108, 0],
         [34, 30, 0],
@@ -1382,7 +1525,7 @@ export function buildCourtNpcRoster() {
     {
       title: "Đô Thống Chưởng Phủ Sự Tuần Thành",
       archetype: "martial",
-      clothHex: 0x5c1b3b,
+      clothHex: 0x612140,
       waypoints: [
         [-34, 30, 0],
         [-34, -108, 0],
@@ -1391,7 +1534,7 @@ export function buildCourtNpcRoster() {
     {
       title: "Đại Thần Viện Cơ Mật · Lục Bộ",
       archetype: "civil",
-      clothHex: 0x1e4a44,
+      clothHex: 0x20504a,
       waypoints: [
         [108, -42, 0],
         [356, -42, 0],
@@ -1419,7 +1562,7 @@ export function buildCourtNpcRoster() {
       roleTitle: "Lính Nghi Trượng Che Lọng Vàng",
       archetype: "bearer",
       behavior: "vip_canopy",
-      clothHex: 0x8f1f18,
+      clothHex: 0x8a211a,
       prop: "parasol",
       hasSaber: false,
       nightLantern: false,
@@ -1445,7 +1588,7 @@ export function buildCourtNpcRoster() {
       roleTitle: cp.title,
       archetype: cp.typeA,
       behavior: "conversing_pair",
-      clothHex: cp.typeA === "martial" ? 0x521d3d : 0x1f4866,
+      clothHex: cp.typeA === "martial" ? 0x572141 : 0x224e6e,
       prop: "scroll",
       hasSaber: cp.typeA === "martial",
       nightLantern: false,
@@ -1459,7 +1602,7 @@ export function buildCourtNpcRoster() {
       roleTitle: cp.title,
       archetype: cp.typeB,
       behavior: "conversing_pair",
-      clothHex: cp.typeB === "captain" ? 0x941e18 : cp.typeB === "martial" ? 0x6b2028 : 0x22524c,
+      clothHex: cp.typeB === "captain" ? 0x8c211a : cp.typeB === "martial" ? 0x6e242c : 0x245751,
       prop: cp.typeB === "captain" ? "none" : "tablet",
       hasSaber: cp.typeB !== "civil",
       nightLantern: false,
@@ -1528,7 +1671,7 @@ export function buildCourtNpcRoster() {
   });
 
   // --- F. NỮ QUAN & CUNG NỮ ÁO NHẬT BÌNH TRONG TỬ CẤM THÀNH & CUNG THÁI HẬU (palace_attendant) ---
-  const ladyColors = [0xd4721e, 0xc44133, 0xd99b26, 0x8f3a68];
+  const ladyColors = [0xc46b24, 0xb53e32, 0xc88d2a, 0x863a62];
   const ladyRoutes = [
     {
       title: "Nữ Quan Nội Đình · Điện Càn Thành",
@@ -1599,11 +1742,41 @@ export function buildCourtNpcRoster() {
  * ========================================================================= */
 export function createDetailedScaleFigure170m(labelText) {
   const fig = new THREE.Group();
-  const robeMat = new THREE.MeshStandardMaterial({ color: 0x911f18, roughness: 0.52 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe0b13a, roughness: 0.32, metalness: 0.65 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c1816, roughness: 0.48 });
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf2ede2, roughness: 0.62 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xdcb490, roughness: 0.62 });
+  const robeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x8a211a,
+    roughness: 0.56,
+    metalness: 0.02,
+    sheen: 0.5,
+    sheenRoughness: 0.48,
+    sheenColor: new THREE.Color(0xf6dfb8),
+    envMapIntensity: 0.84,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xd9a838,
+    roughness: 0.22,
+    metalness: 0.88,
+    envMapIntensity: 1.48,
+  });
+  const darkMat = new THREE.MeshPhysicalMaterial({
+    color: 0x28201b,
+    roughness: 0.28,
+    metalness: 0.04,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.2,
+    envMapIntensity: 1.1,
+  });
+  const whiteMat = new THREE.MeshStandardMaterial({
+    color: 0xe8e2d4,
+    roughness: 0.62,
+    metalness: 0.0,
+    envMapIntensity: 0.78,
+  });
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: 0xd6aa83,
+    roughness: 0.62,
+    metalness: 0.0,
+    envMapIntensity: 0.74,
+  });
 
   const disc = new THREE.Mesh(
     new THREE.CylinderGeometry(0.44, 0.46, 0.036, 18),
@@ -1802,77 +1975,339 @@ export class HueImperialCourtSystem {
   }
 
   _createInstancedPools(maxCount, dynamicLanternMaterials) {
-    // Bản đồ nếp gấp lụa gấm cho toàn bộ 97 NPC (0 tăng Draw Call)
+    // Bản đồ sợi dệt & nếp rủ lụa gấm 256x256 cho toàn bộ 97 NPC (0 tăng Draw Call)
     const bumpCanvas = document.createElement("canvas");
-    bumpCanvas.width = 128;
-    bumpCanvas.height = 128;
+    bumpCanvas.width = 256;
+    bumpCanvas.height = 256;
     const bctx = bumpCanvas.getContext("2d");
-    bctx.fillStyle = "#808080";
-    bctx.fillRect(0, 0, 128, 128);
-    bctx.strokeStyle = "#b0b0b0";
-    bctx.lineWidth = 2;
-    for (let y = 8; y < 128; y += 16) {
-      bctx.beginPath();
-      bctx.moveTo(0, y);
-      bctx.quadraticCurveTo(64, y + 6, 128, y);
-      bctx.stroke();
+    const bImg = bctx.createImageData(256, 256);
+    const bData = bImg.data;
+    for (let py = 0; py < 256; py++) {
+      const vy = (py / 256) * Math.PI * 2.0;
+      for (let px = 0; px < 256; px++) {
+        const vx = (px / 256) * Math.PI * 2.0;
+        const twill = Math.sin(px * 0.95 + py * 0.45) * 0.14 + Math.cos(py * 1.05 - px * 0.35) * 0.14;
+        const drape = Math.sin(vy * 3.0 + Math.sin(vx * 2.0) * 0.7) * 0.34 + Math.sin(vx * 2.0 - vy * 2.0) * 0.22;
+        const val = Math.max(0, Math.min(255, Math.round((0.5 + (twill + drape) * 0.32) * 255)));
+        const idx = (py * 256 + px) * 4;
+        bData[idx] = val;
+        bData[idx + 1] = val;
+        bData[idx + 2] = val;
+        bData[idx + 3] = 255;
+      }
     }
-    for (let x = 12; x < 128; x += 24) {
-      bctx.strokeStyle = "#5c5c5c";
-      bctx.lineWidth = 1.2;
-      bctx.beginPath();
-      bctx.moveTo(x, 0);
-      bctx.lineTo(x, 128);
-      bctx.stroke();
-    }
+    bctx.putImageData(bImg, 0, 0);
     const npcClothBump = new THREE.CanvasTexture(bumpCanvas);
     npcClothBump.wrapS = npcClothBump.wrapT = THREE.RepeatWrapping;
-    npcClothBump.repeat.set(3, 3);
+    npcClothBump.repeat.set(2.5, 2.5);
 
-    // Vật liệu gấm lụa có ánh nhung sheen & nếp nhăn vải PBR
+    // Vật liệu vải gấm áo triều có vân dệt Jacquard thủ tục, ánh tơ tằm sheen & Lumen GI (0 tăng Draw Call)
     const clothMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
       bumpMap: npcClothBump,
-      bumpScale: 0.008,
-      roughness: 0.46,
-      metalness: 0.06,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.48,
-      sheen: 0.34,
-      sheenRoughness: 0.58,
-      sheenColor: new THREE.Color(0xf5e2c4),
+      bumpScale: 0.0055,
+      roughness: 0.58,
+      metalness: 0.02,
+      clearcoat: 0.0,
+      sheen: 0.56,
+      sheenRoughness: 0.46,
+      sheenColor: new THREE.Color(0xf6dfb8),
+      envMapIntensity: 0.84,
     });
-    // Vật liệu chi tiết đa sắc (vàng kim, ngà, da mặt, mắt, tóc, cổ trắng, ủng quan, thép sáng)
+    clothMat.customProgramCacheKey = () => "hue_npc_cloth_ue5_v2";
+    clothMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uUe5Quality = ue5Uniforms.uUe5Quality;
+      shader.uniforms.uUe5SunDir = ue5Uniforms.uUe5SunDir;
+      shader.uniforms.uUe5SunColor = ue5Uniforms.uUe5SunColor;
+      shader.uniforms.uUe5SkyColor = ue5Uniforms.uUe5SkyColor;
+      shader.uniforms.uUe5GroundBounce = ue5Uniforms.uUe5GroundBounce;
+      shader.uniforms.uUe5LanternPower = ue5Uniforms.uUe5LanternPower;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+varying vec3 vNpcLocalPos;
+varying vec3 vNpcWPos;
+varying vec3 vNpcWNorm;`
+        )
+        .replace(
+          "#include <project_vertex>",
+          `mat4 npcClothModelMat = modelMatrix;
+#ifdef USE_INSTANCING
+  npcClothModelMat = modelMatrix * instanceMatrix;
+#endif
+vNpcLocalPos = position;
+vNpcWPos = (npcClothModelMat * vec4(transformed, 1.0)).xyz;
+vNpcWNorm = normalize(mat3(npcClothModelMat) * objectNormal);
+#include <project_vertex>`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+uniform float uUe5Quality;
+uniform vec3 uUe5SunDir;
+uniform vec3 uUe5SunColor;
+uniform vec3 uUe5SkyColor;
+uniform vec3 uUe5GroundBounce;
+uniform float uUe5LanternPower;
+varying vec3 vNpcLocalPos;
+varying vec3 vNpcWPos;
+varying vec3 vNpcWNorm;`
+        )
+        .replace(
+          "#include <metalnessmap_fragment>",
+          `#include <metalnessmap_fragment>
+{
+  float warp = sin(vNpcLocalPos.x * 260.0 + vNpcLocalPos.z * 190.0);
+  float weft = cos(vNpcLocalPos.y * 280.0 - vNpcLocalPos.x * 110.0);
+  float silkWeave = (warp * weft) * 0.032;
+
+  float angC = atan(vNpcLocalPos.x, abs(vNpcLocalPos.z) > 1e-4 ? vNpcLocalPos.z : 1e-4);
+  vec2 brocCoord = vec2(angC * 3.82, vNpcLocalPos.y * 9.5);
+  vec2 brocCell = fract(brocCoord) - 0.5;
+  float ringD = length(brocCell);
+  float medallionRing = smoothstep(0.36, 0.31, ringD) * smoothstep(0.21, 0.26, ringD);
+  float innerPetal = smoothstep(0.16, 0.10, ringD) * (0.55 + 0.45 * cos(atan(brocCell.y, abs(brocCell.x) > 1e-4 ? brocCell.x : 1e-4) * 6.0));
+  float cloudScroll = smoothstep(0.65, 0.92, sin(brocCoord.x * 6.28318 + sin(brocCoord.y * 6.28318) * 1.4));
+  float jacquard = clamp(max(medallionRing + innerPetal * 0.85, cloudScroll * 0.48), 0.0, 1.0);
+  float pleatShade = sin(angC * 7.0 + vNpcLocalPos.y * 4.5) * 0.035;
+
+  diffuseColor.rgb *= clamp(0.98 + silkWeave + pleatShade + jacquard * 0.11, 0.80, 1.16);
+  roughnessFactor = clamp(mix(0.62, 0.34, jacquard * 0.85) + silkWeave * 0.35, 0.24, 0.86);
+  metalnessFactor = mix(0.01, 0.09, jacquard);
+}`
+        )
+        .replace(
+          "#include <aomap_fragment>",
+          `#include <aomap_fragment>
+{
+  vec3 wnNpc = normalize(vNpcWNorm);
+  float underClothAo = mix(0.76, 1.0, clamp(wnNpc.y * 0.5 + 0.5, 0.0, 1.0));
+  float hemFade = smoothstep(0.0, 0.42, max(vNpcWPos.y, 0.0));
+  float clothAo = mix(0.84, 1.0, hemFade) * underClothAo;
+  reflectedLight.indirectDiffuse *= mix(1.0, clothAo, 0.45);
+
+  float qScale = clamp(uUe5Quality, 0.35, 1.35);
+  float heightAtt = 1.0 - smoothstep(0.2, 3.2, max(vNpcWPos.y, 0.0));
+  float bounceSide = 0.35 + 0.65 * clamp(-wnNpc.y * 0.65 + 0.35, 0.0, 1.0);
+  vec3 lumenFloor = uUe5GroundBounce * (bounceSide * heightAtt * 0.28 * qScale);
+
+  float shadowSide = 1.0 - 0.5 * clamp(dot(wnNpc, normalize(uUe5SunDir + vec3(0.0, 1e-5, 0.0))), 0.0, 1.0);
+  float skySide = clamp(wnNpc.y * 0.5 + 0.5, 0.12, 1.0);
+  vec3 lumenSky = uUe5SkyColor * (skySide * shadowSide * 0.13 * qScale);
+  vec3 lumenLantern = vec3(0.26, 0.13, 0.04) * (uUe5LanternPower * heightAtt);
+
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * (lumenFloor + lumenSky + lumenLantern);
+}`
+        );
+    };
+
+    // Vật liệu chi tiết đa chất liệu PBR (tách riêng da, tóc, lụa, sơn mài Nón Dấu/Cánh Chuồn, đồng chạm, thép rèn, ngọc, lọng vàng trên 1 Shader)
     const detailMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       vertexColors: true,
-      roughness: 0.36,
-      metalness: 0.28,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.42,
+      roughness: 0.42,
+      metalness: 0.05,
+      clearcoat: 0.01,
+      clearcoatRoughness: 0.22,
+      sheen: 0.01,
+      sheenRoughness: 0.52,
+      sheenColor: new THREE.Color(0xf4e0be),
+      envMapIntensity: 1.02,
     });
+    detailMat.customProgramCacheKey = () => "hue_npc_detail_ue5_v2";
+    detailMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uUe5Quality = ue5Uniforms.uUe5Quality;
+      shader.uniforms.uUe5SunDir = ue5Uniforms.uUe5SunDir;
+      shader.uniforms.uUe5SunColor = ue5Uniforms.uUe5SunColor;
+      shader.uniforms.uUe5SkyColor = ue5Uniforms.uUe5SkyColor;
+      shader.uniforms.uUe5GroundBounce = ue5Uniforms.uUe5GroundBounce;
+      shader.uniforms.uUe5LanternPower = ue5Uniforms.uUe5LanternPower;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+attribute vec4 aMatPbr;
+varying vec4 vNpcMatPbr;
+varying vec3 vNpcLocalPos;
+varying vec3 vNpcWPos;
+varying vec3 vNpcWNorm;`
+        )
+        .replace(
+          "#include <project_vertex>",
+          `mat4 npcDetModelMat = modelMatrix;
+#ifdef USE_INSTANCING
+  npcDetModelMat = modelMatrix * instanceMatrix;
+#endif
+vNpcMatPbr = aMatPbr;
+vNpcLocalPos = position;
+vNpcWPos = (npcDetModelMat * vec4(transformed, 1.0)).xyz;
+vNpcWNorm = normalize(mat3(npcDetModelMat) * objectNormal);
+#include <project_vertex>`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+uniform float uUe5Quality;
+uniform vec3 uUe5SunDir;
+uniform vec3 uUe5SunColor;
+uniform vec3 uUe5SkyColor;
+uniform vec3 uUe5GroundBounce;
+uniform float uUe5LanternPower;
+varying vec4 vNpcMatPbr;
+varying vec3 vNpcLocalPos;
+varying vec3 vNpcWPos;
+varying vec3 vNpcWNorm;`
+        )
+        .replace(
+          "#include <metalnessmap_fragment>",
+          `#include <metalnessmap_fragment>
+int npcMatCls = int(floor(vNpcMatPbr.w + 0.5));
+roughnessFactor = clamp(vNpcMatPbr.x, 0.08, 0.96);
+metalnessFactor = clamp(vNpcMatPbr.y, 0.0, 1.0);
+if (npcMatCls == 3) {
+  float silkW = sin(vNpcLocalPos.x * 290.0 + vNpcLocalPos.z * 180.0) * cos(vNpcLocalPos.y * 290.0);
+  diffuseColor.rgb *= (0.98 + silkW * 0.03);
+  roughnessFactor = clamp(roughnessFactor + silkW * 0.05, 0.25, 0.88);
+} else if (npcMatCls == 4) {
+  // Nón Dấu đan mây tre sơn mài bóng sâu: vòng nan đồng tâm + nan tỏa tia
+  float rCone = length(vNpcLocalPos.xz);
+  float angCone = atan(vNpcLocalPos.z, abs(vNpcLocalPos.x) > 1e-4 ? vNpcLocalPos.x : 1e-4);
+  float ringWave = sin(rCone * 210.0);
+  float ribWave = cos(angCone * 36.0);
+  float weavePat = ringWave * 0.62 + ribWave * 0.38 * step(0.0, ringWave);
+  diffuseColor.rgb *= (0.94 + weavePat * 0.14);
+  roughnessFactor = clamp(roughnessFactor - weavePat * 0.06, 0.14, 0.52);
+} else if (npcMatCls == 5) {
+  // Mũ Cánh Chuồn, Mũ Hổ Đầu, Vỏ Bội Đao, Ủng sơn đen: thớ đan mã vĩ & sơn mài mịn
+  float meshWeave = sin(vNpcLocalPos.x * 310.0) * sin(vNpcLocalPos.y * 310.0 + vNpcLocalPos.z * 250.0);
+  diffuseColor.rgb *= (0.98 + meshWeave * 0.045);
+  roughnessFactor = clamp(roughnessFactor - meshWeave * 0.035, 0.14, 0.48);
+} else if (npcMatCls == 6) {
+  // Giáp Hộ tâm, Đồng chạm trường kích/bội đao, Kim tuyến Bổ tử
+  float chase = sin(vNpcLocalPos.x * 240.0 + sin(vNpcLocalPos.y * 160.0)) * cos(vNpcLocalPos.z * 240.0 + vNpcLocalPos.y * 120.0);
+  diffuseColor.rgb *= (0.98 + chase * 0.07);
+  roughnessFactor = clamp(roughnessFactor + chase * 0.06, 0.14, 0.46);
+} else if (npcMatCls == 7) {
+  // Mũi giáo & ngạnh trăng khuyết thép rèn
+  float forgeGrain = sin(vNpcLocalPos.y * 180.0 + vNpcLocalPos.x * 75.0) * 0.5 + 0.5;
+  diffuseColor.rgb *= (0.96 + forgeGrain * 0.08);
+  roughnessFactor = clamp(roughnessFactor + forgeGrain * 0.06, 0.12, 0.35);
+} else if (npcMatCls == 9) {
+  // Cán gỗ sơn Trường Kích, Lọng Vàng, Đèn lồng
+  float woodGrain = sin(vNpcLocalPos.x * 160.0 + vNpcLocalPos.z * 160.0 + sin(vNpcLocalPos.y * 24.0) * 2.4);
+  diffuseColor.rgb *= (0.95 + woodGrain * 0.08);
+  roughnessFactor = clamp(roughnessFactor - woodGrain * 0.05, 0.24, 0.58);
+} else if (npcMatCls == 10) {
+  // Lụa gấm Tán Lọng Vàng Cửu Long 16 nan múi hướng tâm
+  float rPara = length(vec2(vNpcLocalPos.x, vNpcLocalPos.z + 0.35));
+  float angPara = atan(vNpcLocalPos.z + 0.35, abs(vNpcLocalPos.x) > 1e-4 ? vNpcLocalPos.x : 1e-4);
+  float ribs = pow(abs(cos(angPara * 8.0)), 6.0);
+  float broc = smoothstep(0.35, 0.88, sin(rPara * 38.0) * cos(angPara * 16.0));
+  diffuseColor.rgb *= (0.94 + broc * 0.12 - ribs * 0.08);
+  roughnessFactor = clamp(0.46 - broc * 0.14 + ribs * 0.06, 0.22, 0.65);
+  metalnessFactor = mix(0.04, 0.24, broc);
+}`
+        )
+        .replace(
+          "#include <lights_physical_fragment>",
+          `#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+  material.clearcoat = clamp(vNpcMatPbr.z, 0.0, 1.0);
+  float ccBaseRough = (npcMatCls == 4 || npcMatCls == 5 || npcMatCls == 8) ? 0.17 : 0.28;
+  material.clearcoatRoughness = clamp(ccBaseRough + geometryRoughness, 0.0525, 1.0);
+#endif
+#ifdef USE_SHEEN
+  if (npcMatCls == 3) {
+    material.sheenColor = vec3(0.95, 0.88, 0.76) * 0.44;
+    material.sheenRoughness = 0.50;
+  } else if (npcMatCls == 10) {
+    material.sheenColor = vec3(1.0, 0.86, 0.46) * 0.64;
+    material.sheenRoughness = 0.38;
+  } else if (npcMatCls == 1) {
+    material.sheenColor = vec3(0.78, 0.36, 0.24) * 0.14;
+    material.sheenRoughness = 0.78;
+  } else {
+    material.sheenColor = vec3(0.0);
+  }
+#endif`
+        )
+        .replace(
+          "#include <aomap_fragment>",
+          `#include <aomap_fragment>
+{
+  if (npcMatCls == 6 || npcMatCls == 7) {
+    reflectedLight.indirectSpecular *= 1.44;
+  } else if (npcMatCls == 4 || npcMatCls == 5 || npcMatCls == 8) {
+    reflectedLight.indirectSpecular *= 1.12;
+  } else if (npcMatCls == 1 || npcMatCls == 2 || npcMatCls == 3) {
+    reflectedLight.indirectSpecular *= 0.70;
+  }
+
+  vec3 wnDet = normalize(vNpcWNorm);
+  vec3 sunDirDet = normalize(uUe5SunDir + vec3(0.0, 1e-5, 0.0));
+  float qScale = clamp(uUe5Quality, 0.35, 1.35);
+  float heightAtt = 1.0 - smoothstep(0.2, 3.6, max(vNpcWPos.y, 0.0));
+  float bounceSide = 0.35 + 0.65 * clamp(-wnDet.y * 0.65 + 0.35, 0.0, 1.0);
+  vec3 lumenFloor = uUe5GroundBounce * (bounceSide * heightAtt * 0.24 * qScale);
+
+  float shadowSide = 1.0 - 0.5 * clamp(dot(wnDet, sunDirDet), 0.0, 1.0);
+  float skySide = clamp(wnDet.y * 0.5 + 0.5, 0.12, 1.0);
+  vec3 lumenSky = uUe5SkyColor * (skySide * shadowSide * 0.11 * qScale);
+  vec3 lumenLantern = vec3(0.25, 0.12, 0.04) * (uUe5LanternPower * heightAtt);
+
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * (1.0 - metalnessFactor) * (lumenFloor + lumenSky + lumenLantern);
+
+  if (npcMatCls == 1 && sunDirDet.y > -0.05) {
+    float ndlSkin = dot(wnDet, sunDirDet);
+    float skinWrap = smoothstep(-0.45, 0.24, ndlSkin) * (1.0 - smoothstep(0.06, 0.65, ndlSkin));
+    reflectedLight.directDiffuse += uUe5SunColor * diffuseColor.rgb * vec3(0.84, 0.30, 0.17) * (skinWrap * 0.20 * clamp(sunDirDet.y * 3.0 + 0.2, 0.0, 1.0));
+  } else if (npcMatCls == 10 && sunDirDet.y > 0.02) {
+    // Ánh nắng xuyên qua lụa Lọng Vàng Nghi Trượng làm mặt dưới tán lọng ấm áp dịu mắt
+    float topSun = smoothstep(0.02, 0.35, sunDirDet.y);
+    float underCanopy = clamp(-wnDet.y * 0.6 + 0.4, 0.0, 1.0);
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * uUe5SunColor * (underCanopy * topSun * 0.36 * qScale);
+  } else if (npcMatCls == 6 && sunDirDet.y > 0.0) {
+    float goldWarm = clamp(dot(wnDet, sunDirDet) * 0.5 + 0.5, 0.0, 1.0);
+    reflectedLight.indirectSpecular += diffuseColor.rgb * uUe5SunColor * vec3(0.08, 0.06, 0.02) * (goldWarm * qScale);
+  }
+}`
+        );
+    };
+
     // Vật liệu bầu lụa đèn lồng cầm tay tự phát sáng ấm về đêm
     const lanternGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xffd27d,
+      color: 0xffd788,
       vertexColors: true,
-      emissive: new THREE.Color(0xff9624),
+      emissive: new THREE.Color(0xff9426),
       emissiveIntensity: 0.0,
-      roughness: 0.32,
+      roughness: 0.36,
+      metalness: 0.0,
+      envMapIntensity: 0.7,
     });
     if (dynamicLanternMaterials) {
       dynamicLanternMaterials.add(lanternGlowMat);
     }
 
-    const shadowGeo = new THREE.PlaneGeometry(1.06, 1.06);
+    const shadowGeo = new THREE.PlaneGeometry(1.08, 1.08);
     shadowGeo.rotateX(-Math.PI / 2);
     const shadowMat = new THREE.MeshBasicMaterial({
       map: createSoftBlobShadowTexture(),
       transparent: true,
+      opacity: 0.94,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
     });
+    this.shadowMat = shadowMat;
 
     const mkPool = (geo, mat, tinted = false, cap = maxCount, castShadow = true) => {
       const mesh = new THREE.InstancedMesh(geo, mat, cap);
@@ -1941,9 +2376,26 @@ export class HueImperialCourtSystem {
     this.group.visible = this.enabled;
   }
 
+  _updateContactShadowOpacity() {
+    if (!this.shadowMat) return;
+    const sunY = ue5Uniforms.uUe5SunDir.value.y;
+    const dayFactor = THREE.MathUtils.smoothstep(sunY, -0.04, 0.38);
+    let targetOp = THREE.MathUtils.lerp(0.52, 0.94, dayFactor);
+    if (this.weather === "rain") {
+      targetOp *= 0.66;
+    } else if (this.weather === "mist") {
+      targetOp *= 0.78;
+    }
+    if (this.lanternPower > 0.15) {
+      targetOp = THREE.MathUtils.lerp(targetOp, 0.50, this.lanternPower * 0.7);
+    }
+    this.shadowMat.opacity = THREE.MathUtils.clamp(targetOp, 0.40, 0.96);
+  }
+
   syncEnvironment({ lanternPower = 0, weather = "clear" }) {
     this.lanternPower = lanternPower;
     this.weather = weather;
+    this._updateContactShadowOpacity();
   }
 
   invalidateGroundInBounds(bounds) {
@@ -1993,6 +2445,7 @@ export class HueImperialCourtSystem {
 
     const stepDt = Math.min(Math.max(dt, 0.001), 0.08);
     this.simTime += stepDt;
+    this._updateContactShadowOpacity();
     this._probeGroundBatch();
 
     // Chuẩn bị Frustum vùng nhìn Camera
@@ -2181,10 +2634,10 @@ export class HueImperialCourtSystem {
     }
 
     const s = Math.sin(npc.animPhase);
-    const c = Math.cos(npc.animPhase);
 
     let strideAmp = 0;
     let bobY = 0;
+    let breathY = 0;
     let torsoPitch = 0; // Âm = cúi về phía trước (-Z)
     let torsoYaw = 0;
     let headPitch = 0;
@@ -2198,13 +2651,16 @@ export class HueImperialCourtSystem {
 
     if (moving) {
       strideAmp = isLady ? 0.24 : isGuardStyle ? 0.50 : 0.36;
-      bobY = Math.abs(c) * (isLady ? 0.014 : 0.030);
+      // Giữ bàn chân trụ sát mặt sân (s=0 -> +2..4mm) và hạ hông tự nhiên khi xoạc bước dài để chân không bay/lún
+      const passFactor = 1.0 - Math.abs(s);
+      bobY = passFactor * (isLady ? 0.002 : 0.004) - Math.abs(s) * (isLady ? 0.008 : 0.018);
       torsoPitch = isGuardStyle ? -0.04 : -0.025;
       torsoYaw = -s * (isLady ? 0.03 : 0.055);
       armL_rx = -s * strideAmp * 0.78;
       armR_rx = s * strideAmp * 0.78;
     } else {
-      bobY = s * 0.005;
+      // Nhịp thở chuyển lên thân trên để hai đế giày giữ nguyên y = 0.000m dính chặt mặt sân gạch
+      breathY = s * 0.0035;
       if (npc.behavior === "sentry_guard") {
         // Thị vệ đảo mắt quan sát cổng thành nhẹ nhàng
         headYaw = Math.sin(this.simTime * 0.85 + npc.phaseOffset) * 0.28 * (1 - npc.saluteBlend);
@@ -2277,13 +2733,25 @@ export class HueImperialCourtSystem {
       armL_rz = 0.06;
     }
 
-    // 1. Bóng mềm dưới chân
-    composeMat(_partMat, npc.pos.x, npc.pos.y + 0.03, npc.pos.z, 0, npc.yaw, 0);
+    // 1. Bóng tiếp xúc dưới chân ôm sát sân gạch Bát Tràng (hạ về +7mm & dạt nhẹ theo hướng nắng UE5)
+    const sunDir = ue5Uniforms.uUe5SunDir.value;
+    const sunElev = Math.max(0.08, sunDir.y);
+    const shiftScale = THREE.MathUtils.clamp((1.0 - sunElev) * 0.14, 0.015, 0.12);
+    const sunLenXZ = Math.hypot(sunDir.x, sunDir.z) || 1.0;
+    const shOffX = (-sunDir.x / sunLenXZ) * shiftScale;
+    const shOffZ = (-sunDir.z / sunLenXZ) * shiftScale;
+    const isParasol = npc.prop === "parasol";
+    const strideStretch = moving ? Math.abs(s) * 0.14 : 0.0;
+    const baseShW = isParasol ? 1.56 : isGuardStyle ? 1.05 : 1.18;
+    const baseShD = isParasol ? 1.56 : isGuardStyle ? 0.96 : 1.10;
+    const shScaleX = baseShW * (1.0 - strideStretch * 0.25);
+    const shScaleZ = baseShD * (1.0 + strideStretch);
+    composeMat(_partMat, npc.pos.x + shOffX, npc.pos.y + 0.007, npc.pos.z + shOffZ, 0, npc.yaw, 0, shScaleX, 1, shScaleZ);
     this._pushInstance("shadow", _partMat);
 
     // 2. Ma trận Gốc nhân vật & Ma trận Thân trên (Torso khớp tại y = 0.88m)
     composeMat(_rootMat, npc.pos.x, npc.pos.y + bobY, npc.pos.z, 0, npc.yaw, 0);
-    composeMat(_localMat, 0, 0.88, 0, torsoPitch, torsoYaw, 0);
+    composeMat(_localMat, 0, 0.88 + breathY, 0, torsoPitch, torsoYaw, 0);
     _torsoMat.multiplyMatrices(_rootMat, _localMat);
 
     if (isGuardStyle) {

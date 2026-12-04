@@ -46,6 +46,8 @@ export const UE5_PRESET_CONFIG = {
     bloomStrength: 0.0,
     bloomRadius: 0.3,
     bloomThreshold: 1.05,
+    fogScatter: 0.0,
+    lumenBounce: 0.0,
     useAgx: false,
   },
   balanced: {
@@ -62,54 +64,62 @@ export const UE5_PRESET_CONFIG = {
     bloomStrength: 0.0,
     bloomRadius: 0.32,
     bloomThreshold: 1.02,
+    fogScatter: 0.05,
+    lumenBounce: 0.0,
     useAgx: false,
   },
   high: {
     tier: 1,
     shaderQuality: 0.92,
-    aoStrength: 0.58,
-    sscsStrength: 0.35,
+    aoStrength: 0.76,
+    sscsStrength: 0.48,
     ssrStrength: 0.0,
-    godRayStrength: 0.28,
-    casSharpness: 0.42,
+    godRayStrength: 0.19,
+    casSharpness: 0.44,
     vignette: 0.16,
     saturation: 1.12,
-    contrast: 1.04,
-    bloomStrength: 0.19,
+    contrast: 1.05,
+    bloomStrength: 0.15,
     bloomRadius: 0.38,
-    bloomThreshold: 0.92,
+    bloomThreshold: 0.96,
+    fogScatter: 0.09,
+    lumenBounce: 0.32,
     useAgx: true,
   },
   cinematic: {
     tier: 2,
     shaderQuality: 1.12,
-    aoStrength: 0.82,
-    sscsStrength: 0.58,
-    ssrStrength: 0.55,
-    godRayStrength: 0.42,
-    casSharpness: 0.58,
+    aoStrength: 1.10,
+    sscsStrength: 0.72,
+    ssrStrength: 0.68,
+    godRayStrength: 0.26,
+    casSharpness: 0.56,
     vignette: 0.22,
     saturation: 1.16,
-    contrast: 1.06,
-    bloomStrength: 0.24,
+    contrast: 1.07,
+    bloomStrength: 0.17,
     bloomRadius: 0.44,
-    bloomThreshold: 0.86,
+    bloomThreshold: 0.95,
+    fogScatter: 0.12,
+    lumenBounce: 0.44,
     useAgx: true,
   },
   ue5: {
     tier: 3,
     shaderQuality: 1.32,
-    aoStrength: 1.0,
-    sscsStrength: 0.76,
-    ssrStrength: 0.82,
-    godRayStrength: 0.58,
-    casSharpness: 0.72,
-    vignette: 0.26,
-    saturation: 1.20,
-    contrast: 1.08,
-    bloomStrength: 0.29,
+    aoStrength: 1.42,
+    sscsStrength: 0.92,
+    ssrStrength: 0.90,
+    godRayStrength: 0.34,
+    casSharpness: 0.48,
+    vignette: 0.24,
+    saturation: 1.18,
+    contrast: 1.09,
+    bloomStrength: 0.18,
     bloomRadius: 0.52,
-    bloomThreshold: 0.80,
+    bloomThreshold: 0.94,
+    fogScatter: 0.16,
+    lumenBounce: 0.56,
     useAgx: true,
   },
 };
@@ -289,9 +299,29 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
   uniform vec3 uFogColor;
   uniform vec4 uParams;   // x = aoStrength, y = sscsStrength, z = ssrStrength, w = godRayStrength
   uniform vec4 uEnvState; // x = wetness, y = sunElevDeg, z = lanternPower, w = timeSec
+  uniform float uFogScatter;
+  uniform float uLumenBounce;
 
   float ue5Sat(float x) {
     return clamp(x, 0.0, 1.0);
+  }
+
+  float ue5SafeClamp(float x, float maxVal) {
+    float safe = (x >= 0.0) ? x : 0.0;
+    return (safe <= maxVal) ? safe : maxVal;
+  }
+
+  vec3 ue5SafeHdr(vec3 c, float maxVal) {
+    return vec3(
+      ue5SafeClamp(c.r, maxVal),
+      ue5SafeClamp(c.g, maxVal),
+      ue5SafeClamp(c.b, maxVal)
+    );
+  }
+
+  vec3 ue5SafeNormalize(vec3 v, vec3 fallback) {
+    float lenSq = dot(v, v);
+    return (lenSq > 1e-10) ? (v * inversesqrt(lenSq)) : fallback;
   }
 
   float ue5Ign(vec2 pixel) {
@@ -299,14 +329,18 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
   }
 
   float ue5LinearDistZ(float rawDepth) {
-    float zNdc = rawDepth * 2.0 - 1.0;
-    return (2.0 * uNear * uFar) / max(1e-4, (uFar + uNear) - zNdc * (uFar - uNear));
+    float d = clamp(rawDepth, 0.0, 1.0);
+    float zNdc = d * 2.0 - 1.0;
+    float nearSafe = max(uNear, 1e-4);
+    float farSafe = max(uFar, nearSafe + 1.0);
+    return (2.0 * nearSafe * farSafe) / max(1e-4, (farSafe + nearSafe) - zNdc * (farSafe - nearSafe));
   }
 
   vec3 ue5ReconstructViewPos(vec2 uv, float rawDepth) {
-    vec4 ndc = vec4(uv * 2.0 - 1.0, rawDepth * 2.0 - 1.0, 1.0);
+    vec4 ndc = vec4(uv * 2.0 - 1.0, clamp(rawDepth, 0.0, 1.0) * 2.0 - 1.0, 1.0);
     vec4 vp = uInvProjMatrix * ndc;
-    return vp.xyz / max(1e-6, vp.w);
+    float wSafe = (abs(vp.w) > 1e-5) ? vp.w : ((vp.w < 0.0) ? -1e-5 : 1e-5);
+    return vp.xyz / wSafe;
   }
 
   // Đa nảy màu sắc GTAO theo phương trình thực nghiệm của Jorge Jimenez (Activision / UE5 Lumen AO)
@@ -319,8 +353,10 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
   }
 
   float ue5SampleGodRays(vec2 uv, float ign) {
-    if (uParams.w <= 0.004 || uSunScreen.z <= 0.02 || uEnvState.y < -2.5) return 0.0;
-    vec2 sunUv = clamp(uSunScreen.xy, vec2(-0.35), vec2(1.35));
+    if (uParams.w <= 0.004 || !(uSunScreen.z > 0.02) || uEnvState.y < -2.5) return 0.0;
+    float sunX = (uSunScreen.x >= -10.0 && uSunScreen.x <= 10.0) ? uSunScreen.x : 0.5;
+    float sunY = (uSunScreen.y >= -10.0 && uSunScreen.y <= 10.0) ? uSunScreen.y : 0.5;
+    vec2 sunUv = clamp(vec2(sunX, sunY), vec2(-0.35), vec2(1.35));
     vec2 delta = (sunUv - uv);
     float distToSun = length(delta);
     float radialMask = exp(-distToSun * 2.15) * ue5Sat(uSunScreen.z * 1.35);
@@ -339,35 +375,37 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
       marchUv += stepUv;
       weight *= 0.91;
     }
-    return (accum / 6.5) * radialMask * uParams.w;
+    return clamp((accum / 6.5) * radialMask * uParams.w, 0.0, 1.0);
   }
 
   void main() {
     vec4 sceneCol = texture2D(tDiffuse, vUv);
-    vec3 col = sceneCol.rgb;
-    float rawDepth = texture2D(tDepth, vUv).r;
+    // Làm sạch NaN/Inf/giá trị âm từ HalfFloatType framebuffer, giữ nguyên tuyến tính HDR > 1.0 (tối đa 16.0)
+    vec3 col = ue5SafeHdr(sceneCol.rgb, 16.0);
+    float rawDepth = clamp(texture2D(tDepth, vUv).r, 0.0, 1.0);
     float ign = ue5Ign(gl_FragCoord.xy);
 
     // 1. Tia nắng thể tích (Volumetric God-Rays) chiếu qua mái điện, cổng Ngọ Môn và tán cây
     float godRay = ue5SampleGodRays(vUv, ign);
 
-    // Nếu là điểm ảnh bầu trời xa vô cực -> cộng tia nắng mảnh rồi xuất luôn
+    // Nếu là điểm ảnh bầu trời xa vô cực -> cộng tia nắng mảnh tuyến tính rồi xuất qua UnrealBloomPass + OutputPass (AgX)
     if (rawDepth >= 0.99985) {
-      col += uSunColor * godRay * 0.42;
-      gl_FragColor = vec4(col, sceneCol.a);
+      vec3 skyGodRays = min(max(uSunColor, vec3(0.0)) * clamp(godRay, 0.0, 0.85) * 0.42, vec3(0.42));
+      col += skyGodRays;
+      gl_FragColor = vec4(ue5SafeHdr(col, 16.0), clamp(sceneCol.a, 0.0, 1.0));
       return;
     }
 
     vec3 P = ue5ReconstructViewPos(vUv, rawDepth);
-    float distZ = -P.z;
+    float distZ = max(-P.z, 0.0);
 
     // 2. Tái tạo pháp tuyến bề mặt không gian nhìn bằng sai phân cặp độ sâu gần nhất (chống viền giả ở mép mái/cột)
     vec2 dxUv = vec2(uTexel.x, 0.0);
     vec2 dyUv = vec2(0.0, uTexel.y);
-    float dL = texture2D(tDepth, vUv - dxUv).r;
-    float dR = texture2D(tDepth, vUv + dxUv).r;
-    float dD = texture2D(tDepth, vUv - dyUv).r;
-    float dU = texture2D(tDepth, vUv + dyUv).r;
+    float dL = clamp(texture2D(tDepth, vUv - dxUv).r, 0.0, 1.0);
+    float dR = clamp(texture2D(tDepth, vUv + dxUv).r, 0.0, 1.0);
+    float dD = clamp(texture2D(tDepth, vUv - dyUv).r, 0.0, 1.0);
+    float dU = clamp(texture2D(tDepth, vUv + dyUv).r, 0.0, 1.0);
 
     vec3 pL = ue5ReconstructViewPos(vUv - dxUv, dL);
     vec3 pR = ue5ReconstructViewPos(vUv + dxUv, dR);
@@ -376,15 +414,17 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
 
     vec3 dPx = (abs(pR.z - P.z) < abs(P.z - pL.z)) ? (pR - P) : (P - pL);
     vec3 dPy = (abs(pU.z - P.z) < abs(P.z - pD.z)) ? (pU - P) : (P - pD);
-    vec3 N_view = normalize(cross(dPx, dPy));
+    vec3 N_view = ue5SafeNormalize(cross(dPx, dPy), vec3(0.0, 0.0, 1.0));
     vec3 P_world = (uCamToWorld * vec4(P, 1.0)).xyz;
-    vec3 N_world = normalize(mat3(uCamToWorld) * N_view);
-    vec3 V_view = normalize(-P);
+    vec3 N_world = ue5SafeNormalize(mat3(uCamToWorld) * N_view, vec3(0.0, 1.0, 0.0));
+    vec3 V_view = ue5SafeNormalize(-P, vec3(0.0, 0.0, 1.0));
 
-    // 3. UE5 Horizon-Based GTAO + Nhuộm màu đa nảy Lumen (Color-Bleeding GI)
-    if (uParams.x > 0.01 && distZ < 280.0) {
-      float worldRadius = mix(0.55, 2.35, ue5Sat(distZ / 55.0));
-      float pixRadius = clamp((worldRadius * uProjScale) / max(distZ, 0.35), 2.0, 26.0);
+    // 3. UE5 Horizon-Based GTAO + Nhuộm màu đa nảy Lumen (Color-Bleeding GI) đa tầm
+    if (uParams.x > 0.01 && distZ < 585.0) {
+      float worldRadius = (uQualityTier >= 2.5)
+        ? clamp(0.65 + distZ * 0.011, 0.65, 4.2)
+        : (uQualityTier >= 1.5 ? mix(0.58, 2.85, ue5Sat(distZ / 110.0)) : mix(0.55, 2.35, ue5Sat(distZ / 55.0)));
+      float pixRadius = clamp((worldRadius * uProjScale) / max(distZ, 0.35), 2.0, 28.0);
       float occSum = 0.0;
       float rotBase = ign * 6.2831853;
       float invRange = 1.0 / max(worldRadius * 1.85, 0.5);
@@ -400,7 +440,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
         vec2 sUv = vUv + dir2 * uTexel * max(1.25, pixRadius * fracStep);
 
         if (sUv.x > 0.002 && sUv.x < 0.998 && sUv.y > 0.002 && sUv.y < 0.998) {
-          float sRaw = texture2D(tDepth, sUv).r;
+          float sRaw = clamp(texture2D(tDepth, sUv).r, 0.0, 1.0);
           if (sRaw < 0.9998) {
             vec3 sP = ue5ReconstructViewPos(sUv, sRaw);
             vec3 diff = sP - P;
@@ -417,122 +457,207 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
       }
 
       float sampleDiv = uQualityTier >= 2.5 ? 4.2 : uQualityTier >= 1.5 ? 3.2 : 2.2;
-      float distAtten = 1.0 - smoothstep(130.0, 275.0, distZ);
+      float nearToMid = 1.0 - smoothstep(170.0, 580.0, distZ);
+      float midFloor = 0.48 * (1.0 - smoothstep(420.0, 580.0, distZ));
+      float distAtten = max(nearToMid, midFloor);
       float rawOcc = ue5Sat((occSum / sampleDiv) * uParams.x * distAtten);
       float visibility = 1.0 - rawOcc * 0.72;
 
+      // Bảo toàn tỉ lệ sắc độ trên giá trị HDR > 1.0 (chống clip màu)
       float maxCh = max(max(col.r, col.g), max(col.b, 0.08));
       vec3 estAlbedo = clamp(col / maxCh, vec3(0.08), vec3(0.86));
       vec3 multiBounce = ue5GtaoMultiBounce(visibility, estAlbedo);
       col *= multiBounce;
 
-      // Bổ sung ánh dội ấm Lumen từ sân gạch vào các khe góc kiến trúc gần mặt nền
-      float bounceZone = (1.0 - visibility) * visibility * (1.0 - smoothstep(1.5, 16.0, P_world.y));
-      col += estAlbedo * uGroundBounce * (bounceZone * 0.20 * uParams.x);
+      // Bổ sung ánh dội ấm Lumen từ sân gạch vào các khe góc kiến trúc & gầm mái Trùng thiềm
+      float bounceZone = (1.0 - visibility) * visibility * (1.0 - smoothstep(1.5, 20.0, P_world.y));
+      vec3 bounceLum = min(
+        estAlbedo * max(uGroundBounce, vec3(0.0)) * (bounceZone * max(uLumenBounce, 0.0) * 0.44),
+        vec3(0.45)
+      );
+      col += bounceLum;
     }
 
-    // 4. UE5 Screen-Space Contact Shadows (SSCS — bóng tiếp xúc vi mô dưới chân cột, lan can, lư đồng, giày NPC)
-    if (uQualityTier >= 1.5 && uParams.y > 0.01 && distZ < 135.0 && uEnvState.y > 1.5) {
-      float sunFacing = dot(N_world, uSunDirWorld);
+    // 4. UE5 Screen-Space Contact Shadows (SSCS — bóng tiếp xúc vi mô dưới chân cột, con tiện lan can, bờ mái, bậc đá, NPC)
+    vec3 sunDirW = ue5SafeNormalize(uSunDirWorld, vec3(0.0, 1.0, 0.0));
+    vec3 sunDirV = ue5SafeNormalize(uSunDirView, vec3(0.0, 1.0, 0.0));
+    if (uQualityTier >= 1.5 && uParams.y > 0.01 && distZ < 292.0 && uEnvState.y > 1.5) {
+      float sunFacing = dot(N_world, sunDirW);
       if (sunFacing > -0.05) {
-        float rayMaxLen = mix(0.28, 1.05, ue5Sat(distZ / 120.0));
-        float stepLen = rayMaxLen / 7.0;
+        float sscsLen = clamp(0.48 + distZ * 0.0055, 0.48, 2.2);
+        float numSteps = (uQualityTier >= 2.5) ? 9.0 : 7.0;
+        float stepLen = sscsLen / numSteps;
         float shadowHit = 0.0;
-        for (int s = 1; s <= 7; s++) {
+        float minBias = 0.008 + distZ * 0.00018;
+        float nearGuard = max(uNear, 1e-4);
+        for (int s = 1; s <= 9; s++) {
+          if (uQualityTier < 2.5 && s > 7) break;
           float tRay = (float(s) - 0.45 + 0.7 * ign) * stepLen;
-          vec3 qView = P + uSunDirView * tRay;
+          vec3 qView = P + sunDirV * tRay;
+          if (qView.z > -nearGuard) break;
           vec4 qClip = uProjMatrix * vec4(qView, 1.0);
-          vec3 qNdc = qClip.xyz / max(1e-5, qClip.w);
+          if (qClip.w <= 1e-4) break;
+          vec3 qNdc = qClip.xyz / qClip.w;
           vec2 qUv = qNdc.xy * 0.5 + 0.5;
           if (qUv.x < 0.002 || qUv.x > 0.998 || qUv.y < 0.002 || qUv.y > 0.998) break;
-          float bRaw = texture2D(tDepth, qUv).r;
+          float bRaw = clamp(texture2D(tDepth, qUv).r, 0.0, 1.0);
           float bDistZ = ue5LinearDistZ(bRaw);
           float rayDistZ = -qView.z;
           float deltaZ = rayDistZ - bDistZ;
-          float maxThick = 0.065 + tRay * 0.42 + distZ * 0.0025;
-          if (deltaZ > 0.008 && deltaZ < maxThick) {
-            shadowHit = 1.0 - float(s - 1) / 8.5;
+          float maxThick = 0.065 + tRay * 0.42 + distZ * 0.003;
+          if (deltaZ > minBias && deltaZ < maxThick) {
+            shadowHit = 1.0 - float(s - 1) / (numSteps + 1.5);
             break;
           }
         }
         if (shadowHit > 0.001) {
-          float fadeDist = 1.0 - smoothstep(85.0, 135.0, distZ);
-          float contactMask = shadowHit * uParams.y * fadeDist * 0.46;
-          // Chỉ làm tối thành phần nắng trực tiếp, giữ nguyên sắc xanh/ấm của bầu trời Lumen
+          float fadeDist = 1.0 - smoothstep(130.0, 290.0, distZ);
+          float contactMask = ue5Sat(shadowHit * uParams.y * fadeDist * 0.46);
+          float colPeak = max(col.r, max(col.g, col.b));
+          float hdrEmitKeep = smoothstep(1.25, 3.2, colPeak);
+          contactMask *= (1.0 - hdrEmitKeep * 0.55);
+          // Chỉ làm tối thành phần nắng trực tiếp, giữ nguyên sắc xanh/ấm của bầu trời Lumen & đèn tự phát sáng
           col *= mix(vec3(1.0), vec3(0.54, 0.58, 0.66), contactMask);
         }
       }
     }
 
-    // 5. UE5 Screen-Space Reflections (SSR trên Hồ Thái Dịch, Hào Kim Thủy, Sông Hương & Sân Bát Tràng ướt mưa)
-    if (uQualityTier >= 1.8 && uParams.z > 0.01 && distZ < 320.0 && N_world.y > 0.85) {
-      bool isLakeOrRiver = abs(P_world.y - 0.05) < 0.20 || P_world.y < -1.02;
-      bool isWetCourtyard = uEnvState.x > 0.14 && P_world.y >= -0.16 && P_world.y <= 18.2 && N_world.y > 0.92;
+    // 5. UE5 Screen-Space Reflections (SSR trên Hồ Thái Dịch, Hồ Tịnh Tâm, Hào Kim Thủy, Sông Hương & Ngói Lưu Ly / Sân ướt)
+    if (uQualityTier >= 1.8 && uParams.z > 0.05 && distZ < 360.0 && N_world.y > 0.62) {
+      bool isWaterDir = N_world.y > 0.88;
+      bool isLakeOrRiver = isWaterDir && (
+        abs(P_world.y - 0.05) < 0.20 ||
+        (P_world.y >= -0.18 && P_world.y <= 0.55) ||
+        P_world.y < -0.95
+      );
+      bool isWetSurface = !isLakeOrRiver && (uEnvState.x > 0.1) && (P_world.y >= -0.75 && P_world.y <= 24.0) && (N_world.y > 0.62);
 
-      if (isLakeOrRiver || isWetCourtyard) {
+      if (isLakeOrRiver || isWetSurface) {
         vec3 reflN = N_view;
         if (isLakeOrRiver) {
-          float rip = sin(P_world.x * 2.3 + uEnvState.w * 2.1) * cos(P_world.z * 2.7 - uEnvState.w * 1.7);
-          reflN = normalize(N_view + vec3(rip * 0.014, 0.0, rip * 0.014));
+          float ripAtten = 1.0 - smoothstep(45.0, 220.0, distZ);
+          float rip1 = sin(P_world.x * 2.3 + uEnvState.w * 2.1) * cos(P_world.z * 2.7 - uEnvState.w * 1.7);
+          float rip2 = cos(P_world.x * 1.9 - uEnvState.w * 1.5) * sin(P_world.z * 3.1 + uEnvState.w * 1.9);
+          reflN = ue5SafeNormalize(N_view + vec3(rip1 * 0.011, rip2 * 0.007, 0.0) * ripAtten, N_view);
         }
-        vec3 R_view = reflect(-V_view, reflN);
+        vec3 R_view = ue5SafeNormalize(reflect(-V_view, reflN), vec3(0.0, 1.0, 0.0));
         if (R_view.z < 0.35) {
           float hitWeight = 0.0;
           vec2 hitUv = vec2(0.0);
-          float travel = 0.45 + 0.35 * ign;
+          float prevTravel = 0.0;
+          float travel = 0.42 + 0.32 * ign;
+          bool hitFound = false;
+          float hitTravel = travel;
+          float hitStepIdx = 0.0;
+          float ssrNear = max(uNear, 1e-4);
 
-          for (int r = 0; r < 10; r++) {
+          for (int r = 0; r < 12; r++) {
             vec3 rPos = P + R_view * travel;
-            if (rPos.z > -uNear) break;
+            if (rPos.z > -ssrNear) break;
             vec4 rClip = uProjMatrix * vec4(rPos, 1.0);
-            vec3 rNdc = rClip.xyz / max(1e-5, rClip.w);
+            if (rClip.w <= 1e-4) break;
+            vec3 rNdc = rClip.xyz / rClip.w;
             vec2 rUv = rNdc.xy * 0.5 + 0.5;
             if (rUv.x < 0.01 || rUv.x > 0.99 || rUv.y < 0.01 || rUv.y > 0.99) break;
 
-            float sceneRaw = texture2D(tDepth, rUv).r;
+            float sceneRaw = clamp(texture2D(tDepth, rUv).r, 0.0, 1.0);
             if (sceneRaw < 0.9997) {
               float sceneDist = ue5LinearDistZ(sceneRaw);
               float rayDist = -rPos.z;
               float diff = rayDist - sceneDist;
-              float tol = 0.25 + travel * 0.24;
-              if (diff > 0.02 && diff < tol) {
-                vec2 border = smoothstep(vec2(0.01), vec2(0.11), rUv) * (1.0 - smoothstep(vec2(0.89), vec2(0.99), rUv));
-                hitWeight = border.x * border.y * (1.0 - float(r) / 12.0);
+              float tol = 0.28 + travel * 0.22;
+              if (diff > 0.015 && diff < tol) {
+                hitFound = true;
+                hitTravel = travel;
                 hitUv = rUv;
+                hitStepIdx = float(r);
                 break;
               }
             }
-            travel *= 1.44;
+            prevTravel = travel;
+            travel *= 1.38;
+          }
+
+          if (hitFound) {
+            float loT = prevTravel;
+            float hiT = hitTravel;
+            for (int b = 0; b < 3; b++) {
+              float midT = 0.5 * (loT + hiT);
+              vec3 mPos = P + R_view * midT;
+              if (mPos.z > -ssrNear) {
+                loT = midT;
+                continue;
+              }
+              vec4 mClip = uProjMatrix * vec4(mPos, 1.0);
+              if (mClip.w <= 1e-4) {
+                loT = midT;
+                continue;
+              }
+              vec3 mNdc = mClip.xyz / mClip.w;
+              vec2 mUv = mNdc.xy * 0.5 + 0.5;
+              if (mUv.x < 0.01 || mUv.x > 0.99 || mUv.y < 0.01 || mUv.y > 0.99) {
+                hiT = midT;
+                continue;
+              }
+              float mRaw = clamp(texture2D(tDepth, mUv).r, 0.0, 1.0);
+              float mSceneDist = (mRaw < 0.9997) ? ue5LinearDistZ(mRaw) : uFar;
+              float mDiff = (-mPos.z) - mSceneDist;
+              if (mDiff > 0.01) {
+                hiT = midT;
+                hitUv = mUv;
+              } else {
+                loT = midT;
+              }
+            }
+            vec2 border = smoothstep(vec2(0.01), vec2(0.11), hitUv) * (1.0 - smoothstep(vec2(0.89), vec2(0.99), hitUv));
+            float distFadeSsr = 1.0 - smoothstep(220.0, 360.0, distZ);
+            hitWeight = border.x * border.y * (1.0 - hitStepIdx / 14.0) * distFadeSsr;
           }
 
           if (hitWeight > 0.01) {
-            vec3 ssrSample = texture2D(tDiffuse, hitUv).rgb;
+            vec3 ssrRaw = ue5SafeHdr(texture2D(tDiffuse, hitUv).rgb, 8.0);
+            // Bảo toàn tuyến tính dải [0..1] và nén mềm dải HDR > 1.0 để phản chiếu đèn/nắng trên nước lung linh không nổ fireflies
+            vec3 ssrExcess = max(ssrRaw - vec3(1.0), vec3(0.0));
+            vec3 ssrCol = min(ssrRaw, vec3(1.0)) + ssrExcess / (vec3(1.0) + ssrExcess * 0.35);
             float ndv = ue5Sat(dot(N_view, V_view));
-            float f0 = isLakeOrRiver ? 0.032 : (0.028 * uEnvState.x);
-            float fresnel = f0 + (1.0 - f0) * pow(1.0 - ndv, 4.2);
-            float surfaceGain = isLakeOrRiver ? 0.68 : (0.38 * uEnvState.x);
-            float ssrMix = ue5Sat(hitWeight * fresnel * surfaceGain * uParams.z);
-            col = mix(col, ssrSample, ssrMix);
+            float ssrMix = 0.0;
+            if (isLakeOrRiver) {
+              float f0 = 0.032;
+              float fresnel = f0 + (1.0 - f0) * pow(max(1.0 - ndv, 1e-4), 4.4);
+              ssrMix = ue5Sat(hitWeight * fresnel * 0.70 * uParams.z);
+            } else {
+              float wetRamp = ue5Sat(uEnvState.x) * smoothstep(0.08, 0.24, uEnvState.x);
+              float flatFactor = smoothstep(0.62, 0.90, N_world.y);
+              float f0 = mix(0.024, 0.030, flatFactor) * wetRamp;
+              float fresnel = f0 + (1.0 - f0) * pow(max(1.0 - ndv, 1e-4), 5.0);
+              float surfaceGain = mix(0.24, 0.38, flatFactor) * wetRamp;
+              ssrMix = ue5Sat(hitWeight * fresnel * surfaceGain * uParams.z);
+            }
+            col = mix(col, ssrCol, ssrMix);
           }
         }
       }
     }
 
-    // 6. Tán xạ khí quyển hướng nắng (Directional Mie Aerial Perspective) & Tia nắng thể tích (God-Rays)
-    vec3 worldRayDir = normalize(P_world - (uCamToWorld * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
-    float sunAlign = max(dot(worldRayDir, uSunDirWorld), 0.0);
-    float aerialDist = smoothstep(42.0, 950.0, distZ);
-    if (aerialDist > 0.001 && uEnvState.y > -3.0) {
-      float miePhase = pow(sunAlign, 5.5);
-      vec3 mieScatter = mix(uFogColor * 0.15, uSunColor * 0.34, miePhase);
-      col += mieScatter * aerialDist * 0.22 * ue5Sat((uEnvState.y + 4.0) / 22.0);
+    // 6. Tán xạ khí quyển hướng nắng (Directional Mie Aerial Perspective — khử mù gần-trung) & Tia nắng thể tích (God-Rays)
+    vec3 camWorldPos = (uCamToWorld * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    vec3 worldRayDir = ue5SafeNormalize(P_world - camWorldPos, vec3(0.0, 0.0, -1.0));
+    float sunAlign = clamp(dot(worldRayDir, sunDirW), 0.0, 1.0);
+    float aerialDist = smoothstep(190.0, 1750.0, distZ);
+    if (aerialDist > 0.001 && uEnvState.y > -3.0 && uFogScatter > 0.001) {
+      float miePhase = (sunAlign > 1e-4) ? pow(sunAlign, 5.5) : 0.0;
+      vec3 mieScatter = mix(max(uFogColor, vec3(0.0)) * 0.15, max(uSunColor, vec3(0.0)) * 0.34, miePhase);
+      float fogScale = clamp(uFogScatter / 0.16, 0.0, 1.5);
+      vec3 aerialGlow = mieScatter * aerialDist * 0.085 * fogScale * ue5Sat((uEnvState.y + 4.0) / 22.0);
+      col += min(max(aerialGlow, vec3(0.0)), vec3(0.45));
     }
 
     if (godRay > 0.001) {
-      col += uSunColor * godRay * 0.62;
+      vec3 godRays = min(max(uSunColor, vec3(0.0)) * clamp(godRay, 0.0, 0.85) * 0.62, vec3(0.55));
+      col += godRays;
     }
 
-    gl_FragColor = vec4(max(col, vec3(0.0)), sceneCol.a);
+    gl_FragColor = vec4(ue5SafeHdr(col, 16.0), clamp(sceneCol.a, 0.0, 1.0));
   }
 `;
 
@@ -619,12 +744,15 @@ const FRAG_UE5_CAS_FXAA = /* glsl */ `
       outCol = mix(outCol, casCol, clamp(uCasSharpness, 0.0, 1.0));
     }
 
-    // 3. Chỉnh màu Điện ảnh AgX Punchy / UE5 Filmic Look (giữ độ sâu bóng tối & rực rỡ vàng/son không cháy sáng)
+    // 3. Chỉnh màu Điện ảnh AgX Punchy / UE5 Filmic Shadow-Toe + Highlight Roll-off (giữ vùng tối sâu không bệt đen & mái vàng không cháy trắng)
     float lum = dot(outCol, vec3(0.2126, 0.7152, 0.0722));
     outCol = mix(vec3(lum), outCol, uSaturation);
     if (abs(uContrast - 1.0) > 0.002) {
-      vec3 curved = outCol * outCol * (3.0 - 2.0 * outCol);
-      outCol = mix(outCol, curved, (uContrast - 1.0) * 2.2);
+      vec3 xCol = clamp(outCol, 0.0, 1.0);
+      float cAmt = clamp((uContrast - 1.0) * 3.2, -0.25, 0.65);
+      vec3 toeCol = xCol - cAmt * 0.58 * xCol * (1.0 - xCol) * (1.0 - smoothstep(0.0, 0.48, xCol));
+      vec3 midCol = toeCol + cAmt * 0.32 * toeCol * (1.0 - toeCol) * smoothstep(0.28, 0.68, toeCol) * (1.0 - smoothstep(0.68, 0.98, toeCol));
+      outCol = midCol - cAmt * 0.42 * midCol * (1.0 - midCol) * smoothstep(0.66, 0.92, midCol);
     }
 
     // 4. Thu tối góc ống kính quang học nhẹ (Optical Lens Vignette) & Khử bậc thang màu (Dithering)
@@ -668,6 +796,8 @@ export class UE5LumenScreenPass extends ShaderPass {
           value: new THREE.Vector4(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength),
         },
         uEnvState: { value: new THREE.Vector4(0, 35, 0, 0) },
+        uFogScatter: { value: cfg.fogScatter ?? 0.16 },
+        uLumenBounce: { value: cfg.lumenBounce ?? 0.56 },
       },
       vertexShader: VERT_SCREEN_QUAD,
       fragmentShader: FRAG_UE5_LUMEN_SCREEN,
@@ -684,6 +814,8 @@ export class UE5LumenScreenPass extends ShaderPass {
     const cfg = UE5_PRESET_CONFIG[presetKey] || UE5_PRESET_CONFIG.cinematic;
     this.uniforms.uQualityTier.value = cfg.tier;
     this.uniforms.uParams.value.set(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength);
+    this.uniforms.uFogScatter.value = cfg.fogScatter ?? 0.12;
+    this.uniforms.uLumenBounce.value = cfg.lumenBounce ?? 0.44;
   }
 
   setSize(width, height) {
@@ -726,7 +858,13 @@ export class UE5LumenScreenPass extends ShaderPass {
     if (sunDot > 0.01) {
       this._sunWorldTmp.copy(cam.position).addScaledVector(u.uSunDirWorld.value, 1000.0);
       this._sunWorldTmp.project(cam);
-      u.uSunScreen.value.set(this._sunWorldTmp.x * 0.5 + 0.5, this._sunWorldTmp.y * 0.5 + 0.5, sunDot);
+      const sx = this._sunWorldTmp.x * 0.5 + 0.5;
+      const sy = this._sunWorldTmp.y * 0.5 + 0.5;
+      if (Number.isFinite(sx) && Number.isFinite(sy)) {
+        u.uSunScreen.value.set(sx, sy, sunDot);
+      } else {
+        u.uSunScreen.value.set(0.5, 0.5, 0.0);
+      }
     } else {
       u.uSunScreen.value.set(0.5, 0.5, 0.0);
     }
@@ -820,13 +958,18 @@ export class HueUE5LightingEngine {
     ue5Uniforms.uUe5LanternPower.value = lanternPower;
     ue5Uniforms.uUe5Wetness.value = wetness;
 
-    // Tính bức xạ gián tiếp mặt sân Lumen (Courtyard Radiosity) theo giờ Mặt trời & độ ướt mưa
+    // Tính bức xạ gián tiếp mặt sân Lumen (Courtyard Radiosity) theo giờ Mặt trời, độ ướt mưa & cấu hình lumenBounce
+    const cfg = UE5_PRESET_CONFIG[this.presetKey] || UE5_PRESET_CONFIG.balanced;
+    const bounceGain =
+      typeof cfg.lumenBounce === "number" && cfg.lumenBounce > 0
+        ? THREE.MathUtils.lerp(0.86, 1.12, THREE.MathUtils.clamp(cfg.lumenBounce / 0.56, 0, 1))
+        : 1.0;
     const dayK = THREE.MathUtils.smoothstep(this.sunElevDeg, -3, 42);
     const bounce = new THREE.Color(0xb86a46); // Gạch Bát Tràng ấm chủ đạo
     if (sunCol) bounce.lerp(sunCol, 0.36 * dayK);
     if (horCol) bounce.lerp(horCol, 0.18);
     const weatherDim = weather === "rain" ? 0.58 : weather === "mist" ? 0.78 : 1.0;
-    bounce.multiplyScalar(THREE.MathUtils.lerp(0.16, 1.08, dayK) * weatherDim);
+    bounce.multiplyScalar(THREE.MathUtils.lerp(0.16, 1.08, dayK) * weatherDim * bounceGain);
     if (lanternPower > 0.05) {
       bounce.add(new THREE.Color(0xff9638).multiplyScalar(0.38 * lanternPower));
     }
@@ -836,13 +979,13 @@ export class HueUE5LightingEngine {
 
   _recomputeTargetExposure() {
     const daylight = THREE.MathUtils.smoothstep(this.sunElevDeg, -4, 58);
-    // Phơi sáng tự nhiên: sáng dịu vào bình minh/hoàng hôn & ban đêm, kiềm vùng chói giữa trưa, mở khẩu khi vào nội điện
+    // Phơi sáng tự nhiên: sáng dịu vào bình minh/hoàng hôn & ban đêm, kiềm vùng chói giữa trưa giữ sắc ngói vàng, mở khẩu khi vào nội điện
     let baseExp = THREE.MathUtils.lerp(1.16, 0.96, daylight);
     if (this.weather === "rain") baseExp += 0.10;
     else if (this.weather === "mist") baseExp += 0.05;
     if (this.isIndoor) baseExp += 0.17;
     const cfg = UE5_PRESET_CONFIG[this.presetKey] || UE5_PRESET_CONFIG.balanced;
-    if (cfg.useAgx) baseExp *= 1.06;
+    if (cfg.useAgx) baseExp *= THREE.MathUtils.lerp(1.06, 1.03, daylight * 0.75);
     this.targetExposure = THREE.MathUtils.clamp(baseExp, 0.85, 1.42);
   }
 

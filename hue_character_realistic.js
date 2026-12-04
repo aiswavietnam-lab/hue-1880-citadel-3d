@@ -34,8 +34,10 @@ export const HERO_REALISTIC_OUTFITS = [
     boots: 0x181412,
     bootSole: 0xe6ded0,
     wrap: 0x195e4f, // Xà cạp quấn cẳng tay lục bảo
-    robeRoughness: 0.50,
-    robeSheen: 0.42,
+    robeRoughness: 0.48,
+    robeSheen: 0.56,
+    sheenRoughness: 0.34,
+    robeSheenColor: 0xf7d6ad,
     hatMode: "guard",
     badgeMode: "guard",
     sleeveMode: "bracer", // Tay chẽn gọn + xà cạp hộ uyển đồng chạm
@@ -55,8 +57,10 @@ export const HERO_REALISTIC_OUTFITS = [
     boots: 0x171413,
     bootSole: 0xf0e9dc,
     wrap: 0xf7f2e7,
-    robeRoughness: 0.46,
-    robeSheen: 0.55,
+    robeRoughness: 0.43,
+    robeSheen: 0.68,
+    sheenRoughness: 0.31,
+    robeSheenColor: 0xc8e8f2,
     hatMode: "mandarin",
     badgeMode: "mandarin",
     sleeveMode: "ceremonial", // Tay áo rộng Đại Triều lộ lót lụa trắng
@@ -76,8 +80,10 @@ export const HERO_REALISTIC_OUTFITS = [
     boots: 0x171413,
     bootSole: 0xf0e9dc,
     wrap: 0x821b18,
-    robeRoughness: 0.44,
-    robeSheen: 0.58,
+    robeRoughness: 0.40,
+    robeSheen: 0.72,
+    sheenRoughness: 0.29,
+    robeSheenColor: 0xffebb4,
     hatMode: "turban",
     badgeMode: "noble",
     sleeveMode: "fitted", // Tay áo Ngũ Thân truyền thống
@@ -97,8 +103,10 @@ export const HERO_REALISTIC_OUTFITS = [
     boots: 0x171413,
     bootSole: 0xf0e9dc,
     wrap: 0xf8f4ec,
-    robeRoughness: 0.48,
-    robeSheen: 0.52,
+    robeRoughness: 0.45,
+    robeSheen: 0.64,
+    sheenRoughness: 0.32,
+    robeSheenColor: 0xded9f6,
     hatMode: "scholar",
     badgeMode: "scholar",
     sleeveMode: "ceremonial",
@@ -111,7 +119,7 @@ export const HERO_REALISTIC_OUTFITS = [
 // -------------------------------------------------------------------------
 // TIỆN ÍCH CHUYỂN TRƯỜNG ĐỘ CAO SANG BẢN ĐỒ PHÁP TUYẾN RGB TANGENT-SPACE THẬT
 // -------------------------------------------------------------------------
-function heightFieldToNormalTexture(heightField, w, h, strength = 2.5, wrap = true) {
+function heightFieldToNormalTexture(heightField, w, h, strength = 2.5, wrap = true, anisotropy = 4) {
   const data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     const ym = y > 0 ? y - 1 : wrap ? h - 1 : 0;
@@ -143,12 +151,13 @@ function heightFieldToNormalTexture(heightField, w, h, strength = 2.5, wrap = tr
   tex.wrapS = tex.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = anisotropy;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
 }
 
-function scalarFieldToDataTexture(field, w, h, wrap = true) {
+function scalarFieldToDataTexture(field, w, h, wrap = true, alphaFromField = false, anisotropy = 4) {
   const data = new Uint8Array(w * h * 4);
   for (let i = 0; i < w * h; i++) {
     const v = Math.max(0, Math.min(255, Math.round(field[i] * 255)));
@@ -156,37 +165,72 @@ function scalarFieldToDataTexture(field, w, h, wrap = true) {
     data[idx] = v;
     data[idx + 1] = v;
     data[idx + 2] = v;
-    data[idx + 3] = 255;
+    data[idx + 3] = alphaFromField ? v : 255;
   }
   const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   tex.flipY = true;
   tex.wrapS = tex.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = anisotropy;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
 }
 
-// Tán xạ dưới bề mặt da người thật (Pre-Integrated Dermal Subsurface Scattering)
+// Tán xạ dưới bề mặt da người thật (Pre-Integrated Dermal SSS + Wrapped Diffuse + Warm Rim + Shadow Warmth cho UE5)
 function attachSubsurfaceSkinShader(mat) {
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <lights_physical_pars_fragment>",
       `#include <lights_physical_pars_fragment>
-      // Tán xạ máu ấm dưới lớp biểu bì da người khi ánh nắng chiếu xiên qua sống mũi, gò má, vành tai
+      // Tán xạ máu ấm dưới lớp biểu bì da người dưới nắng mạnh UE5 (1.66x) & sky fill thấp (0.36x)
       void RE_Direct_Physical_SkinWrap( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
         RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+
         float ndlRaw = dot( geometryNormal, directLight.direction );
-        float wrapBand = smoothstep( -0.48, 0.22, ndlRaw ) * ( 1.0 - smoothstep( 0.05, 0.62, ndlRaw ) );
-        vec3 dermalTint = vec3( 0.86, 0.28, 0.16 );
-        reflectedLight.directDiffuse += directLight.color * material.diffuseColor * dermalTint * ( wrapBand * 0.26 );
+        // 1. Nén mềm vùng đỉnh nắng gắt để sống mũi, gò má và trán giữ độ no màu ấm, không bị trắng bệch dưới AgX
+        float hotSpot = smoothstep( 0.56, 1.0, ndlRaw );
+        reflectedLight.directDiffuse -= directLight.color * material.diffuseColor * vec3( 0.10, 0.14, 0.18 ) * ( hotSpot * RECIPROCAL_PI );
+
+        // 2. Wrapped Diffuse + Dải tán xạ hồng huyết sắc (Subsurface Dermal Band) làm mềm ranh giới sáng tối
+        float wrapRamp = clamp( ( ndlRaw + 0.36 ) / 1.36, 0.0, 1.0 );
+        float wrapDelta = max( 0.0, wrapRamp - max( 0.0, ndlRaw ) );
+        float terminatorBand = smoothstep( -0.46, 0.18, ndlRaw ) * ( 1.0 - smoothstep( 0.04, 0.58, ndlRaw ) );
+        vec3 dermalTint = vec3( 0.92, 0.34, 0.19 );
+        reflectedLight.directDiffuse += directLight.color * material.diffuseColor * dermalTint * ( ( terminatorBand * 0.85 + wrapDelta * 0.92 ) * RECIPROCAL_PI );
+
+        // 3. Warm Rim & Translucency Back-Scatter (viền sáng ấm tai, cánh mũi, viền hàm, bàn tay khi nắng xiên/ngược)
+        float ndv = saturate( dot( geometryNormal, geometryViewDir ) );
+        float fresnelRim = pow( max( 1.0 - ndv, 1e-4 ), 2.75 );
+        float backTrans = pow( max( saturate( dot( geometryViewDir, -directLight.direction ) * 0.55 + 0.45 ), 1e-4 ), 1.8 );
+        float rimSunMask = smoothstep( -0.45, 0.45, ndlRaw ) * 0.65 + 0.35 * backTrans;
+        vec3 warmRimTint = vec3( 0.98, 0.46, 0.25 );
+        reflectedLight.directDiffuse += directLight.color * material.diffuseColor * warmRimTint * ( fresnelRim * rimSunMask * 0.34 );
       }
+
+      void RE_IndirectDiffuse_Physical_SkinWarm( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+        // Sưởi ấm ánh sáng khuếch tán vùng râm (giải tỏa xám lạnh khi sky fill thấp & dưới bóng nón/mũ)
+        float directLum = dot( reflectedLight.directDiffuse, vec3( 0.35, 0.55, 0.10 ) );
+        float shadowMask = clamp( 1.0 - directLum * 1.15, 0.0, 1.0 );
+        vec3 warmedIrr = irradiance * mix( vec3( 1.03, 0.99, 0.94 ), vec3( 1.24, 0.98, 0.80 ), shadowMask );
+        RE_IndirectDiffuse_Physical( warmedIrr, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+
+        // Tán xạ gián tiếp dưới da & viền ấm nhẹ tỷ lệ theo độ sáng môi trường hiện tại (tự dịu về 0 vào ban đêm)
+        float irrLum = dot( max( irradiance, vec3( 0.0 ) ), vec3( 0.299, 0.587, 0.114 ) );
+        float ndv = saturate( dot( geometryNormal, geometryViewDir ) );
+        float indirectRim = pow( max( 1.0 - ndv, 1e-4 ), 2.2 );
+        vec3 subSurfaceFill = material.diffuseColor * vec3( 0.94, 0.42, 0.26 ) * ( irrLum * ( 0.28 + 0.26 * shadowMask + 0.22 * indirectRim ) * RECIPROCAL_PI );
+        reflectedLight.indirectDiffuse += subSurfaceFill;
+      }
+
       #undef RE_Direct
-      #define RE_Direct RE_Direct_Physical_SkinWrap`
+      #define RE_Direct RE_Direct_Physical_SkinWrap
+      #undef RE_IndirectDiffuse
+      #define RE_IndirectDiffuse RE_IndirectDiffuse_Physical_SkinWarm`
     );
   };
-  mat.customProgramCacheKey = () => "hue_skin_sss_v2";
+  mat.customProgramCacheKey = () => "hue_skin_sss_v3";
   return mat;
 }
 
@@ -488,13 +532,13 @@ function createHumanSkinPbrMaps() {
   cCol.height = h;
   const ctx = cCol.getContext("2d");
 
-  // Sắc da người Việt Nam ấm áp tự nhiên dưới nắng Cố đô
+  // Sắc da người Việt Nam ấm áp, giàu sắc tố tự nhiên dưới nắng UE5 1.66x (không trắng bệch hay xám lạnh)
   const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-  baseGrad.addColorStop(0.0, "#c99876"); // Đỉnh trán
-  baseGrad.addColorStop(0.34, "#d6a786"); // Vùng trán & thái dương
-  baseGrad.addColorStop(0.50, "#d3a281"); // Gò má & sống mũi
-  baseGrad.addColorStop(0.70, "#c89676"); // Quai hàm
-  baseGrad.addColorStop(1.0, "#bc8a6b"); // Vùng cổ
+  baseGrad.addColorStop(0.0, "#b88361"); // Đỉnh trán
+  baseGrad.addColorStop(0.34, "#c89471"); // Vùng trán & thái dương
+  baseGrad.addColorStop(0.50, "#c58f6c"); // Gò má & sống mũi
+  baseGrad.addColorStop(0.70, "#b98362"); // Quai hàm
+  baseGrad.addColorStop(1.0, "#ab7658"); // Vùng cổ
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
@@ -502,56 +546,86 @@ function createHumanSkinPbrMaps() {
   const toPx = (phi) => (0.5 + phi / (Math.PI * 2.0)) * w;
   const toPy = (v) => (1.0 - v) * h;
 
-  // 1. Sắc ấm hồng hào vi mạch tự nhiên ở gò má, đầu mũi & vành tai
-  const noseWarm = ctx.createRadialGradient(toPx(0), toPy(0.472), 3, toPx(0), toPy(0.472), 34);
-  noseWarm.addColorStop(0, "rgba(182, 86, 68, 0.16)");
-  noseWarm.addColorStop(1, "rgba(182, 86, 68, 0)");
+  // 1. Sắc ấm hồng hào vi mạch & điêu khắc khối mũi - gò má - cằm rõ nét dưới nắng Cố đô
+  const noseWarm = ctx.createRadialGradient(toPx(0), toPy(0.472), 4, toPx(0), toPy(0.472), 38);
+  noseWarm.addColorStop(0, "rgba(180, 74, 52, 0.22)");
+  noseWarm.addColorStop(1, "rgba(180, 74, 52, 0)");
   ctx.fillStyle = noseWarm;
-  ctx.fillRect(toPx(0) - 38, toPy(0.472) - 38, 76, 76);
+  ctx.fillRect(toPx(0) - 42, toPy(0.472) - 42, 84, 84);
 
-  // Sống mũi bắt sáng nhẹ thanh tú
-  const bridgeLight = ctx.createLinearGradient(0, toPy(0.62), 0, toPy(0.475));
-  bridgeLight.addColorStop(0, "rgba(255, 238, 220, 0.10)");
-  bridgeLight.addColorStop(0.5, "rgba(255, 238, 220, 0.18)");
-  bridgeLight.addColorStop(1, "rgba(255, 238, 220, 0.06)");
+  // Sống mũi bắt sáng ấm thanh tú + 2 dải shading nhẹ tạo khối cạnh mũi
+  const bridgeLight = ctx.createLinearGradient(0, toPy(0.62), 0, toPy(0.474));
+  bridgeLight.addColorStop(0, "rgba(255, 224, 198, 0.12)");
+  bridgeLight.addColorStop(0.5, "rgba(255, 224, 198, 0.22)");
+  bridgeLight.addColorStop(1, "rgba(255, 224, 198, 0.08)");
   ctx.strokeStyle = bridgeLight;
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 7.5;
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.moveTo(toPx(0), toPy(0.615));
-  ctx.lineTo(toPx(0), toPy(0.478));
+  ctx.moveTo(toPx(0), toPy(0.616));
+  ctx.lineTo(toPx(0), toPy(0.476));
   ctx.stroke();
 
+  // Bóng gầm chóp mũi tăng chiều sâu khối mũi trước nhân trung
+  const noseUnderAO = ctx.createRadialGradient(toPx(0), toPy(0.448), 3, toPx(0), toPy(0.448), 24);
+  noseUnderAO.addColorStop(0, "rgba(86, 46, 32, 0.28)");
+  noseUnderAO.addColorStop(1, "rgba(86, 46, 32, 0)");
+  ctx.fillStyle = noseUnderAO;
+  ctx.fillRect(toPx(0) - 26, toPy(0.448) - 26, 52, 52);
+
   [-1, 1].forEach((s) => {
+    // Dải chuyển khối hai bên sống mũi giúp mũi nổi nét ngay cả ở góc chính diện
+    const sideNoseGrad = ctx.createRadialGradient(toPx(s * 0.095), toPy(0.535), 2, toPx(s * 0.095), toPy(0.535), 26);
+    sideNoseGrad.addColorStop(0, "rgba(96, 52, 36, 0.18)");
+    sideNoseGrad.addColorStop(1, "rgba(96, 52, 36, 0)");
+    ctx.fillStyle = sideNoseGrad;
+    ctx.fillRect(toPx(s * 0.095) - 28, toPy(0.535) - 42, 56, 84);
+
+    // Gò má ửng hồng ấm + bắt sáng đỉnh gò má (Zygomatic highlight)
     const cx = toPx(s * 0.62);
     const cy = toPy(0.520);
-    const cheekWarm = ctx.createRadialGradient(cx, cy, 8, cx, cy, 72);
-    cheekWarm.addColorStop(0, "rgba(182, 84, 66, 0.17)");
-    cheekWarm.addColorStop(1, "rgba(182, 84, 66, 0)");
+    const cheekWarm = ctx.createRadialGradient(cx, cy, 8, cx, cy, 74);
+    cheekWarm.addColorStop(0, "rgba(180, 76, 52, 0.21)");
+    cheekWarm.addColorStop(1, "rgba(180, 76, 52, 0)");
     ctx.fillStyle = cheekWarm;
-    ctx.fillRect(cx - 76, cy - 76, 152, 152);
+    ctx.fillRect(cx - 78, cy - 78, 156, 156);
 
-    // Vành tai ửng ấm tự nhiên
+    const cheekGlow = ctx.createRadialGradient(cx, cy - 10, 4, cx, cy - 10, 42);
+    cheekGlow.addColorStop(0, "rgba(255, 220, 192, 0.12)");
+    cheekGlow.addColorStop(1, "rgba(255, 220, 192, 0)");
+    ctx.fillStyle = cheekGlow;
+    ctx.fillRect(cx - 46, cy - 56, 92, 92);
+
+    // Khối dưới gò má (Buccal hollow shading êm tự nhiên) tạo xương gò má rõ nét
+    const buccalX = toPx(s * 0.68);
+    const buccalY = toPy(0.395);
+    const buccalAO = ctx.createRadialGradient(buccalX, buccalY, 6, buccalX, buccalY, 54);
+    buccalAO.addColorStop(0, "rgba(98, 54, 38, 0.17)");
+    buccalAO.addColorStop(1, "rgba(98, 54, 38, 0)");
+    ctx.fillStyle = buccalAO;
+    ctx.fillRect(buccalX - 58, buccalY - 58, 116, 116);
+
+    // Vành tai ửng ấm tự nhiên (chuyển sắc tán xạ vi mạch dưới da)
     const ex = toPx(s * 1.52);
     const ey = toPy(0.535);
-    const earWarm = ctx.createRadialGradient(ex, ey, 4, ex, ey, 44);
-    earWarm.addColorStop(0, "rgba(176, 76, 58, 0.26)");
-    earWarm.addColorStop(1, "rgba(176, 76, 58, 0)");
+    const earWarm = ctx.createRadialGradient(ex, ey, 4, ex, ey, 48);
+    earWarm.addColorStop(0, "rgba(184, 72, 50, 0.30)");
+    earWarm.addColorStop(1, "rgba(184, 72, 50, 0)");
     ctx.fillStyle = earWarm;
-    ctx.fillRect(ex - 48, ey - 48, 96, 96);
+    ctx.fillRect(ex - 52, ey - 52, 104, 104);
 
-    // Bóng hốc mắt êm tự nhiên & nếp mí đôi sắc sảo quanh (EYE_PHI, EYE_V)
+    // Bóng hốc mắt êm ấm (không xám lạnh) & nếp mí đôi sắc sảo quanh (EYE_PHI, EYE_V)
     const eyeX = toPx(s * EYE_PHI);
     const eyeY = toPy(EYE_V);
     const sockAO = ctx.createRadialGradient(eyeX, eyeY - 3, 10, eyeX, eyeY - 3, 46);
-    sockAO.addColorStop(0.0, "rgba(74, 42, 32, 0.38)");
-    sockAO.addColorStop(0.60, "rgba(88, 52, 38, 0.16)");
-    sockAO.addColorStop(1.0, "rgba(88, 52, 38, 0)");
+    sockAO.addColorStop(0.0, "rgba(82, 44, 30, 0.40)");
+    sockAO.addColorStop(0.60, "rgba(96, 54, 38, 0.17)");
+    sockAO.addColorStop(1.0, "rgba(96, 54, 38, 0)");
     ctx.fillStyle = sockAO;
     ctx.fillRect(eyeX - 52, eyeY - 52, 104, 104);
 
     // Nếp mí mắt đôi (Supratarsal crease) thanh mảnh phía trên bờ mi
-    ctx.strokeStyle = "rgba(64, 36, 26, 0.52)";
+    ctx.strokeStyle = "rgba(68, 36, 25, 0.56)";
     ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(eyeX - s * 24, eyeY - 12);
@@ -598,8 +672,8 @@ function createHumanSkinPbrMaps() {
     const nx = toPx(s * 0.092);
     const ny = toPy(0.446);
     const nostrilAO = ctx.createRadialGradient(nx, ny, 1.5, nx, ny, 8.5);
-    nostrilAO.addColorStop(0, "rgba(34, 18, 14, 0.78)");
-    nostrilAO.addColorStop(1, "rgba(34, 18, 14, 0)");
+    nostrilAO.addColorStop(0, "rgba(38, 18, 14, 0.82)");
+    nostrilAO.addColorStop(1, "rgba(38, 18, 14, 0)");
     ctx.fillStyle = nostrilAO;
     ctx.fillRect(nx - 10, ny - 10, 20, 20);
   });
@@ -611,7 +685,7 @@ function createHumanSkinPbrMaps() {
   const lowerLipY = toPy(0.346);
 
   // Môi trên cánh cung trầm ấm
-  ctx.fillStyle = "rgba(146, 80, 68, 0.56)";
+  ctx.fillStyle = "rgba(146, 74, 62, 0.58)";
   ctx.beginPath();
   ctx.moveTo(mouthCx - 48, slitY + 1);
   ctx.quadraticCurveTo(mouthCx - 20, upperLipY - 7, mouthCx - 6, upperLipY - 3);
@@ -622,9 +696,9 @@ function createHumanSkinPbrMaps() {
 
   // Môi dưới đầy đặn bắt sáng tự nhiên
   const lowerLipGrad = ctx.createRadialGradient(mouthCx, lowerLipY + 1, 4, mouthCx, lowerLipY + 1, 46);
-  lowerLipGrad.addColorStop(0, "rgba(168, 94, 80, 0.54)");
-  lowerLipGrad.addColorStop(0.72, "rgba(156, 86, 74, 0.28)");
-  lowerLipGrad.addColorStop(1, "rgba(156, 86, 74, 0)");
+  lowerLipGrad.addColorStop(0, "rgba(170, 88, 74, 0.56)");
+  lowerLipGrad.addColorStop(0.72, "rgba(156, 80, 68, 0.30)");
+  lowerLipGrad.addColorStop(1, "rgba(156, 80, 68, 0)");
   ctx.save();
   ctx.translate(mouthCx, lowerLipY + 1);
   ctx.scale(1.04, 0.34);
@@ -635,7 +709,7 @@ function createHumanSkinPbrMaps() {
   ctx.restore();
 
   // Đường khép môi sắc nét thanh thoát
-  ctx.strokeStyle = "rgba(56, 26, 22, 0.74)";
+  ctx.strokeStyle = "rgba(58, 26, 20, 0.76)";
   ctx.lineWidth = 2.3;
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -644,20 +718,39 @@ function createHumanSkinPbrMaps() {
   ctx.quadraticCurveTo(mouthCx + 18, slitY - 1.4, mouthCx + 47, slitY + 0.5);
   ctx.stroke();
 
-  // Ánh bóng chân râu nam tính cực nhẹ quanh cằm người trưởng thành
-  const jawShade = ctx.createRadialGradient(mouthCx, toPy(0.28), 10, mouthCx, toPy(0.28), 88);
-  jawShade.addColorStop(0, "rgba(66, 58, 52, 0.11)");
-  jawShade.addColorStop(0.7, "rgba(66, 58, 52, 0.05)");
-  jawShade.addColorStop(1, "rgba(66, 58, 52, 0)");
-  ctx.fillStyle = jawShade;
-  ctx.fillRect(mouthCx - 92, toPy(0.39), 184, 165);
+  // Hõm dưới môi dưới (Mentolabial shadow) làm cằm bật khối tròn đầy & Ánh bóng chân râu ấm tự nhiên
+  const mentoAO = ctx.createRadialGradient(mouthCx, toPy(0.314), 4, mouthCx, toPy(0.314), 36);
+  mentoAO.addColorStop(0, "rgba(84, 46, 32, 0.24)");
+  mentoAO.addColorStop(1, "rgba(84, 46, 32, 0)");
+  ctx.fillStyle = mentoAO;
+  ctx.fillRect(mouthCx - 40, toPy(0.314) - 24, 80, 48);
 
-  // 4. Sinh trường độ cao vi mô 512x512 cho Lỗ chân lông da & Vân môi (khớp flipY = true!)
-  const nw = 512;
-  const nh = 512;
+  const chinGlow = ctx.createRadialGradient(mouthCx, toPy(0.272), 4, mouthCx, toPy(0.272), 34);
+  chinGlow.addColorStop(0, "rgba(255, 224, 198, 0.11)");
+  chinGlow.addColorStop(1, "rgba(255, 224, 198, 0)");
+  ctx.fillStyle = chinGlow;
+  ctx.fillRect(mouthCx - 38, toPy(0.272) - 34, 76, 68);
+
+  const jawShade = ctx.createRadialGradient(mouthCx, toPy(0.265), 10, mouthCx, toPy(0.265), 92);
+  jawShade.addColorStop(0, "rgba(74, 52, 42, 0.12)");
+  jawShade.addColorStop(0.7, "rgba(74, 52, 42, 0.06)");
+  jawShade.addColorStop(1, "rgba(74, 52, 42, 0)");
+  ctx.fillStyle = jawShade;
+  ctx.fillRect(mouthCx - 96, toPy(0.39), 192, 175);
+
+  // Viền bóng mềm dưới cằm tách rõ khối xương hàm khỏi cổ (Jawline separation under sky fill 0.36x)
+  const submentalShadow = ctx.createLinearGradient(0, toPy(0.255), 0, toPy(0.185));
+  submentalShadow.addColorStop(0, "rgba(78, 42, 28, 0.0)");
+  submentalShadow.addColorStop(0.48, "rgba(78, 42, 28, 0.24)");
+  submentalShadow.addColorStop(1, "rgba(78, 42, 28, 0.04)");
+  ctx.fillStyle = submentalShadow;
+  ctx.fillRect(toPx(-0.82), toPy(0.255), toPx(0.82) - toPx(-0.82), toPy(0.185) - toPy(0.255));
+
+  // 4. Sinh trường độ cao vi mô 768x768 cho Lỗ chân lông da, Nếp nhăn trán & Vân môi (khớp flipY = true!)
+  const nw = 768;
+  const nh = 768;
   const hField = new Float32Array(nw * nh);
   const rField = new Float32Array(nw * nh);
-  rField.fill(0.62);
 
   let seed = 7331;
   const rnd = () => {
@@ -670,35 +763,88 @@ function createHumanSkinPbrMaps() {
     for (let x = 0; x < nw; x++) {
       const u = x / nw;
       const phi = (u - 0.5) * Math.PI * 2.0;
+      const absPhi = Math.abs(phi);
       const idx = y * nw + x;
 
-      // Độ nhám da thật mịn tự nhiên (không bị bóng dầu như nhựa!)
+      // Phân vùng độ nhám da thật (T-zone ấm tự nhiên ~0.50, gò má ~0.58, hàm/cổ mịn mờ ~0.68)
       const tZone =
-        gaussian(Math.abs(phi), 0.0, 0.30) * gaussian(v, 0.58, 0.14) +
-        gaussian(Math.abs(phi), 0.58, 0.22) * gaussian(v, 0.52, 0.06) * 0.5;
-      rField[idx] = THREE.MathUtils.clamp(0.64 - tZone * 0.10 + (rnd() - 0.5) * 0.03, 0.48, 0.74);
-      hField[idx] = (rnd() - 0.5) * 0.05;
+        gaussian(absPhi, 0.0, 0.28) * gaussian(v, 0.58, 0.14) +
+        gaussian(absPhi, 0.58, 0.22) * gaussian(v, 0.52, 0.06) * 0.55;
+      const neckRough = (1.0 - THREE.MathUtils.smoothstep(v, 0.16, 0.28)) * 0.08;
+      rField[idx] = THREE.MathUtils.clamp(0.62 - tZone * 0.12 + neckRough + (rnd() - 0.5) * 0.03, 0.45, 0.74);
+
+      // Vân vi mô tế bào biểu bì + Nếp nhăn trán nam tính cực mảnh (v = 0.72..0.82)
+      const microGrain = Math.sin(u * 420.0 + v * 190.0) * 0.018 + (rnd() - 0.5) * 0.045;
+      const foreheadCrease =
+        gaussian(v, 0.765, 0.032) *
+        gaussian(absPhi, 0.0, 0.42) *
+        Math.sin(v * 230.0) *
+        0.042;
+      hField[idx] = microGrain + foreheadCrease;
 
       // Vân môi dọc tinh tế đúng vùng môi [0.335 .. 0.398]
-      if (Math.abs(phi) < 0.29 && v > 0.335 && v < 0.398) {
-        hField[idx] += Math.sin(phi * 210.0) * 0.08;
-        rField[idx] = 0.42;
+      if (absPhi < 0.29 && v > 0.335 && v < 0.398) {
+        hField[idx] += Math.sin(phi * 240.0) * 0.095;
+        rField[idx] = 0.36;
       }
     }
   }
 
-  for (let p = 0; p < 4800; p++) {
+  for (let p = 0; p < 10500; p++) {
     const px = Math.floor(rnd() * nw);
     const py = Math.floor(rnd() * nh);
-    hField[py * nw + px] -= 0.10 + rnd() * 0.08;
+    hField[py * nw + px] -= 0.11 + rnd() * 0.09;
+  }
+
+  const colorMap = new THREE.CanvasTexture(cCol);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = 8;
+
+  const normalMap = heightFieldToNormalTexture(hField, nw, nh, 1.85, false, 8);
+  const roughnessMap = scalarFieldToDataTexture(rField, nw, nh, false, false, 4);
+
+  return { colorMap, normalMap, roughnessMap };
+}
+
+// Bản đồ Da Bàn Tay & Cổ Tay 512x512 đồng bộ sắc da & vi mô tế bào (không dùng nhầm UV mặt!)
+function createLimbSkinPbrMaps() {
+  const w = 512;
+  const h = 512;
+  const cCol = document.createElement("canvas");
+  cCol.width = w;
+  cCol.height = h;
+  const ctx = cCol.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0.0, "#ba8463");
+  grad.addColorStop(0.55, "#c18c6a");
+  grad.addColorStop(1.0, "#c88664"); // Đốt ngón tay & đầu ngón ấm hồng nhẹ tự nhiên
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const nw = 256;
+  const nh = 256;
+  const hField = new Float32Array(nw * nh);
+  const rField = new Float32Array(nw * nh);
+  let seed = 3917;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let y = 0; y < nh; y++) {
+    for (let x = 0; x < nw; x++) {
+      const idx = y * nw + x;
+      const crease = Math.sin((y / nh) * Math.PI * 26.0) * 0.028;
+      hField[idx] = crease + (rnd() - 0.5) * 0.05;
+      rField[idx] = THREE.MathUtils.clamp(0.60 + (rnd() - 0.5) * 0.04, 0.50, 0.70);
+    }
   }
 
   const colorMap = new THREE.CanvasTexture(cCol);
   colorMap.colorSpace = THREE.SRGBColorSpace;
   colorMap.anisotropy = 4;
-
-  const normalMap = heightFieldToNormalTexture(hField, nw, nh, 1.5, false);
-  const roughnessMap = scalarFieldToDataTexture(rField, nw, nh, false);
+  const normalMap = heightFieldToNormalTexture(hField, nw, nh, 1.35, true, 4);
+  const roughnessMap = scalarFieldToDataTexture(rField, nw, nh, true, false, 4);
 
   return { colorMap, normalMap, roughnessMap };
 }
@@ -805,10 +951,10 @@ function createVietnameseEyeIrisTexture(side = 1) {
 }
 
 // =========================================================================
-// 2. BẢN ĐỒ GẤM DỆT VÂN MÂY - ĐOÀN LONG & NẾP NHĂN VẢI (TANGENT NORMAL + ROUGHNESS)
+// 2. BẢN ĐỒ GẤM DỆT VÂN MÂY - ĐOÀN LONG - CHỮ THỌ & PHỤ KIỆN PBR (1024x1024)
 // =========================================================================
 function createImperialBrocadePbrMaps() {
-  const size = 512;
+  const size = 1024;
   const cCol = document.createElement("canvas");
   cCol.width = cCol.height = size;
   const ctx = cCol.getContext("2d");
@@ -818,29 +964,30 @@ function createImperialBrocadePbrMaps() {
 
   const hField = new Float32Array(size * size);
   const rField = new Float32Array(size * size);
+  const sheenRoughField = new Float32Array(size * size);
 
-  // 1. Dệt sợi dọc - sợi ngang lụa tơ tằm vi mô + Nếp nhăn vải chéo mềm mại
+  // 1. Dệt sợi dọc - sợi ngang lụa tơ tằm chéo vi mô + Nếp nhăn vải mềm mại theo trọng lực
   for (let y = 0; y < size; y++) {
     const vy = (y / size) * Math.PI * 2;
     for (let x = 0; x < size; x++) {
       const vx = (x / size) * Math.PI * 2;
       const idx = y * size + x;
 
-      // Sợi tơ dệt mịn (micro-twill weave)
-      const weave = Math.sin(x * 1.35 + y * 0.45) * 0.045 + Math.cos(y * 1.45 - x * 0.35) * 0.045;
+      // Sợi tơ dệt chéo (micro-twill weave) sắc nét ở góc cận cảnh walk/gta
+      const weave = Math.sin(x * 1.45 + y * 0.55) * 0.055 + Math.cos(y * 1.55 - x * 0.45) * 0.055;
 
-      // Nếp gấp vải tự nhiên đa tần số (không kẻ sọc cứng)
-      const drape1 = Math.sin(vy * 3.0 + Math.sin(vx * 2.0) * 0.85) * 0.22;
-      const drape2 = Math.sin(vx * 2.0 - vy * 2.0 + 1.1) * 0.16;
-      const fineCrease = Math.pow(Math.max(0, Math.sin(vy * 7.0 + vx * 3.0)), 3.0) * 0.18;
+      // Nếp gấp vải tự nhiên đa tần số
+      const drape1 = Math.sin(vy * 3.0 + Math.sin(vx * 2.0) * 0.85) * 0.19;
+      const drape2 = Math.sin(vx * 2.0 - vy * 2.0 + 1.1) * 0.14;
+      const fineCrease = Math.pow(Math.max(0, Math.sin(vy * 7.0 + vx * 3.0)), 3.0) * 0.15;
 
       hField[idx] = weave + drape1 + drape2 + fineCrease;
-      rField[idx] = 0.58 - fineCrease * 0.22;
+      rField[idx] = 0.90 - fineCrease * 0.16;
+      sheenRoughField[idx] = 1.0 - fineCrease * 0.15;
     }
   }
 
-  // 2. Hoa văn Gấm Dệt Đoàn Long - Vân Mây chìm (Satin Damask Jacquard Sheen!)
-  // Trên gấm thật: hoa văn dệt satin bóng hơn nền trơn và hơi nổi khối nhẹ
+  // 2. Hoa văn Gấm Dệt Vân Mây - Đoàn Long - Chữ Thọ (Satin Damask Jacquard Sheen!)
   const motifCanvas = document.createElement("canvas");
   motifCanvas.width = motifCanvas.height = size;
   const mctx = motifCanvas.getContext("2d");
@@ -848,70 +995,193 @@ function createImperialBrocadePbrMaps() {
   mctx.fillRect(0, 0, size, size);
   mctx.strokeStyle = "#ffffff";
   mctx.fillStyle = "#ffffff";
+  mctx.lineCap = "round";
+  mctx.lineJoin = "round";
 
-  const step = 128;
-  for (let gy = 0; gy < size; gy += step) {
-    for (let gx = 0; gx < size; gx += step) {
-      const ox = gx + ((gy / step) % 2 === 0 ? 32 : 96);
-      const oy = gy + 64;
-      // Hoa văn Đoàn Thọ / Đoàn Vân tròn cổ điển Triều Nguyễn
-      mctx.lineWidth = 3.2;
-      mctx.beginPath();
-      mctx.arc(ox % size, oy, 24, 0, Math.PI * 2);
-      mctx.stroke();
-      mctx.lineWidth = 1.8;
-      mctx.beginPath();
-      mctx.arc(ox % size, oy, 16, 0, Math.PI * 2);
-      mctx.stroke();
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 2 + Math.PI / 4;
-        mctx.beginPath();
-        mctx.arc((ox + Math.cos(a) * 20) % size, oy + Math.sin(a) * 20, 7, 0, Math.PI * 2);
-        mctx.stroke();
+  const drawTileSeamless = (cx, cy, drawFn) => {
+    for (let dy = -size; dy <= size; dy += size) {
+      for (let dx = -size; dx <= size; dx += size) {
+        const tx = cx + dx;
+        const ty = cy + dy;
+        if (tx < -140 || tx > size + 140 || ty < -140 || ty > size + 140) continue;
+        mctx.save();
+        mctx.translate(tx, ty);
+        drawFn(mctx);
+        mctx.restore();
       }
-      // Mây ngũ sắc uốn lượn nối giữa các đoàn hoa
-      mctx.beginPath();
-      mctx.arc((ox + 56) % size, (oy + 44) % size, 12, Math.PI, 0, false);
-      mctx.arc((ox + 74) % size, (oy + 44) % size, 9, Math.PI, 0, false);
-      mctx.stroke();
+    }
+  };
+
+  // Đoàn Long (Rồng cuộn tròn Triều Nguyễn chầu Hỏa Châu)
+  const drawDoanLong = (g) => {
+    g.lineWidth = 4.5;
+    g.beginPath();
+    g.arc(0, 0, 56, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.arc(0, 0, 48, 0, Math.PI * 2);
+    g.stroke();
+
+    // Thân rồng cuộn vòng cung kèm vảy rồng & gai lưng
+    g.lineWidth = 9.5;
+    g.beginPath();
+    g.arc(0, 2, 31, -Math.PI * 0.85, Math.PI * 0.78);
+    g.stroke();
+    g.lineWidth = 2.4;
+    for (let k = 0; k < 10; k++) {
+      const a = -2.4 + k * 0.48;
+      g.beginPath();
+      g.moveTo(Math.cos(a) * 34, 2 + Math.sin(a) * 34);
+      g.lineTo(Math.cos(a) * 43, 2 + Math.sin(a) * 43);
+      g.stroke();
+    }
+    // Đầu rồng & Viên Hỏa Châu giữa tâm
+    g.beginPath();
+    g.arc(0, -2, 7.5, 0, Math.PI * 2);
+    g.fill();
+    g.lineWidth = 3.2;
+    g.beginPath();
+    g.arc(-14, -14, 11, Math.PI * 0.2, Math.PI * 1.35);
+    g.stroke();
+  };
+
+  // Đoàn Thọ (Chữ Thọ triện 壽 cách điệu đối xứng trong khung mây)
+  const drawDoanTho = (g) => {
+    g.lineWidth = 4.2;
+    g.beginPath();
+    g.arc(0, 0, 52, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.arc(0, 0, 43, 0, Math.PI * 2);
+    g.stroke();
+
+    // Nét chữ Thọ triện cân đối
+    g.lineWidth = 3.8;
+    g.beginPath();
+    g.moveTo(0, -28);
+    g.lineTo(0, 28);
+    g.moveTo(-24, -20);
+    g.lineTo(24, -20);
+    g.moveTo(-18, -10);
+    g.lineTo(18, -10);
+    g.moveTo(-26, 0);
+    g.lineTo(26, 0);
+    g.moveTo(-18, 12);
+    g.lineTo(18, 12);
+    g.moveTo(-22, 23);
+    g.lineTo(22, 23);
+    g.stroke();
+
+    // Khung hồi văn chữ Công bốn góc chữ Thọ
+    [-1, 1].forEach((sx) => {
+      [-1, 1].forEach((sy) => {
+        g.lineWidth = 3.0;
+        g.beginPath();
+        g.moveTo(sx * 12, sy * 28);
+        g.lineTo(sx * 24, sy * 28);
+        g.lineTo(sx * 24, sy * 8);
+        g.stroke();
+      });
+    });
+  };
+
+  // Vân Mây Ngũ Sắc xoắn ốc nối giữa các đoàn hoa văn
+  const drawVanMay = (g) => {
+    g.lineWidth = 3.4;
+    g.beginPath();
+    g.arc(-18, 0, 14, Math.PI * 0.85, Math.PI * 2.1);
+    g.arc(4, -6, 17, Math.PI * 1.05, Math.PI * 2.05);
+    g.arc(24, 2, 12, Math.PI * 0.9, Math.PI * 2.15);
+    g.stroke();
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.arc(2, 14, 10, 0, Math.PI * 1.3);
+    g.stroke();
+  };
+
+  const step = 256;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const cx = col * step + (row % 2 === 0 ? 64 : 192);
+      const cy = row * step + 128;
+      if ((row + col) % 2 === 0) {
+        drawTileSeamless(cx, cy, drawDoanLong);
+      } else {
+        drawTileSeamless(cx, cy, drawDoanTho);
+      }
+      drawTileSeamless((cx + 128) % size, (cy + 92) % size, drawVanMay);
     }
   }
 
   const mData = mctx.getImageData(0, 0, size, size).data;
   const colImg = ctx.getImageData(0, 0, size, size);
   const cData = colImg.data;
-  for (let i = 0; i < size * size; i++) {
-    const jacquard = mData[i * 4] / 255.0;
-    const hVal = hField[i];
-    // Đổ bóng AO nhẹ trong lòng nếp gấp vải & sáng nhẹ trên hoa văn gấm dệt
-    const shade = THREE.MathUtils.clamp(0.88 + hVal * 0.16 + jacquard * 0.11, 0.62, 1.0);
-    cData[i * 4] = Math.round(shade * 255);
-    cData[i * 4 + 1] = Math.round(shade * 252);
-    cData[i * 4 + 2] = Math.round(shade * 246);
+  const sheenColorCanvas = document.createElement("canvas");
+  sheenColorCanvas.width = sheenColorCanvas.height = size;
+  const sctx = sheenColorCanvas.getContext("2d");
+  const sImg = sctx.createImageData(size, size);
+  const sData = sImg.data;
 
-    hField[i] += jacquard * 0.24;
-    // Hoa văn satin bóng mượt (roughness ~0.26) nổi bật trên nền lụa mờ (0.58)
-    rField[i] = THREE.MathUtils.lerp(rField[i], 0.25, jacquard * 0.85);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const jacquard = mData[i * 4] / 255.0;
+      const hVal = hField[i];
+
+      // Sợi satin hoa văn gấm dệt ngang mượt tương phản với sợi twill nền vải
+      const satinSway = Math.sin(x * 0.55) * 0.04;
+      hField[i] = THREE.MathUtils.lerp(hVal, hVal * 0.65 + satinSway + 0.30, jacquard);
+
+      // Albedo sáng ấm trên hoa văn gấm nổi bật nhẹ, giữ AO nhẹ trong nếp gấp
+      const shade = THREE.MathUtils.clamp(0.87 + hVal * 0.14 + jacquard * 0.13, 0.72, 1.04);
+      cData[i * 4] = Math.round(shade * 255);
+      cData[i * 4 + 1] = Math.round(shade * 251);
+      cData[i * 4 + 2] = Math.round(shade * 244);
+
+      // Tương phản roughness thật: nền gấm mờ (0.90) vs hoa văn satin bóng mượt (0.34)
+      rField[i] = THREE.MathUtils.lerp(rField[i], 0.34, jacquard * 0.90);
+
+      // Sheen Color & Sheen Roughness Map: hoa văn gấm bừng ánh tơ óng ả khi bắt nắng xiên HDR
+      const sheenBoost = THREE.MathUtils.lerp(0.54, 1.0, jacquard);
+      sData[i * 4] = Math.round(sheenBoost * 255);
+      sData[i * 4 + 1] = Math.round(sheenBoost * 250);
+      sData[i * 4 + 2] = Math.round(sheenBoost * 240);
+      sData[i * 4 + 3] = 255;
+      sheenRoughField[i] = THREE.MathUtils.lerp(sheenRoughField[i], 0.58, jacquard);
+    }
   }
   ctx.putImageData(colImg, 0, 0);
+  sctx.putImageData(sImg, 0, 0);
 
   const colorMap = new THREE.CanvasTexture(cCol);
   colorMap.wrapS = colorMap.wrapT = THREE.RepeatWrapping;
-  colorMap.repeat.set(2.2, 2.4);
+  colorMap.repeat.set(2.4, 2.6);
   colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = 8;
 
-  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.6, true);
-  normalMap.repeat.set(2.2, 2.4);
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.85, true, 8);
+  normalMap.repeat.set(2.4, 2.6);
 
-  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true);
-  roughnessMap.repeat.set(2.2, 2.4);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true, false, 8);
+  roughnessMap.repeat.set(2.4, 2.6);
 
-  return { colorMap, normalMap, roughnessMap };
+  const sheenColorMap = new THREE.CanvasTexture(sheenColorCanvas);
+  sheenColorMap.wrapS = sheenColorMap.wrapT = THREE.RepeatWrapping;
+  sheenColorMap.repeat.set(2.4, 2.6);
+  sheenColorMap.colorSpace = THREE.SRGBColorSpace;
+  sheenColorMap.anisotropy = 4;
+
+  const sheenRoughnessMap = scalarFieldToDataTexture(sheenRoughField, size, size, true, true, 4);
+  sheenRoughnessMap.repeat.set(2.4, 2.6);
+
+  return { colorMap, normalMap, roughnessMap, sheenColorMap, sheenRoughnessMap };
 }
 
-// Bản đồ Lụa Lót Cổ & Quần Có Nếp Gấp Mềm + Sợi Dệt (256x256)
+// Bản đồ Lụa Lót Cổ, Quần & Khăn Đống Có Nếp Gấp Mềm + Sợi Tơ Dệt Mịn (512x512)
 function createSilkDrapeMaps() {
-  const size = 256;
+  const size = 512;
   const hField = new Float32Array(size * size);
   const rField = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
@@ -919,16 +1189,16 @@ function createSilkDrapeMaps() {
       const idx = y * size + x;
       const vx = (x / size) * Math.PI * 2;
       const vy = (y / size) * Math.PI * 2;
-      const fold = Math.sin(vx * 3.0 + vy * 2.0) * 0.24 + Math.sin(vy * 5.0 - vx) * 0.14;
-      const weave = Math.sin(x * 1.8) * 0.03 + Math.cos(y * 1.8) * 0.03;
+      const fold = Math.sin(vx * 3.0 + vy * 2.0) * 0.22 + Math.sin(vy * 5.0 - vx) * 0.13;
+      const weave = Math.sin(x * 1.9) * 0.035 + Math.cos(y * 1.9) * 0.035;
       hField[idx] = fold + weave;
-      rField[idx] = 0.52 - fold * 0.12;
+      rField[idx] = 0.56 - fold * 0.14;
     }
   }
-  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.0, true);
-  normalMap.repeat.set(1.8, 2.2);
-  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true);
-  roughnessMap.repeat.set(1.8, 2.2);
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.15, true, 4);
+  normalMap.repeat.set(2.0, 2.4);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true, false, 4);
+  roughnessMap.repeat.set(2.0, 2.4);
   return { normalMap, roughnessMap };
 }
 
@@ -945,20 +1215,43 @@ function createWovenWrapNormalMap() {
       hField[y * size + x] = overlap + herring;
     }
   }
-  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.8, true);
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.8, true, 4);
   normalMap.repeat.set(1.5, 1.5);
   return normalMap;
 }
 
-// Bản đồ Nón Dấu Đan Mây Tre Sơn Mài Cẩm Y Thị Vệ (512x512 Albedo + Normal)
+// Bản đồ Lưới Lông Đuôi Ngựa Đan Mũ Cánh Chuồn Bác Sơn (512x512 Normal + Roughness)
+function createHorsehairWeaveMaps() {
+  const size = 512;
+  const hField = new Float32Array(size * size);
+  const rField = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      const warp = Math.sin((x + y * 0.5) * 0.95);
+      const weft = Math.cos((y - x * 0.5) * 0.95);
+      const mesh = warp * 0.22 + weft * 0.22;
+      hField[idx] = mesh;
+      rField[idx] = THREE.MathUtils.clamp(0.42 - mesh * 0.14, 0.26, 0.56);
+    }
+  }
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.4, true, 4);
+  normalMap.repeat.set(2.5, 2.5);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true, false, 4);
+  roughnessMap.repeat.set(2.5, 2.5);
+  return { normalMap, roughnessMap };
+}
+
+// Bản đồ Nón Dấu Đan Mây Tre Sơn Mài Cẩm Y Thị Vệ (512x512 Albedo + Normal + Roughness)
 function createRattanConicalHatMaps() {
   const size = 512;
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const ctx = c.getContext("2d");
   const hField = new Float32Array(size * size);
+  const rField = new Float32Array(size * size);
 
-  ctx.fillStyle = "#221611";
+  ctx.fillStyle = "#2b160f";
   ctx.fillRect(0, 0, size, size);
 
   // Vòng nan mây đồng tâm & nan tre tỏa tia sơn cánh gián thẫm
@@ -970,16 +1263,19 @@ function createRattanConicalHatMaps() {
       const dy = y - cy;
       const r = Math.hypot(dx, dy);
       const ang = Math.atan2(dy, dx);
-      const ringWave = Math.sin(r * 0.75);
+      const ringWave = Math.sin(r * 0.78);
       const ribWave = Math.cos(ang * 48.0);
-      const weave = ringWave * 0.32 + ribWave * 0.22 * (ringWave > 0 ? 1 : -0.6);
-      hField[y * size + x] = weave;
+      const weave = ringWave * 0.34 + ribWave * 0.24 * (ringWave > 0 ? 1 : -0.6);
+      const idx = y * size + x;
+      hField[idx] = weave;
+      // Đỉnh nan phủ sơn mài bóng (0.20), kẽ đan mờ hơn (0.46)
+      rField[idx] = THREE.MathUtils.clamp(0.32 - weave * 0.26, 0.18, 0.50);
     }
   }
 
   for (let r = 12; r < 252; r += 8) {
-    ctx.strokeStyle = r % 24 === 0 ? "rgba(156, 108, 52, 0.55)" : "rgba(78, 52, 34, 0.55)";
-    ctx.lineWidth = r % 24 === 0 ? 2.4 : 1.5;
+    ctx.strokeStyle = r % 24 === 0 ? "rgba(168, 110, 48, 0.62)" : "rgba(88, 52, 32, 0.58)";
+    ctx.lineWidth = r % 24 === 0 ? 2.5 : 1.6;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -987,35 +1283,148 @@ function createRattanConicalHatMaps() {
 
   const colorMap = new THREE.CanvasTexture(c);
   colorMap.colorSpace = THREE.SRGBColorSpace;
-  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.5, false);
-  return { colorMap, normalMap };
+  colorMap.anisotropy = 4;
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 2.7, false, 4);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, false, false, 4);
+  return { colorMap, normalMap, roughnessMap };
 }
 
-// Bản đồ Bổ Tử Thêu Nổi Chỉ Vàng Kim Tuyến (512x512 Albedo + Normal + Metalness)
-function createEmbroideredBadgePbr(mode = "guard") {
+// Bản đồ Vỏ Gươm Đồi Mồi Sơn Mài Đánh Bóng (512x512 Albedo + Normal + Roughness)
+function createTortoiseshellScabbardPbrMaps() {
   const size = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#221008";
+  ctx.fillRect(0, 0, size, size);
+
+  let seed = 8819;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Các mảng hổ phách vàng mật ong - nâu hổ phách hữu cơ đặc trưng của mai đồi mồi quý
+  for (let k = 0; k < 95; k++) {
+    const px = rnd() * size;
+    const py = rnd() * size;
+    const rad = 20 + rnd() * 52;
+    const g = ctx.createRadialGradient(px, py, 2, px, py, rad);
+    const amber = k % 3 === 0 ? "rgba(196, 114, 34, 0.62)" : "rgba(136, 62, 18, 0.58)";
+    g.addColorStop(0, amber);
+    g.addColorStop(0.65, "rgba(72, 28, 12, 0.28)");
+    g.addColorStop(1, "rgba(24, 10, 5, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+
+  // Đường vân khảm mây đồng tinh tế dọc sống vỏ gươm
+  ctx.strokeStyle = "rgba(218, 174, 78, 0.24)";
+  ctx.lineWidth = 2.0;
+  for (let y = 16; y < size; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(size * 0.33, y - 14, size * 0.66, y + 14, size, y);
+    ctx.stroke();
+  }
+
+  const hField = new Float32Array(size * size);
+  const rField = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      const polish = Math.sin(x * 0.08 + y * 0.05) * 0.06 + (rnd() - 0.5) * 0.03;
+      hField[idx] = polish;
+      rField[idx] = THREE.MathUtils.clamp(0.18 + polish * 0.55, 0.13, 0.26);
+    }
+  }
+
+  const colorMap = new THREE.CanvasTexture(c);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.wrapS = colorMap.wrapT = THREE.RepeatWrapping;
+  colorMap.anisotropy = 4;
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 1.4, true, 4);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true, false, 4);
+  return { colorMap, normalMap, roughnessMap };
+}
+
+// Bản đồ Đồng Chạm Hoa Văn Cung Đình (256x256 Normal + Roughness cho khuy, kim bản, hộ uyển, khâu gươm)
+function createChasedBrassPbrMaps() {
+  const size = 256;
+  const hField = new Float32Array(size * size);
+  const rField = new Float32Array(size * size);
+  let seed = 4211;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      const vx = (x / size) * Math.PI * 8.0;
+      const vy = (y / size) * Math.PI * 8.0;
+      const motif = Math.sin(vx) * Math.cos(vy) * 0.14 + Math.sin((vx + vy) * 2.0) * 0.06;
+      const hammer = (rnd() - 0.5) * 0.05;
+      hField[idx] = motif + hammer;
+      rField[idx] = THREE.MathUtils.clamp(0.24 - motif * 0.35, 0.16, 0.34);
+    }
+  }
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 1.75, true, 4);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, true, false, 4);
+  return { normalMap, roughnessMap };
+}
+
+// Bản đồ Bổ Tử Thêu Nổi Chỉ Vàng Kim Tuyến (768x768 Albedo + Normal + Roughness + Metalness)
+function createEmbroideredBadgePbr(mode = "guard") {
+  const size = 768;
+  const S = size / 512;
   const cCol = document.createElement("canvas");
   const cHeight = document.createElement("canvas");
+  const cMetal = document.createElement("canvas");
   cCol.width = cCol.height = size;
   cHeight.width = cHeight.height = size;
+  cMetal.width = cMetal.height = size;
 
   const ctx = cCol.getContext("2d");
   const hctx = cHeight.getContext("2d");
+  const kctx = cMetal.getContext("2d");
 
   ctx.fillStyle =
     mode === "guard"
-      ? "#1f0e0d"
+      ? "#1c0c0b"
       : mode === "mandarin"
-        ? "#0e1d29"
+        ? "#0c1a25"
         : mode === "scholar"
-          ? "#151930"
-          : "#24160a";
+          ? "#13172c"
+          : "#221409";
   ctx.fillRect(0, 0, size, size);
 
-  hctx.fillStyle = "#202020";
+  hctx.fillStyle = "#1c1c1c";
   hctx.fillRect(0, 0, size, size);
 
-  const drawGoldStroke = (fn, width, col = "#ecc65a", hCol = "#e8e8e8") => {
+  kctx.fillStyle = "#000000";
+  kctx.fillRect(0, 0, size, size);
+
+  ctx.save();
+  hctx.save();
+  kctx.save();
+  ctx.scale(S, S);
+  hctx.scale(S, S);
+  kctx.scale(S, S);
+
+  // Nền gấm lụa thêu chìm hoa văn mây ẩn trên Bổ Tử
+  ctx.strokeStyle = "rgba(255, 232, 185, 0.06)";
+  ctx.lineWidth = 2;
+  for (let y = 76; y <= 436; y += 60) {
+    for (let x = 76; x <= 436; x += 60) {
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  const drawGoldStroke = (fn, width, col = "#ecc65a", hCol = "#ececec", metalVal = "#ebebeb") => {
     ctx.strokeStyle = col;
     ctx.lineWidth = width;
     fn(ctx);
@@ -1025,21 +1434,27 @@ function createEmbroideredBadgePbr(mode = "guard") {
     hctx.lineWidth = width + 2;
     fn(hctx);
     hctx.stroke();
+
+    kctx.strokeStyle = metalVal;
+    kctx.lineWidth = width + 0.8;
+    fn(kctx);
+    kctx.stroke();
   };
 
   // Khung gấm thêu kim tuyến Vạn Tự & đường diềm đôi
   drawGoldStroke((g) => {
     g.beginPath();
     g.rect(18, 18, 476, 476);
-  }, 16, "#e6bd50");
+  }, 16, "#ebb948", "#f4f4f4", "#f2f2f2");
   drawGoldStroke((g) => {
     g.beginPath();
     g.rect(42, 42, 428, 428);
-  }, 5, "#b38728", "#b0b0b0");
+  }, 5, "#bd8e2c", "#b8b8b8", "#dcdcdc");
 
   // Thủy ba (sóng biển Thọ Sơn Hải Phúc dưới chân Bổ Tử)
   for (let row = 0; row < 4; row++) {
     const y = 446 - row * 26;
+    const isGoldRow = row % 2 !== 0;
     drawGoldStroke(
       (g) => {
         g.beginPath();
@@ -1048,39 +1463,45 @@ function createEmbroideredBadgePbr(mode = "guard") {
         }
       },
       7,
-      row % 2 === 0 ? "#4ca89b" : "#ecc65a",
-      "#d6d6d6"
+      isGoldRow ? "#f0c95c" : "#4ca89b",
+      "#d8d8d8",
+      isGoldRow ? "#e8e8e8" : "#181818"
     );
   }
 
-  // Mặt trời đỏ thêu chỉ đào ở đỉnh Bổ Tử
+  // Mặt trời đỏ thêu chỉ đào ở đỉnh Bổ Tử + Vầng chỉ vàng kim tuyến
   ctx.fillStyle = "#cf3325";
   ctx.beginPath();
   ctx.arc(256, 102, 30, 0, Math.PI * 2);
   ctx.fill();
-  hctx.fillStyle = "#d8d8d8";
+  hctx.fillStyle = "#dcdcdc";
   hctx.beginPath();
   hctx.arc(256, 102, 30, 0, Math.PI * 2);
   hctx.fill();
+  kctx.fillStyle = "#181818";
+  kctx.beginPath();
+  kctx.arc(256, 102, 30, 0, Math.PI * 2);
+  kctx.fill();
   drawGoldStroke((g) => {
     g.beginPath();
     g.arc(256, 102, 31, 0, Math.PI * 2);
-  }, 4.5, "#f5d878");
+  }, 4.5, "#f7dc7e", "#f2f2f2", "#f4f4f4");
 
-  // Linh vật trung tâm theo phẩm hàm Triều Nguyễn 1880
-  const paintMotif = (g, isHeight) => {
+  // Linh vật trung tâm theo phẩm hàm Triều Nguyễn 1880 (mode: 0 color, 1 height, 2 metal)
+  const paintMotif = (g, pass) => {
+    const isHeight = pass === 1;
+    const isMetal = pass === 2;
     g.save();
     g.translate(256, 258);
     if (mode === "mandarin" || mode === "scholar") {
-      // Tiên Hạc / Vân Nhạn tung cánh ngậm cành chi
-      g.fillStyle = isHeight ? "#f2f2f2" : "#f7f3e8";
-      g.strokeStyle = isHeight ? "#ffffff" : "#e5bc4e";
-      g.lineWidth = 6;
+      // Tiên Hạc / Vân Nhạn tung cánh ngậm cành chi (lông tơ trắng bạc viền chỉ vàng kim tuyến)
+      g.fillStyle = isHeight ? "#f2f2f2" : isMetal ? "#282828" : "#f7f3e8";
+      g.strokeStyle = isHeight ? "#ffffff" : isMetal ? "#f2f2f2" : "#ecc456";
+      g.lineWidth = 6.5;
       g.beginPath();
       g.ellipse(0, 8, 46, 30, -0.15, 0, Math.PI * 2);
       g.fill();
       g.stroke();
-      // Đôi cánh sải rộng có lông vũ xếp lớp
       [-1, 1].forEach((s) => {
         g.beginPath();
         g.moveTo(s * 14, -4);
@@ -1095,15 +1516,14 @@ function createEmbroideredBadgePbr(mode = "guard") {
           g.stroke();
         }
       });
-      // Cổ hạc vươn cao hướng mặt trời
       g.beginPath();
       g.moveTo(8, -14);
       g.quadraticCurveTo(38, -68, 12, -96);
       g.stroke();
     } else if (mode === "noble") {
-      // Đoàn Long cuộn vân mây chầu Hỏa Châu (Hoàng Thân Quốc Thích)
-      g.strokeStyle = isHeight ? "#ffffff" : "#f2ce68";
-      g.fillStyle = isHeight ? "#f6f6f6" : "#ecc354";
+      // Đoàn Long cuộn vân mây chầu Hỏa Châu (Hoàng Thân Quốc Thích - thêu kim tuyến vàng ròng)
+      g.strokeStyle = isHeight ? "#ffffff" : isMetal ? "#f0f0f0" : "#f2ce68";
+      g.fillStyle = isHeight ? "#f6f6f6" : isMetal ? "#e6e6e6" : "#ecc354";
       g.lineCap = "round";
       g.lineWidth = 18;
       g.beginPath();
@@ -1113,21 +1533,19 @@ function createEmbroideredBadgePbr(mode = "guard") {
       g.beginPath();
       g.arc(0, 4, 48, Math.PI * 0.15, Math.PI * 1.45);
       g.stroke();
-      // Vảy rồng thêu kim tuyến dọc thân
       g.lineWidth = 3.5;
-      g.strokeStyle = isHeight ? "#d0d0d0" : "#9e6e14";
+      g.strokeStyle = isHeight ? "#d0d0d0" : isMetal ? "#a4a4a4" : "#9e6e14";
       for (let k = 0; k < 12; k++) {
         const a = -2.1 + k * 0.42;
         g.beginPath();
         g.arc(Math.cos(a) * 78, 4 + Math.sin(a) * 78, 8, a - 1.1, a + 1.1);
         g.stroke();
       }
-      // Đầu rồng chính diện uy nghiêm & Sừng hươu + Râu rồng
-      g.fillStyle = isHeight ? "#ffffff" : "#f6d97a";
+      g.fillStyle = isHeight ? "#ffffff" : isMetal ? "#f4f4f4" : "#f6d97a";
       g.beginPath();
       g.ellipse(0, -18, 28, 32, 0, 0, Math.PI * 2);
       g.fill();
-      g.strokeStyle = isHeight ? "#ffffff" : "#f6d97a";
+      g.strokeStyle = isHeight ? "#ffffff" : isMetal ? "#f4f4f4" : "#f6d97a";
       g.lineWidth = 6;
       [-1, 1].forEach((s) => {
         g.beginPath();
@@ -1139,17 +1557,15 @@ function createEmbroideredBadgePbr(mode = "guard") {
       });
     } else {
       // Kỳ Lân Võ Quan & Cẩm Y Thị Vệ vươn mình trên mây lửa
-      g.fillStyle = isHeight ? "#f4f4f4" : "#efc758";
-      g.strokeStyle = isHeight ? "#ffffff" : "#a87416";
+      g.fillStyle = isHeight ? "#f4f4f4" : isMetal ? "#e0e0e0" : "#efc758";
+      g.strokeStyle = isHeight ? "#ffffff" : isMetal ? "#f2f2f2" : "#a87416";
       g.lineCap = "round";
       g.lineJoin = "round";
-      // Thân Kỳ Lân uốn chữ S săn chắc + Bờm lửa & Đuôi vân mây
       g.lineWidth = 6;
       g.beginPath();
       g.ellipse(-6, 18, 56, 36, -0.24, 0, Math.PI * 2);
       g.fill();
       g.stroke();
-      // Cổ & Đầu Kỳ Lân ngẩng cao hướng mặt trời + Sừng Linh Thú
       g.beginPath();
       g.moveTo(22, 2);
       g.quadraticCurveTo(56, -42, 24, -74);
@@ -1157,25 +1573,22 @@ function createEmbroideredBadgePbr(mode = "guard") {
       g.closePath();
       g.fill();
       g.stroke();
-      g.strokeStyle = isHeight ? "#ffffff" : "#f7dc82";
+      g.strokeStyle = isHeight ? "#ffffff" : isMetal ? "#f5f5f5" : "#f7dc82";
       g.lineWidth = 7;
       g.beginPath();
       g.moveTo(16, -72);
       g.quadraticCurveTo(-12, -102, -26, -90);
-      // Đuôi lửa Kỳ Lân uốn lượn bên trái
       g.moveTo(-56, 22);
       g.quadraticCurveTo(-108, -18, -86, -58);
       g.moveTo(-52, 30);
       g.quadraticCurveTo(-98, 12, -104, -22);
-      // Tứ túc đạp mây vàng
       g.moveTo(-34, 46);
       g.lineTo(-54, 82);
       g.moveTo(26, 42);
       g.lineTo(52, 78);
       g.stroke();
-      // Vân mây cát tường hai bên vai Kỳ Lân
       g.lineWidth = 4.5;
-      g.strokeStyle = isHeight ? "#eaeaea" : "#58b8a8";
+      g.strokeStyle = isHeight ? "#eaeaea" : isMetal ? "#1c1c1c" : "#58b8a8";
       [-1, 1].forEach((s) => {
         g.beginPath();
         g.arc(s * 96, -34, 18, Math.PI * 0.2, Math.PI * 1.6);
@@ -1184,25 +1597,47 @@ function createEmbroideredBadgePbr(mode = "guard") {
     }
     g.restore();
   };
-  paintMotif(ctx, false);
-  paintMotif(hctx, true);
+  paintMotif(ctx, 0);
+  paintMotif(hctx, 1);
+  paintMotif(kctx, 2);
 
-  // Chuyển ảnh độ cao thêu nổi sang trường số thực có vân mũi chỉ thêu ngang (Embroidery stitch ridges)
+  ctx.restore();
+  hctx.restore();
+  kctx.restore();
+
+  // Chuyển ảnh độ cao & ánh kim sang trường số thực với vân mũi chỉ thêu ngang (Embroidery stitch ridges)
   const hImg = hctx.getImageData(0, 0, size, size).data;
+  const kImg = kctx.getImageData(0, 0, size, size).data;
   const hField = new Float32Array(size * size);
+  const mField = new Float32Array(size * size);
+  const rField = new Float32Array(size * size);
+
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
       const mask = hImg[i * 4] / 255.0;
-      const stitch = mask > 0.25 ? Math.sin(x * 1.9 + y * 0.6) * 0.18 : Math.sin(x * 1.4) * 0.03;
-      hField[i] = mask * 0.75 + stitch;
+      const metalRaw = kImg[i * 4] / 255.0;
+      const stitch = mask > 0.25 ? Math.sin(x * 1.85 + y * 0.65) * 0.20 : Math.sin(x * 1.4) * 0.03;
+      hField[i] = mask * 0.78 + stitch;
+
+      // Vải nền mờ (r ~ 0.72, m ~ 0), chỉ tơ màu (r ~ 0.42, m ~ 0.08), chỉ vàng kim tuyến (r ~ 0.21, m ~ 0.94)
+      mField[i] = metalRaw > 0.45 ? 0.92 + metalRaw * 0.05 : metalRaw * 0.14;
+      rField[i] =
+        metalRaw > 0.45
+          ? THREE.MathUtils.clamp(0.24 - stitch * 0.12, 0.16, 0.28)
+          : mask > 0.25
+            ? 0.42
+            : 0.72;
     }
   }
 
   const colorMap = new THREE.CanvasTexture(cCol);
   colorMap.colorSpace = THREE.SRGBColorSpace;
-  const normalMap = heightFieldToNormalTexture(hField, size, size, 3.0, false);
-  return { colorMap, normalMap };
+  colorMap.anisotropy = 8;
+  const normalMap = heightFieldToNormalTexture(hField, size, size, 3.3, false, 8);
+  const roughnessMap = scalarFieldToDataTexture(rField, size, size, false, false, 4);
+  const metalnessMap = scalarFieldToDataTexture(mField, size, size, false, false, 4);
+  return { colorMap, normalMap, roughnessMap, metalnessMap };
 }
 
 // =========================================================================
@@ -1403,12 +1838,16 @@ export function buildRealisticHeroRig({ scene }) {
   root.visible = false;
 
   const skinMaps = createHumanSkinPbrMaps();
+  const limbSkinMaps = createLimbSkinPbrMaps();
   const eyeIrisTexL = createVietnameseEyeIrisTexture(-1);
   const eyeIrisTexR = createVietnameseEyeIrisTexture(1);
   const brocadeMaps = createImperialBrocadePbrMaps();
   const silkMaps = createSilkDrapeMaps();
   const wrapNormalMap = createWovenWrapNormalMap();
+  const horsehairMaps = createHorsehairWeaveMaps();
   const rattanHatMaps = createRattanConicalHatMaps();
+  const tortoiseMaps = createTortoiseshellScabbardPbrMaps();
+  const brassMaps = createChasedBrassPbrMaps();
 
   const badgePbr = {
     guard: createEmbroideredBadgePbr("guard"),
@@ -1424,13 +1863,20 @@ export function buildRealisticHeroRig({ scene }) {
       color: def.robe,
       map: brocadeMaps.colorMap,
       normalMap: brocadeMaps.normalMap,
-      normalScale: new THREE.Vector2(0.82, 0.82),
+      normalScale: new THREE.Vector2(0.96, 0.96),
       roughnessMap: brocadeMaps.roughnessMap,
-      roughness: def.robeRoughness + 0.06,
+      roughness: THREE.MathUtils.clamp(def.robeRoughness * 1.48, 0.52, 0.85),
       metalness: 0.02,
+      ior: 1.54,
+      specularIntensity: 0.72,
+      anisotropy: 0.24,
+      anisotropyRotation: 0.15,
       sheen: def.robeSheen,
-      sheenRoughness: 0.38,
-      sheenColor: new THREE.Color(0xf6dfba),
+      sheenRoughness: def.sheenRoughness ?? 0.34,
+      sheenColor: new THREE.Color(def.robeSheenColor ?? 0xf7d6ad),
+      sheenColorMap: brocadeMaps.sheenColorMap,
+      sheenRoughnessMap: brocadeMaps.sheenRoughnessMap,
+      envMapIntensity: 0.92,
       clearcoat: 0.0,
       side: THREE.DoubleSide,
     }),
@@ -1438,72 +1884,105 @@ export function buildRealisticHeroRig({ scene }) {
       color: def.skirt,
       map: brocadeMaps.colorMap,
       normalMap: brocadeMaps.normalMap,
-      normalScale: new THREE.Vector2(0.80, 0.80),
+      normalScale: new THREE.Vector2(0.92, 0.92),
       roughnessMap: brocadeMaps.roughnessMap,
-      roughness: def.robeRoughness + 0.08,
+      roughness: THREE.MathUtils.clamp(def.robeRoughness * 1.52, 0.54, 0.88),
       metalness: 0.02,
-      sheen: def.robeSheen * 0.9,
-      sheenRoughness: 0.42,
-      sheenColor: new THREE.Color(0xf6dfba),
+      ior: 1.54,
+      specularIntensity: 0.70,
+      anisotropy: 0.22,
+      anisotropyRotation: 0.10,
+      sheen: def.robeSheen * 0.92,
+      sheenRoughness: (def.sheenRoughness ?? 0.34) + 0.03,
+      sheenColor: new THREE.Color(def.robeSheenColor ?? 0xf7d6ad),
+      sheenColorMap: brocadeMaps.sheenColorMap,
+      sheenRoughnessMap: brocadeMaps.sheenRoughnessMap,
+      envMapIntensity: 0.90,
       side: THREE.DoubleSide,
     }),
-    coatLining: new THREE.MeshStandardMaterial({
+    coatLining: new THREE.MeshPhysicalMaterial({
       color: def.coatLining,
       normalMap: silkMaps.normalMap,
-      normalScale: new THREE.Vector2(0.45, 0.45),
-      roughness: 0.62,
+      normalScale: new THREE.Vector2(0.50, 0.50),
+      roughnessMap: silkMaps.roughnessMap,
+      roughness: 0.88,
+      sheen: 0.24,
+      sheenRoughness: 0.52,
+      sheenColor: new THREE.Color(0xc8b4a0),
       side: THREE.DoubleSide,
     }),
     collar: new THREE.MeshPhysicalMaterial({
       color: def.collar,
       normalMap: silkMaps.normalMap,
-      normalScale: new THREE.Vector2(0.55, 0.55),
+      normalScale: new THREE.Vector2(0.62, 0.62),
       roughnessMap: silkMaps.roughnessMap,
-      roughness: 0.52,
-      sheen: 0.35,
-      sheenRoughness: 0.5,
-      sheenColor: new THREE.Color(0xffffff),
+      roughness: 0.82,
+      ior: 1.52,
+      sheen: 0.48,
+      sheenRoughness: 0.42,
+      sheenColor: new THREE.Color(0xfff6e8),
+      envMapIntensity: 0.85,
     }),
     sash: new THREE.MeshPhysicalMaterial({
       color: def.sash,
       normalMap: wrapNormalMap,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      roughness: 0.42,
-      metalness: 0.06,
-      sheen: 0.40,
-      sheenColor: new THREE.Color(0xeee2c4),
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughness: 0.44,
+      metalness: 0.04,
+      ior: 1.53,
+      sheen: 0.52,
+      sheenRoughness: 0.38,
+      sheenColor: new THREE.Color(0xf2e4c2),
+      envMapIntensity: 0.95,
     }),
-    trim: new THREE.MeshStandardMaterial({
+    trim: new THREE.MeshPhysicalMaterial({
       color: def.trim,
-      roughness: 0.24,
-      metalness: 0.86,
+      normalMap: brassMaps.normalMap,
+      normalScale: new THREE.Vector2(0.48, 0.48),
+      roughnessMap: brassMaps.roughnessMap,
+      roughness: 1.0,
+      metalness: 0.90,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 1.42,
     }),
-    badge: new THREE.MeshStandardMaterial({
+    badge: new THREE.MeshPhysicalMaterial({
       map: badgePbr.guard.colorMap,
       normalMap: badgePbr.guard.normalMap,
-      normalScale: new THREE.Vector2(1.1, 1.1),
-      roughness: 0.32,
-      metalness: 0.38,
+      normalScale: new THREE.Vector2(1.25, 1.25),
+      roughnessMap: badgePbr.guard.roughnessMap,
+      metalnessMap: badgePbr.guard.metalnessMap,
+      roughness: 1.0,
+      metalness: 1.0,
+      sheen: 0.35,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color(0xf6d88a),
+      envMapIntensity: 1.32,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     }),
     pants: new THREE.MeshPhysicalMaterial({
       color: def.pants,
       normalMap: silkMaps.normalMap,
-      normalScale: new THREE.Vector2(0.70, 0.70),
+      normalScale: new THREE.Vector2(0.76, 0.76),
       roughnessMap: silkMaps.roughnessMap,
-      roughness: 0.54,
-      sheen: 0.30,
-      sheenRoughness: 0.55,
+      roughness: 0.86,
+      ior: 1.52,
+      sheen: 0.38,
+      sheenRoughness: 0.48,
+      sheenColor: new THREE.Color(0xe6dfd2),
     }),
     boots: new THREE.MeshPhysicalMaterial({
       color: def.boots,
       normalMap: silkMaps.normalMap,
-      normalScale: new THREE.Vector2(0.40, 0.40),
+      normalScale: new THREE.Vector2(0.44, 0.44),
       roughness: 0.36,
       metalness: 0.08,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.38,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.34,
+      sheen: 0.18,
+      sheenRoughness: 0.48,
+      envMapIntensity: 1.05,
     }),
     bootSole: new THREE.MeshStandardMaterial({
       color: def.bootSole,
@@ -1513,36 +1992,46 @@ export function buildRealisticHeroRig({ scene }) {
     wrap: new THREE.MeshPhysicalMaterial({
       color: def.wrap,
       normalMap: wrapNormalMap,
-      normalScale: new THREE.Vector2(0.85, 0.85),
-      roughness: 0.58,
-      sheen: 0.25,
+      normalScale: new THREE.Vector2(0.92, 0.92),
+      roughness: 0.56,
+      sheen: 0.34,
+      sheenRoughness: 0.46,
+      sheenColor: new THREE.Color(0xd8ccb4),
     }),
     skinHead: attachSubsurfaceSkinShader(
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: skinMaps.colorMap,
         normalMap: skinMaps.normalMap,
-        normalScale: new THREE.Vector2(0.28, 0.28),
+        normalScale: new THREE.Vector2(0.38, 0.38),
         roughnessMap: skinMaps.roughnessMap,
-        roughness: 0.62,
+        roughness: 1.0,
         metalness: 0.0,
+        ior: 1.38,
+        specularIntensity: 0.60,
         clearcoat: 0.0,
-        sheen: 0.16,
-        sheenRoughness: 0.76,
-        sheenColor: new THREE.Color(0xd86b4e),
+        sheen: 0.20,
+        sheenRoughness: 0.72,
+        sheenColor: new THREE.Color(0xe47b54),
+        envMapIntensity: 0.72,
       })
     ),
     skinLimb: attachSubsurfaceSkinShader(
       new THREE.MeshPhysicalMaterial({
-        color: 0xcf9e7c,
-        normalMap: skinMaps.normalMap,
-        normalScale: new THREE.Vector2(0.24, 0.24),
-        roughness: 0.62,
+        color: 0xffffff,
+        map: limbSkinMaps.colorMap,
+        normalMap: limbSkinMaps.normalMap,
+        normalScale: new THREE.Vector2(0.28, 0.28),
+        roughnessMap: limbSkinMaps.roughnessMap,
+        roughness: 1.0,
         metalness: 0.0,
+        ior: 1.38,
+        specularIntensity: 0.56,
         clearcoat: 0.0,
-        sheen: 0.16,
-        sheenRoughness: 0.76,
-        sheenColor: new THREE.Color(0xd86b4e),
+        sheen: 0.18,
+        sheenRoughness: 0.74,
+        sheenColor: new THREE.Color(0xe07450),
+        envMapIntensity: 0.72,
       })
     ),
     eyeCorneaL: new THREE.MeshPhysicalMaterial({
@@ -1551,6 +2040,7 @@ export function buildRealisticHeroRig({ scene }) {
       metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
+      envMapIntensity: 1.15,
     }),
     eyeCorneaR: new THREE.MeshPhysicalMaterial({
       map: eyeIrisTexR,
@@ -1558,6 +2048,7 @@ export function buildRealisticHeroRig({ scene }) {
       metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
+      envMapIntensity: 1.15,
     }),
     eyelashDark: new THREE.MeshStandardMaterial({
       color: 0x160f0d,
@@ -1569,50 +2060,82 @@ export function buildRealisticHeroRig({ scene }) {
       normalMap: wrapNormalMap,
       normalScale: new THREE.Vector2(0.55, 0.55),
       roughness: 0.42,
-      sheen: 0.45,
-      sheenRoughness: 0.35,
-      sheenColor: new THREE.Color(0x463d38),
+      sheen: 0.48,
+      sheenRoughness: 0.34,
+      sheenColor: new THREE.Color(0x52463e),
     }),
     hatRattan: new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       map: rattanHatMaps.colorMap,
       normalMap: rattanHatMaps.normalMap,
-      normalScale: new THREE.Vector2(0.95, 0.95),
-      roughness: 0.28,
-      metalness: 0.08,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.28,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+      roughnessMap: rattanHatMaps.roughnessMap,
+      roughness: 1.0,
+      metalness: 0.06,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.20,
+      envMapIntensity: 1.25,
       side: THREE.DoubleSide,
     }),
     hatHorsehair: new THREE.MeshPhysicalMaterial({
-      color: 0x191513,
-      normalMap: wrapNormalMap,
-      normalScale: new THREE.Vector2(0.70, 0.70),
-      roughness: 0.38,
-      metalness: 0.08,
-      sheen: 0.30,
+      color: 0x1a1513,
+      normalMap: horsehairMaps.normalMap,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: horsehairMaps.roughnessMap,
+      roughness: 1.0,
+      metalness: 0.06,
+      anisotropy: 0.25,
+      sheen: 0.38,
+      sheenRoughness: 0.36,
+      sheenColor: new THREE.Color(0x625a55),
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.42,
+      side: THREE.DoubleSide,
+    }),
+    turbanSilk: new THREE.MeshPhysicalMaterial({
+      color: 0x181413,
+      normalMap: silkMaps.normalMap,
+      normalScale: new THREE.Vector2(0.68, 0.68),
+      roughnessMap: silkMaps.roughnessMap,
+      roughness: 0.84,
+      ior: 1.53,
+      sheen: 0.50,
+      sheenRoughness: 0.38,
+      sheenColor: new THREE.Color(0x5c524a),
       side: THREE.DoubleSide,
     }),
     jade: new THREE.MeshPhysicalMaterial({
-      color: 0x2a9e7c,
-      roughness: 0.14,
-      metalness: 0.05,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.12,
+      color: 0x269a76,
+      roughness: 0.12,
+      metalness: 0.04,
+      ior: 1.66,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.08,
+      sheen: 0.18,
+      sheenColor: new THREE.Color(0x7ff0c8),
+      envMapIntensity: 1.38,
     }),
     tortoiseScabbard: new THREE.MeshPhysicalMaterial({
-      color: 0x24130d,
-      normalMap: silkMaps.normalMap,
-      normalScale: new THREE.Vector2(0.3, 0.3),
-      roughness: 0.20,
-      metalness: 0.12,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18,
+      color: 0xffffff,
+      map: tortoiseMaps.colorMap,
+      normalMap: tortoiseMaps.normalMap,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: tortoiseMaps.roughnessMap,
+      roughness: 1.0,
+      metalness: 0.06,
+      ior: 1.55,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.11,
+      envMapIntensity: 1.35,
     }),
-    crimsonTassel: new THREE.MeshStandardMaterial({
-      color: 0x9e1c18,
+    crimsonTassel: new THREE.MeshPhysicalMaterial({
+      color: 0xa61d18,
       normalMap: wrapNormalMap,
-      roughness: 0.58,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughness: 0.56,
+      sheen: 0.52,
+      sheenRoughness: 0.44,
+      sheenColor: new THREE.Color(0xff7258),
     }),
   };
 
@@ -1995,7 +2518,7 @@ export function buildRealisticHeroRig({ scene }) {
   const turbanHat = new THREE.Group();
   turbanHat.position.set(0, 0.210, 0.002);
   turbanHat.visible = false;
-  const turbanMesh = new THREE.Mesh(createPleatedHueTurbanGeometry(), mats.hatHorsehair);
+  const turbanMesh = new THREE.Mesh(createPleatedHueTurbanGeometry(), mats.turbanSilk);
   turbanMesh.scale.set(0.95, 1.0, 0.96);
   turbanHat.add(turbanMesh);
   const turbanBrooch = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.008), mats.trim);
@@ -2279,12 +2802,16 @@ export function applyRealisticHeroOutfit(rig, outfitIdx) {
   const o = HERO_REALISTIC_OUTFITS[normIdx];
 
   rig.mats.robe.color.setHex(o.robe);
-  rig.mats.robe.roughness = o.robeRoughness + 0.06;
+  rig.mats.robe.roughness = THREE.MathUtils.clamp(o.robeRoughness * 1.48, 0.52, 0.85);
   rig.mats.robe.sheen = o.robeSheen;
+  rig.mats.robe.sheenRoughness = o.sheenRoughness ?? 0.34;
+  rig.mats.robe.sheenColor.setHex(o.robeSheenColor ?? 0xf7d6ad);
 
   rig.mats.skirt.color.setHex(o.skirt);
-  rig.mats.skirt.roughness = o.robeRoughness + 0.08;
-  rig.mats.skirt.sheen = o.robeSheen * 0.9;
+  rig.mats.skirt.roughness = THREE.MathUtils.clamp(o.robeRoughness * 1.52, 0.54, 0.88);
+  rig.mats.skirt.sheen = o.robeSheen * 0.92;
+  rig.mats.skirt.sheenRoughness = (o.sheenRoughness ?? 0.34) + 0.03;
+  rig.mats.skirt.sheenColor.setHex(o.robeSheenColor ?? 0xf7d6ad);
 
   rig.mats.coatLining.color.setHex(o.coatLining);
   rig.mats.collar.color.setHex(o.collar);
@@ -2298,6 +2825,8 @@ export function applyRealisticHeroOutfit(rig, outfitIdx) {
   const bp = rig.badgePbr[o.badgeMode] || rig.badgePbr.guard;
   rig.mats.badge.map = bp.colorMap;
   rig.mats.badge.normalMap = bp.normalMap;
+  rig.mats.badge.roughnessMap = bp.roughnessMap;
+  rig.mats.badge.metalnessMap = bp.metalnessMap;
   rig.mats.badge.needsUpdate = true;
 
   rig.guardHat.visible = o.hatMode === "guard";

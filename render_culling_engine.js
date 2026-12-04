@@ -1045,6 +1045,15 @@ export class HueRenderCullingEngine {
     this._lastShadowCamDir = new THREE.Vector3(0, 0, 1);
     this._lastShadowSunDir = new THREE.Vector3(0, -1, 0);
     this._lastShadowRefreshAt = -1;
+    this._lastCsmMaterialAuditAt = -1;
+    this._lastCsmSceneSig = -1;
+    this._lastCsmNear = -1;
+    this._lastCsmFar = -1;
+    this._lastCsmProj0 = NaN;
+    this._lastCsmProj5 = NaN;
+    this._lastCsmProj10 = NaN;
+    this._lastCsmProj14 = NaN;
+    this._csmWalkStack = [];
     this._samplePoints = Array.from({ length: 13 }, () => new THREE.Vector3());
 
     this.stats = {
@@ -1177,15 +1186,74 @@ export class HueRenderCullingEngine {
     );
   }
 
+  _isSkyDomeNode(obj) {
+    let cur = obj;
+    while (cur) {
+      if (cur === this.skyDome) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  _isSkyDomeMaterial(mat) {
+    const skyMat = this.skyDome?.material;
+    if (!skyMat || !mat) return false;
+    return Array.isArray(skyMat) ? skyMat.includes(mat) : skyMat === mat;
+  }
+
+  _computeSceneShallowSignature() {
+    const ch = this.scene?.children;
+    if (!ch) return 0;
+    let sig = ch.length * 131;
+    for (let i = 0; i < ch.length; i++) {
+      const sub = ch[i].children;
+      if (sub) sig = (sig + sub.length * (i + 1)) | 0;
+    }
+    return sig;
+  }
+
+  _recordCsmProjectionState() {
+    const pe = this.camera?.projectionMatrix?.elements;
+    this._lastCsmNear = this.camera?.near ?? -1;
+    this._lastCsmFar = this.camera?.far ?? -1;
+    if (pe) {
+      this._lastCsmProj0 = pe[0];
+      this._lastCsmProj5 = pe[5];
+      this._lastCsmProj10 = pe[10];
+      this._lastCsmProj14 = pe[14];
+    }
+  }
+
+  _hasCsmProjectionChanged() {
+    const pe = this.camera?.projectionMatrix?.elements;
+    if (!pe) return false;
+    return (
+      this._lastCsmNear !== this.camera.near ||
+      this._lastCsmFar !== this.camera.far ||
+      this._lastCsmProj0 !== pe[0] ||
+      this._lastCsmProj5 !== pe[5] ||
+      this._lastCsmProj10 !== pe[10] ||
+      this._lastCsmProj14 !== pe[14]
+    );
+  }
+
   setupMaterialForCsm(mat) {
     const csm = this.csm;
-    if (!csm || !this.isCsmEligibleMaterial(mat) || this.csmHooks.has(mat)) return;
+    if (!csm || !this.isCsmEligibleMaterial(mat) || this._isSkyDomeMaterial(mat)) {
+      return false;
+    }
+    if (this.csmHooks.has(mat)) {
+      if (mat.defines && mat.defines.USE_CSM === 1 && csm.shaders.has(mat)) {
+        return false;
+      }
+      this.detachCsmMaterial(mat);
+    }
     const original = mat.onBeforeCompile;
     csm.setupMaterial(mat);
     const binding = { original, applyCsm: mat.onBeforeCompile, combined: null };
     // Khi r170 dùng lại chương trình đã biên dịch, onBeforeCompile sẽ không chạy.
     // Nối bảng uniform đang dùng vào CSM mới trước khi đổi tầm bóng.
-    const uniforms = this.renderer.properties.get(mat).uniforms;
+    const uniforms = this.renderer?.properties?.get(mat)?.uniforms;
     if (uniforms) binding.applyCsm.call(mat, { uniforms });
     binding.combined = function (shader, renderer) {
       original.call(this, shader, renderer);
@@ -1197,6 +1265,7 @@ export class HueRenderCullingEngine {
     this.csmHooks.set(mat, binding);
     mat.addEventListener("dispose", this.onCsmMaterialDisposed);
     mat.needsUpdate = true;
+    return true;
   }
 
   detachCsmMaterial(mat) {
@@ -1206,10 +1275,12 @@ export class HueRenderCullingEngine {
     if (mat.onBeforeCompile === hooks.combined) mat.onBeforeCompile = hooks.original;
     hooks.applyCsm = null;
     this.csmHooks.delete(mat);
-    this.csm.shaders.delete(mat);
-    delete mat.defines.USE_CSM;
-    delete mat.defines.CSM_CASCADES;
-    delete mat.defines.CSM_FADE;
+    this.csm?.shaders?.delete(mat);
+    if (mat.defines) {
+      delete mat.defines.USE_CSM;
+      delete mat.defines.CSM_CASCADES;
+      delete mat.defines.CSM_FADE;
+    }
     mat.needsUpdate = true;
   }
 
@@ -1224,20 +1295,46 @@ export class HueRenderCullingEngine {
       csm.dispose();
       this.csm = null;
     }
+    this._lastCsmMaterialAuditAt = -1;
+    this._lastCsmSceneSig = -1;
+    this._lastCsmNear = -1;
+    this._lastCsmFar = -1;
+    this._lastCsmProj0 = NaN;
+    this._lastCsmProj5 = NaN;
+    this._lastCsmProj10 = NaN;
+    this._lastCsmProj14 = NaN;
     this.stats.csmActive = false;
     this.stats.csmCascades = 0;
     this.stats.csmShadowSize = 0;
   }
 
   setupObjectForCsm(root) {
-    if (!this.csm || !root) return;
-    root.traverse((obj) => {
-      if (!obj.isMesh || !obj.material) return;
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        this.setupMaterialForCsm(m);
+    if (!this.csm || !root || this._isSkyDomeNode(root)) return 0;
+    let updated = 0;
+    const stack = this._csmWalkStack;
+    stack.length = 0;
+    stack.push(root);
+    while (stack.length > 0) {
+      const obj = stack.pop();
+      if (!obj || obj === this.skyDome) continue;
+      if (obj.isMesh && obj.material) {
+        const mat = obj.material;
+        if (Array.isArray(mat)) {
+          for (let i = 0; i < mat.length; i++) {
+            if (this.setupMaterialForCsm(mat[i])) updated++;
+          }
+        } else if (this.setupMaterialForCsm(mat)) {
+          updated++;
+        }
       }
-    });
+      const children = obj.children;
+      if (children && children.length > 0) {
+        for (let i = children.length - 1; i >= 0; i--) {
+          stack.push(children[i]);
+        }
+      }
+    }
+    return updated;
   }
 
   configureShadowsForPreset(preset, isGroundMode, isQaMode) {
@@ -1254,12 +1351,13 @@ export class HueRenderCullingEngine {
     }
 
     const cascades = 3;
-    const shadowSize = Math.min(this.renderer.capabilities.maxTextureSize, Number(preset.shadowSize || 1536));
+    const maxTexSize = this.renderer?.capabilities?.maxTextureSize || 4096;
+    const shadowSize = Math.min(maxTexSize, Number(preset.shadowSize || 1536));
     const maxFar = isGroundMode
       ? Number(preset.shadowFarGta || 520)
       : Number(preset.shadowFarBird || 1350);
-    const targetShadowBias = preset.ue5 ? -0.00024 : -0.00032;
-    const targetNormalBias = preset.ue5 ? 0.026 : 0.035;
+    const targetShadowBias = preset.ue5 ? -0.00038 : -0.00042;
+    const targetNormalBias = preset.ue5 ? 0.038 : 0.042;
 
     if (!this.csm) {
       const sunDirToGround = this.sunLight.target.position
@@ -1277,15 +1375,18 @@ export class HueRenderCullingEngine {
         cascades,
         maxFar,
         mode: "practical",
+        practicalLambda: 0.68,
         shadowMapSize: shadowSize,
         shadowBias: targetShadowBias,
         lightNear: 1,
         lightFar: 3200,
-        lightMargin: 280,
+        lightMargin: 220,
         lightDirection: sunDirToGround,
         lightIntensity: this.sunLight.intensity,
       });
       this.csm.fade = true;
+      this.csm.updateFrustums();
+      this._recordCsmProjectionState();
       for (const l of this.csm.lights) {
         l.shadow.bias = targetShadowBias;
         l.shadow.normalBias = targetNormalBias;
@@ -1297,16 +1398,22 @@ export class HueRenderCullingEngine {
       this.sunLight.shadow.map = null;
       this.sunLight.shadow.mapPass = null;
       this.setupObjectForCsm(this.scene);
-      this.csm.updateFrustums();
     } else {
-      const needFrustumUpdate = this.csm.maxFar !== maxFar || this.csm.shadowMapSize !== shadowSize;
+      const needFrustumUpdate =
+        this.csm.maxFar !== maxFar ||
+        this.csm.shadowMapSize !== shadowSize ||
+        this.csm.practicalLambda !== 0.68 ||
+        !this.csm.fade;
       this.csm.maxFar = maxFar;
+      this.csm.practicalLambda = 0.68;
+      this.csm.lightMargin = 220;
+      this.csm.fade = true;
       this.csm.shadowBias = targetShadowBias;
       for (const l of this.csm.lights) {
         l.castShadow = true;
         l.shadow.bias = targetShadowBias;
         l.shadow.normalBias = targetNormalBias;
-        if (l.shadow.mapSize.x !== shadowSize) {
+        if (l.shadow.mapSize.x !== shadowSize || l.shadow.mapSize.y !== shadowSize) {
           l.shadow.mapSize.set(shadowSize, shadowSize);
           l.shadow.dispose();
           l.shadow.map = null;
@@ -1314,11 +1421,16 @@ export class HueRenderCullingEngine {
         }
       }
       this.csm.shadowMapSize = shadowSize;
-      if (needFrustumUpdate) {
+      if (needFrustumUpdate || this._hasCsmProjectionChanged()) {
         this.csm.updateFrustums();
+        this._recordCsmProjectionState();
       }
+      this.setupObjectForCsm(this.scene);
     }
 
+    this._lastCsmSceneSig = this._computeSceneShallowSignature();
+    this._lastCsmMaterialAuditAt =
+      typeof performance !== "undefined" ? performance.now() : 0;
     this.sunLight.castShadow = false;
     this.stats.csmActive = true;
     this.stats.csmCascades = cascades;
@@ -1372,6 +1484,7 @@ export class HueRenderCullingEngine {
   onCameraProjectionChanged() {
     if (this.csm && this.stats.csmActive) {
       this.csm.updateFrustums();
+      this._recordCsmProjectionState();
       this.csm.update();
       if (this.renderer.shadowMap.enabled) {
         this.renderer.shadowMap.needsUpdate = true;
@@ -1448,8 +1561,29 @@ export class HueRenderCullingEngine {
   }
 
   renderSceneFrame(nowMs = performance.now(), isQaMode = false, forceImmediate = false) {
+    if (this.csm && this.stats.csmActive) {
+      const sceneSig = this._computeSceneShallowSignature();
+      const shouldAuditCsm =
+        forceImmediate ||
+        this._lastCsmMaterialAuditAt < 0 ||
+        nowMs < this._lastCsmMaterialAuditAt ||
+        nowMs - this._lastCsmMaterialAuditAt >= 200 ||
+        sceneSig !== this._lastCsmSceneSig;
+      if (shouldAuditCsm) {
+        this._lastCsmMaterialAuditAt = nowMs;
+        this._lastCsmSceneSig = sceneSig;
+        const addedCsmCount = this.setupObjectForCsm(this.scene);
+        if (addedCsmCount > 0 && this.renderer?.shadowMap?.enabled) {
+          this.renderer.shadowMap.needsUpdate = true;
+        }
+      }
+    }
     if (this.csm && forceImmediate) {
       this.camera.updateMatrixWorld();
+      if (this._hasCsmProjectionChanged()) {
+        this.csm.updateFrustums();
+        this._recordCsmProjectionState();
+      }
       this.csm.update();
       if (this.renderer.shadowMap.enabled) {
         this.renderer.shadowMap.needsUpdate = true;

@@ -9,21 +9,98 @@ float hueRectEdge(vec2 p, vec2 halfSize) {
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
 
+float hueBoxShore(vec3 p, vec2 center, vec2 halfSize, float waterY) {
+  float d2 = abs(hueRectEdge(p.xz - center, halfSize));
+  return length(vec2(d2, (p.y - waterY) * 2.1));
+}
+
 float hueStoneDistance(vec3 p) {
   float shore = 1000.0;
-  // Hồ Thái Dịch và bốn nhịp trụ đo từ hình học đá Thanh của T03.
-  vec2 lake = p.xz - vec2(0.0, 112.0);
-  if (abs(lake.x) < 59.0 && abs(lake.y) < 28.0 && abs(p.y - 0.05) < 1.0) {
-    shore = abs(hueRectEdge(lake, vec2(57.9, 26.9)));
-    float pierZ = min(abs(abs(lake.y) - 16.0), abs(abs(lake.y) - 5.8));
-    shore = min(shore, abs(length(vec2(abs(lake.x) - 5.15, pierZ)) - 0.95));
+  // Hồ Thái Dịch (T03: x=[-57.9..57.9], z=[75.1..115.92], y=0.05) và các nhịp trụ cầu Trung Đạo.
+  vec2 lake = p.xz - vec2(0.0, 95.51);
+  if (abs(lake.x) < 62.0 && abs(lake.y) < 24.0 && abs(p.y - 0.05) < 1.2) {
+    shore = abs(hueRectEdge(lake, vec2(57.9, 20.41)));
+    float pierZ = min(abs(p.z - 96.5), min(abs(p.z - 86.2), abs(p.z - 107.1)));
+    shore = min(shore, abs(length(vec2(abs(p.x) - 5.15, pierZ)) - 0.95));
     shore = length(vec2(shore, (p.y - 0.05) * 2.1));
   }
-  // Hai mặt kè sông và mép trong hào Kim Thủy tại quảng trường Kỳ Đài.
-  if (abs(p.x) < 1200.0 && abs(p.y + 2.5) < 1.0)
-    shore = min(shore, length(vec2(abs(p.z - 920.0) - 136.0, (p.y + 2.5) * 2.1)));
-  if (abs(p.x) < 160.0 && abs(p.y + 1.5) < 1.0)
-    shore = min(shore, length(vec2(abs(p.z - 561.0) - 21.0, (p.y + 1.5) * 2.1)));
+  // Hai mặt kè Sông Hương (T29 & guide: z=[575..945], y=-2.50), bến Ngự Phu Văn Lâu và bến thuyền T29.
+  if (abs(p.x) < 2500.0 && p.z > 555.0 && p.z < 965.0 && abs(p.y + 2.5) < 1.2) {
+    float bankD = abs(abs(p.z - 760.0) - 185.0);
+    if (abs(p.x) < 32.0 && p.z < 618.0) {
+      bankD = min(bankD, abs(hueRectEdge(p.xz - vec2(0.0, 591.45), vec2(22.0, 12.45))));
+    }
+    if (p.x > 48.0 && p.x < 84.0 && p.z > 638.0 && p.z < 692.0) {
+      bankD = min(bankD, abs(hueRectEdge(p.xz - vec2(65.8, 664.55), vec2(9.3, 19.65))));
+    }
+    shore = min(shore, length(vec2(bankD, (p.y + 2.5) * 2.1)));
+  }
+  // Dải ven bờ Nam Sông Hương (T30: z=[945.1..1055.0], y=0.23).
+  if (abs(p.x) < 985.0 && p.z > 940.0 && p.z < 1062.0 && abs(p.y - 0.23) < 1.1) {
+    shore = min(shore, hueBoxShore(p, vec2(0.0, 1000.04), vec2(979.4, 54.96), 0.23));
+  }
+  // Hào Kim Thủy và Cầu Kim Thủy tại quảng trường Kỳ Đài (T01: z=[374.6..394.92], y=-1.50).
+  if (abs(p.x) < 110.0 && p.z > 368.0 && p.z < 402.0 && abs(p.y + 1.5) < 1.2) {
+    float moatD = abs(abs(p.z - 384.76) - 10.16);
+    if (abs(p.x) < 14.0) {
+      moatD = min(moatD, abs(hueRectEdge(p.xz - vec2(0.0, 381.6), vec2(8.45, 8.0))));
+    }
+    shore = min(shore, length(vec2(moatD, (p.y + 1.5) * 2.1)));
+  }
+  // Hộ Thành Hào Nam (T28: z=[395.2..412.0], y=-2.15 và các dải hào y=0.06..0.24).
+  if (p.x > -1290.0 && p.x < 1430.0 && p.z > 388.0 && p.z < 582.0) {
+    if (abs(p.y + 2.15) < 1.1) {
+      shore = min(shore, length(vec2(abs(abs(p.z - 403.6) - 8.4), (p.y + 2.15) * 2.1)));
+    } else if (abs(p.y - 0.15) < 1.0) {
+      shore = min(shore, hueBoxShore(p, vec2(0.0, 408.3), vec2(979.8, 13.2), 0.24));
+      shore = min(shore, hueBoxShore(p, vec2(0.0, 567.5), vec2(979.8, 7.4), 0.06));
+    }
+  }
+  // Hào Kim Thủy Đông/Tây, Cung Diên Thọ, Vườn Cơ Hạ & Thiệu Phương (T11, T13, T14, T15, T16, T19, T20, T21).
+  if (abs(p.y - 0.18) < 1.1) {
+    if (p.x > -312.0 && p.x < -288.0 && p.z > -332.0 && p.z < 182.0)
+      shore = min(shore, hueBoxShore(p, vec2(-300.0, -74.54), vec2(2.9, 250.46), 0.17));
+    if (p.x > 446.0 && p.x < 494.0 && p.z > -308.0 && p.z < 18.0)
+      shore = min(shore, hueBoxShore(p, vec2(470.0, -145.0), vec2(15.9, 154.95), 0.06));
+    if (p.x > -302.0 && p.x < -158.0 && p.z > -392.0 && p.z < -266.0)
+      shore = min(shore, hueBoxShore(p, vec2(-230.0, -329.75), vec2(64.8, 56.25), 0.18));
+    if (p.x > 118.0 && p.x < 162.0 && p.z > -214.0 && p.z < -134.0)
+      shore = min(shore, hueBoxShore(p, vec2(139.98, -173.55), vec2(14.38, 33.4), 0.50));
+    if (p.x > -72.0 && p.x < 60.0 && p.z > -434.0 && p.z < -386.0) {
+      shore = min(shore, hueBoxShore(p, vec2(32.98, -411.0), vec2(19.13, 16.6), 0.28));
+      shore = min(shore, hueBoxShore(p, vec2(-23.93, -397.58), vec2(40.58, 5.73), 0.33));
+    }
+    if (p.x > -298.0 && p.x < -180.0 && p.z > -258.0 && p.z < -144.0)
+      shore = min(shore, hueBoxShore(p, vec2(-238.5, -200.71), vec2(52.88, 51.16), 0.60));
+    if (p.x > -766.0 && p.x < -472.0 && p.z > -464.0 && p.z < 178.0) {
+      shore = min(shore, hueBoxShore(p, vec2(-507.25, 15.5), vec2(26.75, 155.0), 0.05));
+      shore = min(shore, hueBoxShore(p, vec2(-623.6, -305.5), vec2(134.9, 151.7), 0.20));
+    }
+  }
+  // Hồ Tịnh Tâm, sông Ngự Hà, Hào Kim Thủy Bắc & Hộ Thành Hào Đông/Tây/Bắc (T22-T27) + T17.
+  if (abs(p.y - 0.10) < 1.0 && p.z < -588.0 && p.z > -1530.0) {
+    if (p.x > 248.0 && p.x < 558.0 && p.z > -908.0 && p.z < -588.0)
+      shore = min(shore, hueBoxShore(p, vec2(402.95, -748.0), vec2(146.75, 152.0), 0.12));
+    if (p.x > -748.0 && p.x < -112.0 && p.z > -958.0 && p.z < -776.0)
+      shore = min(shore, hueBoxShore(p, vec2(-430.0, -867.5), vec2(309.8, 83.5), 0.12));
+    if (p.x > -6.0 && p.x < 888.0 && p.z > -1530.0 && p.z < -1200.0)
+      shore = min(shore, hueBoxShore(p, vec2(440.0, -1365.0), vec2(439.9, 157.0), 0.08));
+  }
+  if (p.y < -0.6 && p.y > -2.8) {
+    if (abs(p.y + 1.85) < 1.0 && p.x > -386.0 && p.x < 352.0 && p.z > -504.0 && p.z < -458.0)
+      shore = min(shore, hueBoxShore(p, vec2(-17.0, -481.1), vec2(361.0, 14.9), -1.85));
+    if (abs(p.y + 1.55) < 1.0) {
+      if (p.x < -912.0 && p.x > -1200.0 && p.z > -1706.0 && p.z < 360.0)
+        shore = min(shore, hueBoxShore(p, vec2(-1056.1, -673.9), vec2(135.9, 1025.9), -1.55));
+      if (p.x > 872.0 && p.x < 1094.0 && p.z > -1706.0 && p.z < 354.0)
+        shore = min(shore, hueBoxShore(p, vec2(983.1, -676.9), vec2(102.9, 1022.9), -1.55));
+      if (p.z < -1692.0 && p.z > -2038.0 && p.x > -1200.0 && p.x < 1354.0)
+        shore = min(shore, hueBoxShore(p, vec2(76.5, -1865.1), vec2(1268.5, 164.9), -1.65));
+    }
+  }
+  if (abs(p.y - 0.12) < 1.0 && p.z > 170.0 && p.z < 402.0 && p.x < -95.0 && p.x > -926.0) {
+    shore = min(shore, hueBoxShore(p, vec2(-510.0, 283.07), vec2(409.49, 106.86), 0.04));
+  }
   return shore;
 }
 `;
@@ -148,9 +225,14 @@ vec3 hueSkyRadiance(vec3 dir) {
   if (hueSkyBlend.x > 0.5 && hueSkyBlend.z < 1.0) a = texture2D(hueSkyA, uv).rgb * hueSkyTint;
   if (hueSkyBlend.y > 0.5 && hueSkyBlend.z > 0.0) b = texture2D(hueSkyB, uv).rgb * hueSkyTint;
   vec3 col = mix(a, b, hueSkyBlend.z);
-  if (hueDetail > 1.5 && hueSkyFx.w > 0.5) return hueSkyOverlays(col, dir, az);
-  float haze = max(0.48 * exp(-36.0 * max(y, 0.0)), 0.96 * (1.0 - smoothstep(-0.04, 0.0, y)));
-  return mix(col, hueAirColor, haze);
+  vec3 outSky = col;
+  if (hueDetail > 1.5 && hueSkyFx.w > 0.5) {
+    outSky = hueSkyOverlays(col, dir, az);
+  } else {
+    float haze = max(0.48 * exp(-36.0 * max(y, 0.0)), 0.96 * (1.0 - smoothstep(-0.04, 0.0, y)));
+    outSky = mix(col, hueAirColor, haze);
+  }
+  return outSky;
 }
 
 float hueShoreDistance(vec3 p, vec2 surfaceUv) {
@@ -170,7 +252,8 @@ const WATER_NORMAL = /* glsl */ `
   float t = hueWaterTime;
   float swell = sin(dot(p, vec2(0.31, 0.14)) - t * 0.85);
   float ripple = sin(dot(p, vec2(0.66, -0.92)) - t * 1.21 + 0.85 * swell);
-  vec2 slope = vec2(0.041, 0.019) * swell + vec2(0.018, -0.027) * ripple;
+  float microWave = sin(dot(p, vec2(-1.45, 1.18)) + t * 1.64 - 0.55 * ripple);
+  vec2 slope = vec2(0.044, 0.020) * swell + vec2(0.020, -0.029) * ripple + vec2(-0.011, 0.009) * microWave;
   #ifdef USE_NORMALMAP_TANGENTSPACE
     if (hueDetail > 0.5) {
       mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
@@ -178,11 +261,11 @@ const WATER_NORMAL = /* glsl */ `
       vec2 uv2 = turn * p * 0.167 - vec2(0.012, -0.009) * t + vec2(0.047 * swell);
       vec2 n1 = texture2D(normalMap, uv1).xy * 2.0 - 1.0;
       vec2 n2 = texture2D(normalMap, uv2).xy * 2.0 - 1.0;
-      slope += normalScale * (0.42 * n1 + 0.20 * (n2 * turn));
+      slope += normalScale * (0.48 * n1 + 0.24 * (n2 * turn));
     }
   #endif
   vec3 base = inverseTransformDirection(normal, viewMatrix);
-  float distanceFade = 1.0 - 0.78 * smoothstep(90.0, 850.0, length(vViewPosition));
+  float distanceFade = 1.0 - 0.72 * smoothstep(95.0, 920.0, length(vViewPosition));
   vec3 waterN = normalize(base + vec3(slope.x, 0.0, slope.y) * abs(base.y) * distanceFade);
   normal = normalize(mat3(viewMatrix) * waterN);
   vec2 shoreUv = vec2(0.5);
@@ -190,21 +273,47 @@ const WATER_NORMAL = /* glsl */ `
     shoreUv = vNormalMapUv;
   #endif
   float shore = hueShoreDistance(vHueAirPos, shoreUv);
-  float shallows = 1.0 - smoothstep(0.1, 9.5, shore);
-  diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.60, 0.87, 0.84), vec3(0.045, 0.134, 0.113), shallows * 0.65);
-  roughnessFactor = mix(0.088, 0.22, 1.0 - distanceFade);
+  float shallows = 1.0 - smoothstep(0.08, 4.4, shore);
+  float bankMossRim = 1.0 - smoothstep(0.04, 1.35, shore);
+  float deepFactor = smoothstep(2.2, 16.0, shore);
+  vec3 deepWater = diffuseColor.rgb * vec3(0.36, 0.68, 0.66) + vec3(0.006, 0.032, 0.036);
+  vec3 shallowWater = vec3(0.072, 0.192, 0.152);
+  vec3 mossEdgeCol = vec3(0.038, 0.112, 0.072);
+  vec3 waterCol = mix(deepWater, deepWater * 0.78, deepFactor * 0.46);
+  waterCol = mix(waterCol, shallowWater, shallows * 0.74);
+  waterCol = mix(waterCol, mossEdgeCol, bankMossRim * 0.70);
+  diffuseColor.rgb = waterCol;
+  roughnessFactor = mix(0.046, 0.18, 1.0 - distanceFade) + bankMossRim * 0.035;
 `;
 
 const WATER_LIGHT = /* glsl */ `
   vec3 eye = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
   vec3 ray = reflect(-eye, waterN);
-  float fresnel = 0.0204 + 0.9796 * pow(1.0 - clamp(dot(waterN, eye), 0.0, 1.0), 5.0);
+  vec3 skyRay = normalize(vec3(ray.x, max(ray.y, 0.008), ray.z));
+  float ndv = clamp(dot(waterN, eye), 0.0, 1.0);
+  float fresnel = clamp(0.042 + 0.958 * pow(1.0 - ndv, 3.8), 0.042, 0.96);
+  fresnel *= (1.0 - bankMossRim * 0.28);
   // Thành phần GGX trực tiếp nhận đúng hướng nắng, màu nắng và bóng CSM.
   vec3 body = reflectedLight.indirectDiffuse + reflectedLight.directDiffuse;
-  outgoingLight = mix(body, hueSkyRadiance(ray), fresnel) + reflectedLight.directSpecular;
-  float crest = smoothstep(0.34, 0.94, 0.58 * swell + 0.42 * ripple);
-  float foam = (1.0 - smoothstep(0.08, 1.05, shore)) * crest * distanceFade;
-  outgoingLight += foam * (0.07 + body) * vec3(0.70, 0.84, 0.77);
+  vec3 skyRefl = hueSkyRadiance(skyRay) * mix(0.96, 1.12, fresnel);
+  outgoingLight = mix(body, skyRefl, fresnel) + reflectedLight.directSpecular;
+  float sunLen = length(hueSkySunDir);
+  if (sunLen > 0.001) {
+    vec3 sunDirW = hueSkySunDir / sunLen;
+    float sunAbove = smoothstep(-0.02, 0.14, sunDirW.y);
+    if (sunAbove > 0.005) {
+      vec3 halfV = normalize(sunDirW + eye);
+      vec3 glintN = normalize(waterN + vec3(slope.x, 0.0, slope.y) * (0.65 * distanceFade));
+      float ndh = max(dot(glintN, halfV), 0.0);
+      float specCore = pow(ndh, 360.0) * 1.85;
+      float specShimmer = pow(ndh, 48.0) * (0.14 + 0.18 * smoothstep(0.15, 0.85, 0.5 * swell + 0.5 * ripple + 0.5));
+      float glintMask = sunAbove * (0.35 + 0.65 * distanceFade) * (0.45 + 0.55 * clamp(hueSkyFx.x * 2.2, 0.35, 1.35));
+      outgoingLight += hueSkySunColor * (specCore + specShimmer) * glintMask * (0.55 + 0.45 * fresnel);
+    }
+  }
+  float crest = smoothstep(0.32, 0.92, 0.56 * swell + 0.44 * ripple);
+  float foam = (1.0 - smoothstep(0.06, 0.88, shore)) * crest * distanceFade;
+  outgoingLight += foam * (0.06 + body * 0.9) * vec3(0.68, 0.82, 0.74);
   ${WATER_CAUSTICS_GLSL}
   #include <opaque_fragment>
 `;
@@ -249,7 +358,7 @@ function installAtmosphere(material, uniforms, water, size, stone) {
           : (hueColumn(vHueAirPos.y, hueMist.y) - hueColumn(cameraPosition.y, hueMist.y)) / dy;
         float tau = hueMist.x * clamp(meanDensity, 0.0, 1.0) * length(vViewPosition);
         ${LAYERED_MIST_GLSL}
-        outgoingLight = mix(outgoingLight, hueAirColor, min(0.72, 1.0 - exp(-tau)));
+        outgoingLight = mix(outgoingLight, hueAirColor, min(0.56, 1.0 - exp(-tau)));
       #endif
       #include <opaque_fragment>`;
     if (water) {
@@ -271,8 +380,8 @@ function installAtmosphere(material, uniforms, water, size, stone) {
 
 const HOURS = [
   // giờ, mật độ sương sát mặt đất, chiều cao suy giảm, phơi sáng
-  [5.5, 0.0021, 17, 1.04], [7.5, 0.00062, 23, 0.99], [9.5, 0.00020, 32, 0.94],
-  [12, 0.00015, 36, 0.85], [15, 0.00021, 31, 0.94], [17.75, 0.00096, 19, 1.02],
+  [5.5, 0.00175, 17, 1.04], [7.5, 0.00062, 23, 0.99], [9.5, 0.000095, 32, 0.94],
+  [12, 0.000075, 36, 0.85], [15, 0.000105, 31, 0.94], [17.75, 0.00072, 19, 1.02],
   [20, 0.00048, 15, 1.10], [20.5, 0.00048, 15, 1.10],
 ];
 
@@ -294,7 +403,7 @@ export class HueAtmosphereWater {
     this.uniforms = {
       hueSkyA: { value: null }, hueSkyB: { value: null },
       hueSkyFx: { value: new THREE.Vector4(0, 0, 0, 0) },
-      hueSkySunDir: { value: new THREE.Vector3() }, hueSkySunColor: { value: new THREE.Color() },
+      hueSkySunDir: { value: new THREE.Vector3(0.38, 0.72, 0.58) }, hueSkySunColor: { value: new THREE.Color(0xfff4d6) },
       hueCloudColor: { value: new THREE.Color() }, hueMountainColor: { value: new THREE.Color() },
       hueSkyBlend: { value: new THREE.Vector4() }, hueSkyTint: { value: new THREE.Color(0xffffff) },
       hueSkyTop: { value: new THREE.Color(0x285a8f) }, hueSkyMid: { value: new THREE.Color(0x7ea7c9) },
@@ -348,7 +457,7 @@ export class HueAtmosphereWater {
     const k = THREE.MathUtils.smoothstep(h, a[0], b[0]);
     u.hueMist.value.set(THREE.MathUtils.lerp(a[1], b[1], k), THREE.MathUtils.lerp(a[2], b[2], k));
     if (this.renderer && !this.qa) {
-      const expGain = this.quality === "ue5" || this.quality === "cinematic" || this.quality === "high" ? 1.09 : 1.0;
+      const expGain = this.quality === "ue5" || this.quality === "cinematic" || this.quality === "high" ? 1.04 : 1.0;
       this.renderer.toneMappingExposure = THREE.MathUtils.lerp(a[3], b[3], k) * expGain;
     }
   }

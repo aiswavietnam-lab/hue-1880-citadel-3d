@@ -98,7 +98,7 @@ const QUALITY_PRESETS = {
     bloom: true,
     sao: false,
     ue5: false,
-    iblIntensity: 0.68,
+    iblIntensity: 0.50,
     interiorDistGta: 165,
     interiorDistBird: 280,
     gtaCullDist: 920,
@@ -114,11 +114,11 @@ const QUALITY_PRESETS = {
     csmCascades: 3,
     shadowSize: 2048,
     shadowFarGta: 480,
-    shadowFarBird: 1500,
+    shadowFarBird: 1200,
     bloom: true,
     sao: true,
     ue5: false,
-    iblIntensity: 0.68,
+    iblIntensity: 0.52,
     interiorDistGta: 200,
     interiorDistBird: 340,
     gtaCullDist: 1050,
@@ -134,11 +134,11 @@ const QUALITY_PRESETS = {
     csmCascades: 3,
     shadowSize: 2048,
     shadowFarGta: 420,
-    shadowFarBird: 1450,
+    shadowFarBird: 1150,
     bloom: true,
     sao: true,
     ue5: true,
-    iblIntensity: 0.74,
+    iblIntensity: 0.44,
     interiorDistGta: 220,
     interiorDistBird: 380,
     gtaCullDist: 1150,
@@ -283,6 +283,18 @@ let riverMaterial = null;
 let shadowDebounceTimer = null;
 let shadowAnchorX = 0;
 let shadowAnchorZ = 0;
+let csmNeedsSceneSync = true;
+let csmSyncedTileCount = -1;
+
+function syncSceneCsmIfNeeded(force = false) {
+  if (!renderEngine.csm || !renderEngine.stats.csmActive) return;
+  const tileCount = loadedTilesGroup.children.length;
+  if (force || csmNeedsSceneSync || tileCount !== csmSyncedTileCount) {
+    renderEngine.setupObjectForCsm(scene);
+    csmNeedsSceneSync = false;
+    csmSyncedTileCount = tileCount;
+  }
+}
 
 function requestShadowUpdate(immediate = false) {
   if (!renderer.shadowMap.enabled) return;
@@ -678,6 +690,11 @@ function applyQualityPreset(key, notifyUser = false) {
   camera.updateProjectionMatrix();
 
   renderEngine.configureShadowsForPreset(preset, isGroundMode, IS_QA_MODE);
+  if (renderEngine.stats.csmActive) {
+    syncSceneCsmIfNeeded(true);
+  } else {
+    csmNeedsSceneSync = true;
+  }
   if (!renderEngine.stats.csmActive && wantShadows && sunLight.shadow.mapSize.x !== preset.shadowSize) {
     sunLight.shadow.mapSize.set(preset.shadowSize, preset.shadowSize);
     if (sunLight.shadow.map) {
@@ -730,8 +747,8 @@ function applyQualityPreset(key, notifyUser = false) {
 
 // --- Dựng nền địa hình tổng thể Tam Trùng Thành Quách (PBR Thực Tế · Chuẩn Vệ Tinh v2.0) ---
 function buildMasterTerrainGuide() {
-  const groundMat = huePbr.createTiledSurfaceMaterial("lush_grass", 0x6b7c59, 3600, 3600, {
-    roughness: 0.92,
+  const groundMat = huePbr.createTiledSurfaceMaterial("lush_grass", 0x4d603d, 3600, 3600, {
+    roughness: 0.94,
     normalScale: 0.75,
   });
 
@@ -748,9 +765,9 @@ function buildMasterTerrainGuide() {
 
   const hoangThanhBase = new THREE.Mesh(
     new THREE.PlaneGeometry(666, 642),
-    huePbr.createTiledSurfaceMaterial("terracotta_paver", 0x9b836c, 666, 642, {
-      roughness: 0.82,
-      normalScale: 0.8,
+    huePbr.createTiledSurfaceMaterial("terracotta_paver", 0x7c6855, 666, 642, {
+      roughness: 0.85,
+      normalScale: 0.82,
     })
   );
   hoangThanhBase.rotation.x = -Math.PI / 2;
@@ -765,9 +782,9 @@ function buildMasterTerrainGuide() {
 
   const tuCamThanhBase = new THREE.Mesh(
     new THREE.PlaneGeometry(324, 290),
-    huePbr.createTiledSurfaceMaterial("terracotta_paver", 0xa8785e, 324, 290, {
-      roughness: 0.76,
-      normalScale: 0.85,
+    huePbr.createTiledSurfaceMaterial("terracotta_paver", 0x8c624d, 324, 290, {
+      roughness: 0.80,
+      normalScale: 0.86,
     })
   );
   tuCamThanhBase.rotation.x = -Math.PI / 2;
@@ -782,9 +799,9 @@ function buildMasterTerrainGuide() {
 
   const axisRoad = new THREE.Mesh(
     new THREE.PlaneGeometry(16, 1041),
-    huePbr.createTiledSurfaceMaterial("granite_paver", 0xb3aba0, 16, 1041, {
-      roughness: 0.72,
-      normalScale: 0.82,
+    huePbr.createTiledSurfaceMaterial("granite_paver", 0x8b8378, 16, 1041, {
+      roughness: 0.78,
+      normalScale: 0.84,
     })
   );
   axisRoad.rotation.x = -Math.PI / 2;
@@ -1506,7 +1523,8 @@ const engineReadyPromise = renderEngine
         IS_QA_MODE
       );
       renderEngine.ensurePostProcessing(curPreset, IS_QA_MODE);
-      renderEngine.setupObjectForCsm(scene);
+      syncSceneCsmIfNeeded(true);
+      renderEngine.onCameraProjectionChanged();
       updateTimeOfDay(STATE.hour);
     }
   })
@@ -1593,7 +1611,12 @@ async function loadTileGlbNow(entry, versionKey) {
     entry.spatialCollider = null;
 
     loadedTilesGroup.add(optGroup);
-    renderEngine.setupObjectForCsm(optGroup);
+    if (renderEngine.csm && renderEngine.stats.csmActive) {
+      renderEngine.setupObjectForCsm(optGroup);
+      csmSyncedTileCount = loadedTilesGroup.children.length;
+    } else {
+      csmNeedsSceneSync = true;
+    }
     entry.glbGroup = optGroup;
     entry.exteriorGroup = exteriorGroup;
     entry.interiorGroup = interiorGroup;
@@ -1790,7 +1813,7 @@ function syncSunShadowAnchor(cx, cz, force = false) {
     Math.max(currentSunDir.y * 1400, -180),
     snapZ + currentSunDir.z * 1400
   );
-  requestShadowUpdate(false);
+  requestShadowUpdate(force);
 }
 
 function updateTimeOfDay(hour) {
@@ -1846,10 +1869,10 @@ function updateTimeOfDay(hour) {
     midCol = lerpColorTriple(0x7ca7cc, 0x6ea6d6, Math.max(0, noonFactor));
     horCol = lerpColorTriple(0xe5dbc8, 0xdce6ed, Math.max(0, noonFactor));
     fogCol = lerpColorTriple(0xcfd8df, 0xd3e0e8, Math.max(0, noonFactor));
-    sunCol = new THREE.Color(0xfff4d6);
+    sunCol = new THREE.Color(0xfff0cc);
     sunInt = 2.0 + Math.max(0, noonFactor) * 0.55;
     hemiInt = 0.82;
-    fogDensity = 0.00022;
+    fogDensity = THREE.MathUtils.lerp(0.00013, 0.00011, Math.max(0, noonFactor));
     phaseLabel = h > 11.0 && h < 13.5 ? "Nắng vàng chính ngọ" : "Ban ngày";
   } else if (h < 18.4) {
     const t = THREE.MathUtils.clamp((h - 15.8) / 2.2, 0, 1);
@@ -1920,14 +1943,14 @@ function updateTimeOfDay(hour) {
 
   scene.fog.color.copy(fogCol);
   const inPlayerMode = STATE.cameraMode === "gta" || STATE.cameraMode === "walk";
-  scene.fog.density = inPlayerMode ? Math.max(fogDensity, 0.00054) : fogDensity;
+  scene.fog.density = inPlayerMode ? Math.max(fogDensity, 0.00028) : fogDensity;
   const activePreset = QUALITY_PRESETS[STATE.quality] || QUALITY_PRESETS.balanced;
-  // Tỷ lệ tương phản Nắng chính / Trời khuếch tán chuẩn Unreal Engine 5 (Key-to-Fill ~4.5:1)
-  const sunKeyScale = activePreset.ue5 ? 1.52 : activePreset.sao ? 1.30 : activePreset.bloom ? 1.14 : 1.0;
-  const skyFillScale = activePreset.ue5 ? 0.48 : activePreset.sao ? 0.60 : activePreset.bloom ? 0.78 : 1.0;
+  // Tỷ lệ tương phản Nắng chính / Trời khuếch tán chuẩn Unreal Engine 5 (Key-to-Fill cao tạo khối sâu)
+  const sunKeyScale = activePreset.ue5 ? 1.50 : activePreset.sao ? 1.36 : activePreset.bloom ? 1.16 : 1.0;
+  const skyFillScale = activePreset.ue5 ? 0.32 : activePreset.sao ? 0.48 : activePreset.bloom ? 0.72 : 1.0;
   const finalSunInt = sunInt * sunKeyScale;
   const finalHemiInt = hemiInt * skyFillScale;
-  ambientFill.intensity = activePreset.ue5 ? 0.11 : activePreset.sao ? 0.16 : 0.28;
+  ambientFill.intensity = activePreset.ue5 ? 0.045 : activePreset.sao ? 0.11 : 0.24;
 
   sunLight.color.copy(sunCol);
   sunLight.intensity = finalSunInt;
@@ -2130,8 +2153,10 @@ const gtaState = {
 
 function buildGtaCharacter() {
   gtaState.rig = buildRealisticHeroRig({ scene });
-  if (renderEngine.csm) {
+  if (renderEngine.csm && renderEngine.stats.csmActive) {
     renderEngine.setupObjectForCsm(gtaState.rig.root);
+  } else {
+    csmNeedsSceneSync = true;
   }
 }
 
@@ -3908,6 +3933,10 @@ function flyToTile(tileId, instant = false) {
     camera.position.lerpVectors(start, destination, easing);
     controls.target.lerpVectors(aim, target, easing);
     controls.update();
+    if (t >= 1) {
+      syncSunShadowAnchor(controls.target.x, controls.target.z, true);
+      renderEngine.onCameraProjectionChanged();
+    }
     if (STATE.loopPaused) window.__HUE_VIEWER__.renderNow();
     if (t < 1) requestAnimationFrame(travel);
   }
@@ -4963,6 +4992,10 @@ window.__HUE_VIEWER__ = {
       controls.target.set(0, 0, -40);
       controls.update();
     }
+    if (preset.startsWith("bird_") || preset === "axis_low" || preset === "top_plan") {
+      syncSunShadowAnchor(controls.target.x, controls.target.z, true);
+      renderEngine.onCameraProjectionChanged();
+    }
     renderEngine.invalidateOcclusion();
     updateTileCulling(true);
     renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
@@ -4970,6 +5003,9 @@ window.__HUE_VIEWER__ = {
   focusTile: (tileId) => {
     selectTile(tileId);
     flyToTile(tileId, true);
+    syncSceneCsmIfNeeded(true);
+    syncSunShadowAnchor(controls.target.x, controls.target.z, true);
+    renderEngine.onCameraProjectionChanged();
     renderEngine.invalidateOcclusion();
     updateTileCulling(true);
     renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
@@ -4982,6 +5018,8 @@ window.__HUE_VIEWER__ = {
       b.classList.toggle("active", b.dataset.weather === valid);
     });
     if (envPhysics) envPhysics.setWeather(valid);
+    csmNeedsSceneSync = true;
+    syncSceneCsmIfNeeded();
     updateTimeOfDay(STATE.hour);
     if (envPhysics) envPhysics.update(0.016, { isQaMode: IS_QA_MODE });
     updateTileCulling(true);
@@ -5082,6 +5120,7 @@ window.__HUE_VIEWER__ = {
     };
   },
   renderNow: () => {
+    syncSceneCsmIfNeeded(true);
     updateTileCulling(true);
     updateLabelsAndCompass(true);
     ue5Engine.updateFrame(0.016, {
@@ -5261,7 +5300,11 @@ courtNpcSystem = new HueImperialCourtSystem({
   dynamicLanternMaterials,
 });
 courtNpcSystem.setVisible(STATE.showNpcs);
-renderEngine.setupObjectForCsm(courtNpcSystem.group);
+if (renderEngine.csm && renderEngine.stats.csmActive) {
+  renderEngine.setupObjectForCsm(courtNpcSystem.group);
+} else {
+  csmNeedsSceneSync = true;
+}
 
 bindUiEvents();
 heritageUI.connect({

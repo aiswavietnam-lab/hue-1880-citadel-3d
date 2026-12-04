@@ -1,113 +1,133 @@
 {
-  "version": 31,
+  "version": 32,
   "count": 18,
+  "ao_3d_cavity_baked": true,
+  "ao_grid_step_m": 0.25,
   "props": [
     {
       "file": "assets/props/P01_den_long_luc_giac.glb",
       "triangle_count": 162,
-      "sha256": "bbffd5f25a8715aa3c681d4e0a8153657eea146050209534d4b817b898aad7c9",
+      "sha256": "6b03c27c394a1b38fa2420e625e667bab387f132cbc5533f1e6d901ed52214d1",
+      "byte_size": 16280,
       "prop_id": "P01_den_long_luc_giac"
     },
     {
       "file": "assets/props/P02_den_tru_da.glb",
       "triangle_count": 168,
-      "sha256": "43b843c26e062d4cc752df5d0c5039cd42ee9d52e9d5931401363d503d373689",
+      "sha256": "582410d44b425c90b3eb409309be93f2dc1bc250067cb7931f15c300cdf55cf3",
+      "byte_size": 13256,
       "prop_id": "P02_den_tru_da"
     },
     {
       "file": "assets/props/P03_cay_dai_su.glb",
       "triangle_count": 612,
-      "sha256": "af01b5f88c43d9609596a9ffb6463473628f2915f435a35379bf3ea63f95dabd",
+      "sha256": "066c6a6db821e0794d20565aad1af620772a26820bc4969b5f704b64253bfd01",
+      "byte_size": 38196,
       "prop_id": "P03_cay_dai_su"
     },
     {
       "file": "assets/props/P04_cay_tung_bach.glb",
       "triangle_count": 2130,
-      "sha256": "411cf2581be748e347adc5a0d68f17f39312132a31e2a4c287776efcef837c89",
+      "sha256": "17c3ce1dca479767af53a76615e0d9864aa20bbe4756f20d27ab671e4a7c848d",
+      "byte_size": 127684,
       "prop_id": "P04_cay_tung_bach"
     },
     {
       "file": "assets/props/P05_cay_phuong_vi.glb",
       "triangle_count": 664,
-      "sha256": "6ca0b5965d18b5286794dfd273573f8f3cb7b37fbe13b93ab01ea46f848216bb",
+      "sha256": "89b39c11b59897b9d5a2ddb6e9a7f7d091666ca60357027e358fde92035c25fb",
+      "byte_size": 44044,
       "prop_id": "P05_cay_phuong_vi"
     },
     {
       "file": "assets/props/P06_cum_sen_ho.glb",
       "triangle_count": 950,
-      "sha256": "805829eefd26fc2509aa436240f9e946745db1a0b6a4e676810bec0d67f06b6d",
+      "sha256": "d2e087442baeb249de42410e1abaf2cc3ebf46e963cdd49601b18b2f054b4104",
+      "byte_size": 67756,
       "prop_id": "P06_cum_sen_ho"
     },
     {
       "file": "assets/props/P07_lan_can_da_thanh.glb",
       "triangle_count": 608,
-      "sha256": "7ae9cf31ab679a5f72fcc4bd2192c06c2604caa9523ad7cb0725b29f5a26aa60",
+      "sha256": "b15c14381dec642b692a5be09fe7aaff20cc026527b878a22e0ae30d6ab3b0bb",
+      "byte_size": 46020,
       "prop_id": "P07_lan_can_da_thanh"
     },
     {
       "file": "assets/props/P08_vac_dong_lu_huong.glb",
       "triangle_count": 814,
-      "sha256": "9b8362ede1d82574e9eb5c33eeb631c2b38a3017e6e1c612c35914925a0bc075",
+      "sha256": "169248eaeb39b0b948e409f383ea31bb1fc00e8f0215d9672c5f7e2602de8eff",
+      "byte_size": 47588,
       "prop_id": "P08_vac_dong_lu_huong"
     },
     {
       "file": "assets/props/P09_cuu_dinh_dong.glb",
       "triangle_count": 586,
-      "sha256": "0b792623c5fee37561b7b8c392a7f2be4fe41c18d2d5b54e74869b7b90dec38a",
+      "sha256": "626c529bf708b259bd0b5e37990ab100d2a2d8da73e9e38e9ae83a4d0ff0e874",
+      "byte_size": 36716,
       "prop_id": "P09_cuu_dinh_dong"
     },
     {
       "file": "assets/props/P10_linh_thi_ve_1880.glb",
       "triangle_count": 104,
-      "sha256": "78df8ff815697925e3ab51a6e77da11b34991e4ae8beca1da10ff58c5a744164",
+      "sha256": "90e0585edbb3afb01e333d39b4335d8d970d399c3e3721906e3df5fa90b3eeda",
+      "byte_size": 13288,
       "prop_id": "P10_linh_thi_ve_1880"
     },
     {
       "file": "assets/props/P11_quan_van_vo_1880.glb",
       "triangle_count": 80,
-      "sha256": "df470df9742b0cfe6545520fc2786af3b83cf569830f99c97012373a7ff75ba4",
+      "sha256": "b81fa3a16f513a7fe8e7246a5d17626b0424454be3d91408ce121dd07fd7dab8",
+      "byte_size": 8020,
       "prop_id": "P11_quan_van_vo_1880"
     },
     {
       "file": "assets/props/P12_ngai_vang_buu_tan.glb",
       "triangle_count": 1064,
-      "sha256": "b16f0154808483d0cfe930f3695d091f5697491f60f43d61df8f5422aafe0efe",
+      "sha256": "9cbc30e0efc9eaf9817a8ebfb2a599be047ae4a3ea18ded323551467a287e49e",
+      "byte_size": 76972,
       "prop_id": "P12_ngai_vang_buu_tan"
     },
     {
       "file": "assets/props/P13_chau_bonsai_su_men_lam.glb",
       "triangle_count": 414,
-      "sha256": "f0d83a5a8c03b891e7a3ce78947ec86b25a77deb7010731eed00621ddb751dbb",
+      "sha256": "5c8519cff08e3a2cddad42d28c151cb897a41cbf0c22e765d06888ceea0d9359",
+      "byte_size": 30244,
       "prop_id": "P13_chau_bonsai_su_men_lam"
     },
     {
       "file": "assets/props/P14_binh_phong_gach_kham_sanh.glb",
       "triangle_count": 614,
-      "sha256": "65f5fad9eb25d21a34706171705a7dd806a4a95343e12bbaf6881961be2b3724",
+      "sha256": "f4549ac1358175d8bc7f72300b8f6fcb84959604df4a834826571c38679b9263",
+      "byte_size": 46532,
       "prop_id": "P14_binh_phong_gach_kham_sanh"
     },
     {
       "file": "assets/props/P15_luong_long_chau_nhat.glb",
       "triangle_count": 496,
-      "sha256": "a22a4216e9c9e299f502790a3d49473643bbc40f65e2724b1ce04f3e737f4886",
+      "sha256": "9101ac879faa29709be245bc06e5b8dd71a169656aae51424905f130f892fa3c",
+      "byte_size": 29504,
       "prop_id": "P15_luong_long_chau_nhat"
     },
     {
       "file": "assets/props/P16_binh_ho_lo_phap_lam.glb",
       "triangle_count": 212,
-      "sha256": "e7e4f41c995ab49c450b81e443209f46ddf3f4769c7fd71d191425c9b1239594",
+      "sha256": "9e2538dc912f286e1ad3262c4b29f5e451e679a00ea8e199b0884dcbb5d1acc1",
+      "byte_size": 15308,
       "prop_id": "P16_binh_ho_lo_phap_lam"
     },
     {
       "file": "assets/props/P17_dau_dao_hoi_long.glb",
       "triangle_count": 258,
-      "sha256": "0f63989a830196d22253e2eb509f2510bda05deb74ea8b5477d77ba299dd8439",
+      "sha256": "699bc77ce7534d8d2ba0baa90f07be1715c73f44b7469d5a2fc85e4b57664da0",
+      "byte_size": 16636,
       "prop_id": "P17_dau_dao_hoi_long"
     },
     {
       "file": "assets/props/P18_o_hoc_phap_lam_co_diem.glb",
       "triangle_count": 30,
-      "sha256": "677577bebb645fdf22f4bd63ac8f8014fc57e7264b923a5f129a5a805ad55a38",
+      "sha256": "fd6df27f7b3d24db6fe78a459a900d4cd6fad3b964691a6d6fc34154e90977cc",
+      "byte_size": 6852,
       "prop_id": "P18_o_hoc_phap_lam_co_diem"
     }
   ]

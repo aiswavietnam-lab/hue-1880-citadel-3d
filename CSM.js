@@ -29,6 +29,7 @@ export class CSM {
 		this.cascades = data.cascades || 3;
 		this.maxFar = data.maxFar || 100000;
 		this.mode = data.mode || 'practical';
+		this.practicalLambda = typeof data.practicalLambda === 'number' ? data.practicalLambda : 0.68;
 		this.shadowMapSize = data.shadowMapSize || 2048;
 		this.shadowBias = data.shadowBias || 0.000001;
 		this.lightDirection = data.lightDirection || new Vector3( 1, - 1, 1 ).normalize();
@@ -112,7 +113,7 @@ export class CSM {
 
 				// expand the shadow extents by the fade margin if fade is enabled.
 				const camera = this.camera;
-				const far = Math.max( camera.far, this.maxFar );
+				const far = Math.min( camera.far, this.maxFar );
 				const linearDepth = frustum.vertices.far[ 0 ].z / ( far - camera.near );
 				const margin = 0.25 * Math.pow( linearDepth, 2.0 ) * ( far - camera.near );
 
@@ -145,7 +146,7 @@ export class CSM {
 				logarithmicSplit( this.cascades, camera.near, far, this.breaks );
 				break;
 			case 'practical':
-				practicalSplit( this.cascades, camera.near, far, 0.5, this.breaks );
+				practicalSplit( this.cascades, camera.near, far, this.practicalLambda, this.breaks );
 				break;
 			case 'custom':
 				if ( this.customSplitsCallback === undefined ) console.error( 'CSM: Custom split scheme callback not defined.' );

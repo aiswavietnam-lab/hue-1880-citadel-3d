@@ -23,12 +23,12 @@ const SURFACE_SPECS = {
     normal: "clay_roof_normal.jpg",
     rough: "clay_roof_rough.jpg",
     tileScaleM: 1.65,
-    roughness: 0.20,
-    metalness: 0.10,
+    roughness: 0.16,
+    metalness: 0.12,
     normalScale: 0.98,
-    envIntensity: 1.48,
+    envIntensity: 1.52,
     minLum: 0.068,
-    colorBoost: 1.24,
+    colorBoost: 1.18,
   },
   clay_roof: {
     albedo: "clay_roof_albedo.jpg",
@@ -71,10 +71,10 @@ const SURFACE_SPECS = {
     normal: "brushed_metal_normal.jpg",
     rough: "brushed_metal_rough.jpg",
     tileScaleM: 1.5,
-    roughness: 0.22,
-    metalness: 0.90,
+    roughness: 0.19,
+    metalness: 0.92,
     normalScale: 0.44,
-    envIntensity: 1.65,
+    envIntensity: 1.72,
     minLum: 0.095,
     colorBoost: 1.22,
   },
@@ -109,8 +109,8 @@ const SURFACE_SPECS = {
     tileScaleM: 2.5,
     roughness: 0.82,
     metalness: 0.03,
-    normalScale: 1.05,
-    envIntensity: 0.66,
+    normalScale: 1.12,
+    envIntensity: 0.54,
     minLum: 0.072,
     colorBoost: 1.20,
   },
@@ -121,8 +121,8 @@ const SURFACE_SPECS = {
     tileScaleM: 2.3,
     roughness: 0.66,
     metalness: 0.04,
-    normalScale: 0.80,
-    envIntensity: 0.74,
+    normalScale: 0.92,
+    envIntensity: 0.58,
     minLum: 0.072,
     colorBoost: 1.15,
   },
@@ -143,12 +143,12 @@ const SURFACE_SPECS = {
     normal: "terracotta_paver_normal.jpg",
     rough: "terracotta_paver_rough.jpg",
     tileScaleM: 2.1,
-    roughness: 0.65,
+    roughness: 0.60,
     metalness: 0.03,
-    normalScale: 0.88,
-    envIntensity: 0.72,
-    minLum: 0.068,
-    colorBoost: 1.18,
+    normalScale: 0.96,
+    envIntensity: 0.62,
+    minLum: 0.052,
+    colorBoost: 1.08,
   },
   heritage_stucco: {
     albedo: "heritage_stucco_albedo.jpg",
@@ -179,12 +179,12 @@ const SURFACE_SPECS = {
     normal: "lush_grass_normal.jpg",
     rough: "lush_grass_rough.jpg",
     tileScaleM: 4.5,
-    roughness: 0.88,
+    roughness: 0.92,
     metalness: 0.0,
-    normalScale: 0.82,
-    envIntensity: 0.45,
-    minLum: 0.048,
-    colorBoost: 1.22,
+    normalScale: 0.90,
+    envIntensity: 0.34,
+    minLum: 0.032,
+    colorBoost: 0.92,
   },
   foliage_canopy: {
     albedo: "foliage_canopy_albedo.jpg",
@@ -231,6 +231,7 @@ export class HuePbrMaterialLibrary {
     this.textureCache = new Map();
     this.materialPool = new Map();
     this.upgradedMaterials = [];
+    this._upgradedMatSet = new WeakSet();
     this.envBucketCache = new Map();
     this.pendingTextures = 0;
     if (typeof window !== "undefined") {
@@ -252,11 +253,39 @@ export class HuePbrMaterialLibrary {
     this.waterNormalMap = this.getTexture("water_ripple_normal.jpg", false);
   }
 
+  _trackMaterial(mat) {
+    if (!mat || this._upgradedMatSet.has(mat)) return;
+    this._upgradedMatSet.add(mat);
+    this.upgradedMaterials.push(mat);
+  }
+
+  _applyTextureAniso(tex) {
+    if (!tex || !tex.isTexture) return;
+    if (tex.anisotropy !== this.currentAniso) {
+      tex.anisotropy = this.currentAniso;
+      if (tex.image) tex.needsUpdate = true;
+    }
+  }
+
+  _applyMaterialAniso(mat) {
+    if (!mat) return;
+    this._applyTextureAniso(mat.map);
+    this._applyTextureAniso(mat.normalMap);
+    this._applyTextureAniso(mat.roughnessMap);
+    this._applyTextureAniso(mat.metalnessMap);
+    this._applyTextureAniso(mat.aoMap);
+    this._applyTextureAniso(mat.emissiveMap);
+  }
+
   getTexture(filename, isSrgb = false, customRepeat = null) {
     if (!filename) return null;
     const repKey = customRepeat ? `${customRepeat[0]}x${customRepeat[1]}` : "1x1";
     const key = `${filename}|${isSrgb ? "srgb" : "lin"}|${repKey}`;
-    if (this.textureCache.has(key)) return this.textureCache.get(key);
+    if (this.textureCache.has(key)) {
+      const cachedTex = this.textureCache.get(key);
+      this._applyTextureAniso(cachedTex);
+      return cachedTex;
+    }
 
     const baseKey = `${filename}|${isSrgb ? "srgb" : "lin"}|1x1`;
     let tex;
@@ -268,7 +297,14 @@ export class HuePbrMaterialLibrary {
       const done = () => {
         this.pendingTextures = Math.max(0, this.pendingTextures - 1);
       };
-      tex = this.texLoader.load(`${this.baseUrl}/${filename}`, done, undefined, done);
+      const onLoad = (loadedTex) => {
+        if (loadedTex && loadedTex.anisotropy !== this.currentAniso) {
+          loadedTex.anisotropy = this.currentAniso;
+          loadedTex.needsUpdate = true;
+        }
+        done();
+      };
+      tex = this.texLoader.load(`${this.baseUrl}/${filename}`, onLoad, undefined, done);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.anisotropy = this.currentAniso;
@@ -336,7 +372,7 @@ export class HuePbrMaterialLibrary {
       mat.polygonOffsetFactor = 1;
       mat.polygonOffsetUnits = 2;
     }
-    this.upgradedMaterials.push(mat);
+    this._trackMaterial(mat);
     return mat;
   }
 
@@ -388,6 +424,10 @@ export class HuePbrMaterialLibrary {
   applyQualityPreset(qualityKey) {
     this.atmosphere.setQuality(qualityKey);
     setHueRealismQuality(qualityKey);
+    this.hwMaxAniso =
+      (this.renderer && this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy()) ||
+      this.hwMaxAniso ||
+      1;
     if (qualityKey === "fast") {
       this.normalStrengthScale = 0.35;
       this.currentAniso = 1;
@@ -405,15 +445,14 @@ export class HuePbrMaterialLibrary {
       this.currentAniso = Math.min(this.hwMaxAniso, 4);
     }
 
+    this._applyTextureAniso(this.waterNormalMap);
     for (const tex of this.textureCache.values()) {
-      if (tex.anisotropy !== this.currentAniso) {
-        tex.anisotropy = this.currentAniso;
-        if (tex.image) tex.needsUpdate = true;
-      }
+      this._applyTextureAniso(tex);
     }
     for (const mat of this.upgradedMaterials) {
-      const b = mat.userData.baseNormalScale || 0.8;
-      if (mat.normalScale) {
+      this._applyMaterialAniso(mat);
+      if (mat.normalMap && mat.normalScale) {
+        const b = mat.userData.baseNormalScale != null ? mat.userData.baseNormalScale : 0.8;
         mat.normalScale.set(b * this.normalStrengthScale, b * this.normalStrengthScale);
       }
     }
@@ -613,14 +652,14 @@ export class HuePbrMaterialLibrary {
       mat.vertexColors = false;
       mat.normalMap = this.waterNormalMap;
       mat.metalness = 0;
+      this._applyMaterialAniso(mat);
+      this._trackMaterial(mat);
       this.atmosphere.attach(mat, true);
       return { material: mat, tileScaleM: null };
     }
 
     // Vật liệu đã có sẵn texture gốc hợp lệ trong GLB (hoành phi Thái Hòa, Pháp lam có ảnh, cửa bức bàn, sân gạch/đá có ảnh)
     if ((mat.map && mat.map.image) || (mat.normalMap && mat.normalMap.image)) {
-      if (mat.map) mat.map.anisotropy = this.currentAniso;
-      if (mat.normalMap) mat.normalMap.anisotropy = this.currentAniso;
       if (archetypeKey) {
         // COLOR_0 nướng sẵn từ Blender đã được chuyển sang aHueOcc trong cloneNormalizedGeometry -> tắt vertexColors để không bị đen!
         mat.vertexColors = false;
@@ -634,6 +673,12 @@ export class HuePbrMaterialLibrary {
               nScale * this.normalStrengthScale
             );
             mat.userData.baseNormalScale = nScale;
+          } else if (mat.normalMap && mat.normalScale && mat.userData.baseNormalScale == null) {
+            mat.userData.baseNormalScale = mat.normalScale.x || 1.0;
+            mat.normalScale.set(
+              mat.userData.baseNormalScale * this.normalStrengthScale,
+              mat.userData.baseNormalScale * this.normalStrengthScale
+            );
           }
           if (!mat.roughnessMap && spec.rough && !isWater) {
             mat.roughnessMap = this.getTexture(spec.rough, false);
@@ -641,15 +686,14 @@ export class HuePbrMaterialLibrary {
           mat.envMapIntensity = spec.envIntensity;
           mat.userData.huePbrArchetype = archetypeKey;
           attachHueRealismShader(mat, archetypeKey);
-          if (!this.upgradedMaterials.includes(mat)) {
-            this.upgradedMaterials.push(mat);
-          }
         } else {
           mat.envMapIntensity = mat.envMapIntensity != null ? mat.envMapIntensity : 0.9;
         }
       } else {
         mat.envMapIntensity = mat.envMapIntensity != null ? mat.envMapIntensity : 0.85;
       }
+      this._applyMaterialAniso(mat);
+      this._trackMaterial(mat);
       this.atmosphere.attach(mat, false, null, archetypeKey === "stone_masonry");
       mat.needsUpdate = true;
       return { material: mat, tileScaleM: SURFACE_SPECS[archetypeKey]?.tileScaleM || null };
@@ -739,7 +783,7 @@ export class HuePbrMaterialLibrary {
 
     this.atmosphere.attach(pbrMat, isWater, null, archetypeKey === "stone_masonry");
     this.materialPool.set(poolKey, pbrMat);
-    this.upgradedMaterials.push(pbrMat);
+    this._trackMaterial(pbrMat);
     return { material: pbrMat, tileScaleM: spec.tileScaleM };
   }
 

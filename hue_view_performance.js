@@ -93,6 +93,13 @@ export function layoutTileLabels(camera, entries, state, indoorId, force) {
 }
 
 export function createResolutionGovernor() {
+  const MIN_SCALE = 0.75;
+  const STEP = 0.0625;
+  const DOWNSCALE_MS = 1000 / 28;
+  const UPSCALE_MS = 1000 / 34;
+  const DOWNSCALE_HOLD_MS = 3000;
+  const UPSCALE_HOLD_MS = 4000;
+
   let scale = 1, average = 16.7, slow = 0, fast = 0;
   function resetTimers() {
     slow = 0;
@@ -106,10 +113,27 @@ export function createResolutionGovernor() {
       if (document.hidden || ms <= 0) { resetTimers(); return false; }
       ms = Math.min(ms, 1000);
       average += (ms - average) * (1 - Math.exp(-ms / 420));
-      slow = average > 1000 / 32 ? slow + ms : 0;
-      fast = average < 18.4 ? fast + ms : 0;
-      const next = slow > 2500 ? Math.max(0.625, scale - 0.125) :
-        fast > 8000 ? Math.min(1, scale + 0.125) : scale;
+
+      if (scale > MIN_SCALE && average > DOWNSCALE_MS) {
+        slow += ms;
+        fast = 0;
+      } else {
+        slow = Math.max(0, slow - ms * 0.5);
+        if (scale < 1 && average < UPSCALE_MS) {
+          const boost = average < 22 ? 1.5 : 1.0;
+          fast += ms * boost;
+        } else if (average > DOWNSCALE_MS) {
+          fast = 0;
+        } else {
+          fast = Math.max(0, fast - ms * 0.5);
+        }
+      }
+
+      const next = slow > DOWNSCALE_HOLD_MS
+        ? Math.max(MIN_SCALE, scale - STEP)
+        : fast > UPSCALE_HOLD_MS
+          ? Math.min(1, scale + STEP)
+          : scale;
       if (next === scale) return false;
       scale = next;
       resetTimers();
