@@ -1,0 +1,114 @@
+{
+  "version": 31,
+  "count": 18,
+  "props": [
+    {
+      "file": "assets/props/P01_den_long_luc_giac.glb",
+      "triangle_count": 162,
+      "sha256": "bbffd5f25a8715aa3c681d4e0a8153657eea146050209534d4b817b898aad7c9",
+      "prop_id": "P01_den_long_luc_giac"
+    },
+    {
+      "file": "assets/props/P02_den_tru_da.glb",
+      "triangle_count": 168,
+      "sha256": "43b843c26e062d4cc752df5d0c5039cd42ee9d52e9d5931401363d503d373689",
+      "prop_id": "P02_den_tru_da"
+    },
+    {
+      "file": "assets/props/P03_cay_dai_su.glb",
+      "triangle_count": 612,
+      "sha256": "af01b5f88c43d9609596a9ffb6463473628f2915f435a35379bf3ea63f95dabd",
+      "prop_id": "P03_cay_dai_su"
+    },
+    {
+      "file": "assets/props/P04_cay_tung_bach.glb",
+      "triangle_count": 2130,
+      "sha256": "411cf2581be748e347adc5a0d68f17f39312132a31e2a4c287776efcef837c89",
+      "prop_id": "P04_cay_tung_bach"
+    },
+    {
+      "file": "assets/props/P05_cay_phuong_vi.glb",
+      "triangle_count": 664,
+      "sha256": "6ca0b5965d18b5286794dfd273573f8f3cb7b37fbe13b93ab01ea46f848216bb",
+      "prop_id": "P05_cay_phuong_vi"
+    },
+    {
+      "file": "assets/props/P06_cum_sen_ho.glb",
+      "triangle_count": 950,
+      "sha256": "805829eefd26fc2509aa436240f9e946745db1a0b6a4e676810bec0d67f06b6d",
+      "prop_id": "P06_cum_sen_ho"
+    },
+    {
+      "file": "assets/props/P07_lan_can_da_thanh.glb",
+      "triangle_count": 608,
+      "sha256": "7ae9cf31ab679a5f72fcc4bd2192c06c2604caa9523ad7cb0725b29f5a26aa60",
+      "prop_id": "P07_lan_can_da_thanh"
+    },
+    {
+      "file": "assets/props/P08_vac_dong_lu_huong.glb",
+      "triangle_count": 814,
+      "sha256": "9b8362ede1d82574e9eb5c33eeb631c2b38a3017e6e1c612c35914925a0bc075",
+      "prop_id": "P08_vac_dong_lu_huong"
+    },
+    {
+      "file": "assets/props/P09_cuu_dinh_dong.glb",
+      "triangle_count": 586,
+      "sha256": "0b792623c5fee37561b7b8c392a7f2be4fe41c18d2d5b54e74869b7b90dec38a",
+      "prop_id": "P09_cuu_dinh_dong"
+    },
+    {
+      "file": "assets/props/P10_linh_thi_ve_1880.glb",
+      "triangle_count": 104,
+      "sha256": "78df8ff815697925e3ab51a6e77da11b34991e4ae8beca1da10ff58c5a744164",
+      "prop_id": "P10_linh_thi_ve_1880"
+    },
+    {
+      "file": "assets/props/P11_quan_van_vo_1880.glb",
+      "triangle_count": 80,
+      "sha256": "df470df9742b0cfe6545520fc2786af3b83cf569830f99c97012373a7ff75ba4",
+      "prop_id": "P11_quan_van_vo_1880"
+    },
+    {
+      "file": "assets/props/P12_ngai_vang_buu_tan.glb",
+      "triangle_count": 1064,
+      "sha256": "b16f0154808483d0cfe930f3695d091f5697491f60f43d61df8f5422aafe0efe",
+      "prop_id": "P12_ngai_vang_buu_tan"
+    },
+    {
+      "file": "assets/props/P13_chau_bonsai_su_men_lam.glb",
+      "triangle_count": 414,
+      "sha256": "f0d83a5a8c03b891e7a3ce78947ec86b25a77deb7010731eed00621ddb751dbb",
+      "prop_id": "P13_chau_bonsai_su_men_lam"
+    },
+    {
+      "file": "assets/props/P14_binh_phong_gach_kham_sanh.glb",
+      "triangle_count": 614,
+      "sha256": "65f5fad9eb25d21a34706171705a7dd806a4a95343e12bbaf6881961be2b3724",
+      "prop_id": "P14_binh_phong_gach_kham_sanh"
+    },
+    {
+      "file": "assets/props/P15_luong_long_chau_nhat.glb",
+      "triangle_count": 496,
+      "sha256": "a22a4216e9c9e299f502790a3d49473643bbc40f65e2724b1ce04f3e737f4886",
+      "prop_id": "P15_luong_long_chau_nhat"
+    },
+    {
+      "file": "assets/props/P16_binh_ho_lo_phap_lam.glb",
+      "triangle_count": 212,
+      "sha256": "e7e4f41c995ab49c450b81e443209f46ddf3f4769c7fd71d191425c9b1239594",
+      "prop_id": "P16_binh_ho_lo_phap_lam"
+    },
+    {
+      "file": "assets/props/P17_dau_dao_hoi_long.glb",
+      "triangle_count": 258,
+      "sha256": "0f63989a830196d22253e2eb509f2510bda05deb74ea8b5477d77ba299dd8439",
+      "prop_id": "P17_dau_dao_hoi_long"
+    },
+    {
+      "file": "assets/props/P18_o_hoc_phap_lam_co_diem.glb",
+      "triangle_count": 30,
+      "sha256": "677577bebb645fdf22f4bd63ac8f8014fc57e7264b923a5f129a5a805ad55a38",
+      "prop_id": "P18_o_hoc_phap_lam_co_diem"
+    }
+  ]
+}

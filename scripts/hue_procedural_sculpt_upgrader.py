@@ -777,6 +777,99 @@ class GlbSceneAppender:
         }
 
 
+def export_sculpt_mesh_to_glb(mesh_obj: SculptMesh, out_path: pathlib.Path, extra_meta: Optional[dict] = None) -> dict:
+    """Xuất một SculptMesh Z-up độc lập thành tệp .glb glTF2 PBR + Vertex AO COLOR_0 hoàn chỉnh."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    gltf = {
+        "asset": {
+            "version": "2.0",
+            "generator": "Hue1880_PropExporter_v31",
+            "extras": dict(extra_meta or {}),
+        },
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"name": mesh_obj.name, "mesh": 0}],
+        "meshes": [],
+        "materials": [],
+        "accessors": [],
+        "bufferViews": [],
+        "buffers": [{"byteLength": 0}],
+    }
+    bin_data = bytearray()
+    mat_cache: Dict[str, int] = {}
+
+    def ensure_mat(mat_key: str) -> int:
+        if mat_key in mat_cache:
+            return mat_cache[mat_key]
+        spec = HUE_MAT_DEFS.get(mat_key, HUE_MAT_DEFS["Mat_da_thanh"])
+        mdef = {
+            "name": mat_key,
+            "pbrMetallicRoughness": {
+                "baseColorFactor": spec["baseColorFactor"],
+                "metallicFactor": spec["metallicFactor"],
+                "roughnessFactor": spec["roughnessFactor"],
+            },
+            "doubleSided": True,
+        }
+        if "emissiveFactor" in spec:
+            mdef["emissiveFactor"] = spec["emissiveFactor"]
+        idx = len(gltf["materials"])
+        gltf["materials"].append(mdef)
+        mat_cache[mat_key] = idx
+        return idx
+
+    primitives = []
+    tot_tris = 0
+    for mat_key, prim in mesh_obj.prims.items():
+        if not prim.pos or not prim.idx:
+            continue
+        mat_idx = ensure_mat(mat_key)
+        pos_arr = np.asarray(prim.pos, dtype=np.float32)
+        nrm_arr = np.asarray(prim.nrm, dtype=np.float32)
+        pos_yup = np.column_stack([pos_arr[:, 0], pos_arr[:, 2], -pos_arr[:, 1]]).astype("<f4")
+        nrm_yup = np.column_stack([nrm_arr[:, 0], nrm_arr[:, 2], -nrm_arr[:, 1]]).astype("<f4")
+        uv_arr = np.asarray(prim.uv, dtype="<f4")
+        col_arr = np.asarray(prim.col, dtype="<f4")
+        idx_arr = np.asarray(prim.idx, dtype="<u4")
+
+        pmin = pos_yup.min(axis=0).tolist()
+        pmax = pos_yup.max(axis=0).tolist()
+        bv_p = append_buffer_view(gltf, bin_data, pos_yup.tobytes(), target=34962)
+        bv_n = append_buffer_view(gltf, bin_data, nrm_yup.tobytes(), target=34962)
+        bv_u = append_buffer_view(gltf, bin_data, uv_arr.tobytes(), target=34962)
+        bv_c = append_buffer_view(gltf, bin_data, col_arr.tobytes(), target=34962)
+        bv_i = append_buffer_view(gltf, bin_data, idx_arr.tobytes(), target=34963)
+
+        accs = gltf["accessors"]
+        acc_p = len(accs)
+        accs.append({"bufferView": bv_p, "componentType": 5126, "count": len(pos_yup), "type": "VEC3", "min": [float(v) for v in pmin], "max": [float(v) for v in pmax]})
+        acc_n = len(accs)
+        accs.append({"bufferView": bv_n, "componentType": 5126, "count": len(nrm_yup), "type": "VEC3"})
+        acc_u = len(accs)
+        accs.append({"bufferView": bv_u, "componentType": 5126, "count": len(uv_arr), "type": "VEC2"})
+        acc_c = len(accs)
+        accs.append({"bufferView": bv_c, "componentType": 5126, "count": len(col_arr), "type": "VEC4"})
+        acc_i = len(accs)
+        accs.append({"bufferView": bv_i, "componentType": 5125, "count": len(idx_arr), "type": "SCALAR"})
+
+        primitives.append({
+            "attributes": {"POSITION": acc_p, "NORMAL": acc_n, "TEXCOORD_0": acc_u, "COLOR_0": acc_c},
+            "indices": acc_i,
+            "material": mat_idx,
+            "mode": 4,
+        })
+        tot_tris += len(idx_arr) // 3
+
+    gltf["meshes"].append({"name": mesh_obj.name, "primitives": primitives})
+    gltf["asset"]["extras"]["triangle_count"] = tot_tris
+    write_glb(out_path, gltf, bin_data)
+    return {
+        "file": str(out_path.relative_to(REPO)).replace("\\", "/"),
+        "triangle_count": tot_tris,
+        "sha256": hashlib.sha256(out_path.read_bytes()).hexdigest(),
+    }
+
+
 # =====================================================================
 # THƯ VIỆN PROTOTYPE ĐIÊU KHẮC CUNG ĐÌNH HUẾ 1880 (CHỐNG KHỐI HỘP THÔ)
 # =====================================================================
