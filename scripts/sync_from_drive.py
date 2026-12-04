@@ -296,6 +296,60 @@ def is_valid_glb(path: pathlib.Path) -> bool:
         return False
 
 
+def ensure_glb_v2_extras(glb_path: pathlib.Path, tile_bounds: dict | None) -> bool:
+    """Đảm bảo mọi GLB đạt chuẩn v2_satellite_1to1 luôn có grid_epoch và v2_bounds_plan trong asset.extras."""
+    if not tile_bounds or not glb_path.exists():
+        return False
+    raw = glb_path.read_bytes()
+    if len(raw) < 20:
+        return False
+    magic, ver, _ = struct.unpack_from("<4sII", raw, 0)
+    if magic != b"glTF" or ver != 2:
+        return False
+    clen, ctype = struct.unpack_from("<II", raw, 12)
+    if ctype != 0x4E4F534A:
+        return False
+    gltf = json.loads(raw[20 : 20 + clen].decode("utf-8"))
+    asset = gltf.setdefault("asset", {})
+    extras = asset.get("extras")
+    if not isinstance(extras, dict):
+        extras = {}
+    target_bounds = {
+        "x_min": float(tile_bounds["x_min"]),
+        "x_max": float(tile_bounds["x_max"]),
+        "y_min": float(tile_bounds["y_min"]),
+        "y_max": float(tile_bounds["y_max"]),
+    }
+    if extras.get("grid_epoch") == "v2_satellite_1to1" and extras.get("v2_bounds_plan") == target_bounds:
+        return False
+    extras["grid_epoch"] = "v2_satellite_1to1"
+    extras["v2_bounds_plan"] = target_bounds
+    asset["extras"] = extras
+    pos = 20 + clen
+    bin_bytes = b""
+    if pos + 8 <= len(raw):
+        blen, btype = struct.unpack_from("<II", raw, pos)
+        if btype == 0x004E4942:
+            bin_bytes = raw[pos + 8 : pos + 8 + blen]
+    while len(bin_bytes) % 4 != 0:
+        bin_bytes += b"\x00"
+    if gltf.get("buffers"):
+        gltf["buffers"][0]["byteLength"] = len(bin_bytes)
+    jbytes = json.dumps(gltf, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    while len(jbytes) % 4 != 0:
+        jbytes += b" "
+    total_len = 12 + 8 + len(jbytes) + (8 + len(bin_bytes) if bin_bytes else 0)
+    out = bytearray()
+    out += struct.pack("<4sII", b"glTF", 2, total_len)
+    out += struct.pack("<II", len(jbytes), 0x4E4F534A)
+    out += jbytes
+    if bin_bytes:
+        out += struct.pack("<II", len(bin_bytes), 0x004E4942)
+        out += bin_bytes
+    glb_path.write_bytes(bytes(out))
+    return True
+
+
 def parse_manifest_version(meta: dict):
     vn = meta.get("version_number")
     if isinstance(vn, int):
@@ -413,6 +467,8 @@ def normalize_grid_manifest(inbox_meta_by_tid: dict, prev_versions: dict | None 
             if matches:
                 base = matches[0].name
         if base and (ROOT / base).exists():
+            if gm.get("grid_epoch") == "v2_satellite_1to1" and isinstance(tile.get("bounds"), dict):
+                ensure_glb_v2_extras(ROOT / base, tile["bounds"])
             tile["glb_path"] = base
             tile["status"] = "completed"
             tile["sha256"] = sha256_file(ROOT / base)

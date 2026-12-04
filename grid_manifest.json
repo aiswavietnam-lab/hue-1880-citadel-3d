@@ -432,7 +432,7 @@
       "elevation_z": 0.0,
       "poly_budget": 480000,
       "glb_path": "T05_dai_cung_mon_ta_huu_vu.glb",
-      "sha256": "8905a580896f120170b62e8ad1a1c82b73a71adb6e896ddda45a53e9989c2597",
+      "sha256": "3910961a0915bbb120a2455469db2bfc38df71a857f9d26d30f4d4d1ff701d66",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1512,7 +1512,7 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T16_cua_hoa_binh_vuon_thieu_phuong.glb",
-      "sha256": "8169d8c891d39ba2ed3ab14014c35655c004f9e82b795b867bd28349186363b8",
+      "sha256": "ffb9992e85093830e6bfc6b410e447e45b330142993a3068bddaaca793484499",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1607,7 +1607,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T17_cua_quang_duc_than_cong_tay.glb",
-      "sha256": "d14942f6f1f62a348f89a01fd0d0688b85685a280f6de21cc3b7c8ddef7409d6",
+      "sha256": "17b7dcb90859fb4f8b6c5cf5f0ee6f4d5af0bf9dbf47ffe8da1478cd86995009",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1701,7 +1701,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T18_cua_the_nhon_than_cong_dong.glb",
-      "sha256": "b762eb0bddca81fbc8c65382ea42b6c1e5faacec904669cd0f31986ab2f8a9a5",
+      "sha256": "afdc341e1b42cf0ebf798605f78af00e4a1c8b7269118ffa722af1d15316ad56",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1795,7 +1795,7 @@
       "elevation_z": 0.0,
       "poly_budget": 220000,
       "glb_path": "T19_kim_thuy_tay_nam.glb",
-      "sha256": "1a56b60b2955cf854828c011d39db6e9834827b16e0b279c5f9ad4830f68ee7c",
+      "sha256": "19289cd649a23ca6bdc05ada5ba4428e9d893ec88a5891b863f81231a1fc8c61",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1889,7 +1889,7 @@
       "elevation_z": 0.0,
       "poly_budget": 240000,
       "glb_path": "T20_kim_thuy_tay_bac_xa_tac.glb",
-      "sha256": "c7f798bbf96b6c8dd3705b09ccf82577d3fff4003e2fe72aea09473953f119b5",
+      "sha256": "3d5ff8d9fa92412e86bf18929a6cefa5d9f4f46f88b23ee63044db2274b8534c",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1983,7 +1983,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T21_kim_thuy_dong_nam_luc_bo.glb",
-      "sha256": "e679a6395128d0a697485a39f4427b84e538c1f911825e672e54070498fb9d42",
+      "sha256": "7643309e7dd226fbbf70ea8fd6a1487092856e7f10ec45bf0308ac040068f253",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2266,7 +2266,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T24_tinh_tam_bac_tang_thu_lau.glb",
-      "sha256": "beb7be5bb6ab4434a0f5aaa3554f81df249b3baba3eff794a1079dbd9214dc35",
+      "sha256": "cc63c9d7e003ef723583f71c1a3ff119f10a50506215ccf35ff89301487b3444",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
