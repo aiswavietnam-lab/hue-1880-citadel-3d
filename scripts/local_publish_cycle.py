@@ -40,15 +40,17 @@ def bump_index_cache_buster(tag: str) -> None:
     idx_path.write_text(txt, encoding="utf-8")
 
 
-def export_blink_pairs(tiles: list[str], after_tag: str, ver_map: dict[str, int]) -> list[str]:
+def export_blink_pairs(tiles: list[str], after_tag: str, ver_map: dict[str, int], before_tag: str = "baseline_before") -> list[str]:
     OUT_VIS.mkdir(parents=True, exist_ok=True)
     shots_dir = REPO / "logs" / "qa_shots"
     saved = []
     for tid in tiles:
+        explicit_before = shots_dir / f"{tid}_{before_tag}.jpg"
         before_cand = shots_dir / f"{tid}_baseline_before.jpg"
         prev_after = sorted(shots_dir.glob(f"{tid}_*_after.jpg"))
-        # Nếu đã có bản nâng cấp trước đó trong cùng phiên, dùng bản ngay trước đó làm BEFORE
-        if len(prev_after) >= 2:
+        if explicit_before.exists():
+            before_src = explicit_before
+        elif len(prev_after) >= 2:
             before_src = prev_after[-2]
         elif before_cand.exists():
             before_src = before_cand
@@ -73,9 +75,9 @@ def export_blink_pairs(tiles: list[str], after_tag: str, ver_map: dict[str, int]
     return saved
 
 
-def sync_to_drive(tiles: list[str], gm: dict, ts_tag: str) -> None:
+def sync_to_drive(tiles: list[str], gm: dict, ts_tag: str, skip_drive_glb: bool = False) -> None:
     by_id = {t["tile_id"]: t for t in gm["tiles"]}
-    if DRIVE_TILES.exists() and DRIVE_INBOX.exists():
+    if not skip_drive_glb and DRIVE_TILES.exists() and DRIVE_INBOX.exists():
         for tid in tiles:
             t = by_id.get(tid)
             if not t:
@@ -128,7 +130,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cycle", required=True)
     parser.add_argument("--tiles", default="", help="VD: T29,T30")
+    parser.add_argument("--before-tag", default="baseline_before")
     parser.add_argument("--after-tag", required=True)
+    parser.add_argument("--skip-drive-glb", action="store_true")
     parser.add_argument("--commit-msg", required=True)
     parser.add_argument("--summary", required=True)
     args = parser.parse_args()
@@ -143,8 +147,8 @@ def main():
     tile_list = [s.strip().upper() for s in args.tiles.split(",") if s.strip()]
     ver_map = {tid: int(by_id[tid].get("version", 0)) for tid in tile_list if tid in by_id}
 
-    pairs = export_blink_pairs(tile_list if tile_list else ["T04"], args.after_tag, ver_map)
-    sync_to_drive(tile_list, gm, ts_full)
+    pairs = export_blink_pairs(tile_list if tile_list else ["T04"], args.after_tag, ver_map, before_tag=args.before_tag)
+    sync_to_drive(tile_list, gm, ts_full, skip_drive_glb=args.skip_drive_glb)
     head_sha, push_rc = git_commit_bundle_push(args.commit_msg)
 
     log_path = REPO / "logs" / "local_24x7_progress.md"

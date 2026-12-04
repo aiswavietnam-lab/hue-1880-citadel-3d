@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ue5Uniforms } from "./hue_ue5_engine.js";
+import { MASONRY_MICRO_RELIEF_GLSL, MASONRY_MICRO_NORMAL_GLSL, LACQUER_MICRO_RELIEF_GLSL } from "./hue_ue5_micro_caustics.js";
 
 /**
  * hue_realism_shaders.js — Bộ Shader Chân Thực Khí Hậu Huế, Lumen GI Đa Nảy, Clearcoat Sơn Mài & Tán Xạ Dưới Bề Mặt Lá (UE5)
@@ -193,6 +194,7 @@ function buildSurfaceWeatherGlsl(mode) {
       0.08,
       1.0
     );
+    ${MASONRY_MICRO_RELIEF_GLSL}
     ${specularAaTail}
   }
 `;
@@ -211,6 +213,7 @@ function buildSurfaceWeatherGlsl(mode) {
     float ndv = clamp(abs(dot(wn, viewDirWorld)), 0.0, 1.0);
     float graze = pow(1.0 - ndv, 3.0);
     roughnessFactor = clamp(roughnessFactor * mix(1.0, 0.68, graze * 0.62) * mix(1.0, 0.55, uUe5Wetness * 0.5), 0.06, 1.0);
+    ${LACQUER_MICRO_RELIEF_GLSL}
     ${specularAaTail}
   }
 `;
@@ -339,10 +342,17 @@ export function attachHueRealismShader(material, archetypeKey) {
     }
 
     if (!shader.fragmentShader.includes("varying vec3 vHueWPos;")) {
-      shader.fragmentShader = shader.fragmentShader
+      let fragSrc = shader.fragmentShader
         .replace("#include <common>", `#include <common>\n${FRAGMENT_PARS_GLSL}`)
         .replace("#include <roughnessmap_fragment>", fragWeatherReplace)
         .replace("#include <aomap_fragment>", fragAoBounceReplace);
+      if (mode === HUE_REALISM_MODES.MASONRY_WEATHERED) {
+        fragSrc = fragSrc.replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>\n{\n${MASONRY_MICRO_NORMAL_GLSL}\n}`
+        );
+      }
+      shader.fragmentShader = fragSrc;
     }
   };
 

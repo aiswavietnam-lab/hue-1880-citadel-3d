@@ -13,6 +13,7 @@ import { heritageQuests } from "./heritage_quests.js";
 import { HueEnvironmentPhysicsEngine } from "./hue_graphics_physics.js";
 import { HueImperialCourtSystem, createDetailedScaleFigure170m } from "./hue_imperial_court_npcs.js";
 import { HueUE5LightingEngine } from "./hue_ue5_engine.js";
+import { updateDynamicNearPlane } from "./hue_ue5_micro_caustics.js";
 import {
   HERO_REALISTIC_OUTFITS,
   buildRealisticHeroRig,
@@ -5169,6 +5170,9 @@ function animate(now) {
     });
   }
   heritageQuests.updateFrame(now, STATE.cameraMode, gtaState.pos, camera.position);
+  updateDynamicNearPlane(camera, controls.target, STATE.cameraMode, IS_QA_MODE, () => {
+    renderEngine.onCameraProjectionChanged();
+  });
   updateTileCulling(false);
   ue5Engine.updateFrame(dt, {
     isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),

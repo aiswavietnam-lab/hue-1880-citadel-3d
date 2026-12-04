@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { chainHueShader } from "./hue_realism_shaders.js";
+import { WATER_CAUSTICS_GLSL, LAYERED_MIST_GLSL } from "./hue_ue5_micro_caustics.js";
 
 // Các đại lượng khoảng cách trong mô-đun đều tính bằng mét theo trục Y hướng lên.
 const BANK_GLSL = /* glsl */ `
@@ -204,6 +205,7 @@ const WATER_LIGHT = /* glsl */ `
   float crest = smoothstep(0.34, 0.94, 0.58 * swell + 0.42 * ripple);
   float foam = (1.0 - smoothstep(0.08, 1.05, shore)) * crest * distanceFade;
   outgoingLight += foam * (0.07 + body) * vec3(0.70, 0.84, 0.77);
+  ${WATER_CAUSTICS_GLSL}
   #include <opaque_fragment>
 `;
 
@@ -234,6 +236,7 @@ function installAtmosphere(material, uniforms, water, size, stone) {
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
       ${posDecl}
       uniform vec2 hueMist;
+      ${water ? "" : "uniform float hueWaterTime;"}
       ${water || stone ? BANK_GLSL : ""}
       ${water ? WATER_GLSL : "uniform vec3 hueAirColor;"}
       float hueColumn(float y, float scale) {
@@ -245,6 +248,7 @@ function installAtmosphere(material, uniforms, water, size, stone) {
         float meanDensity = abs(dy) < 0.2 ? exp(-max(vHueAirPos.y, 0.0) / hueMist.y)
           : (hueColumn(vHueAirPos.y, hueMist.y) - hueColumn(cameraPosition.y, hueMist.y)) / dy;
         float tau = hueMist.x * clamp(meanDensity, 0.0, 1.0) * length(vViewPosition);
+        ${LAYERED_MIST_GLSL}
         outgoingLight = mix(outgoingLight, hueAirColor, min(0.72, 1.0 - exp(-tau)));
       #endif
       #include <opaque_fragment>`;
