@@ -2726,11 +2726,11 @@
       "elevation_z": -2.5,
       "poly_budget": 200000,
       "glb_path": "T29_song_huong_thuyen_rong.glb",
-      "sha256": "df0d80601142cd9a0bca20b889572e1fb52fa884a1768fad72cb2d8e50312d14",
+      "sha256": "f81da7ebaabae00fcd6159be043d99fa60ab8fd5ad277c05e681d3db2b5bfbe5",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 79329,
+        "triangle_count": 188591,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -2757,10 +2757,10 @@
         "P01_den_long_luc_giac"
       ],
       "architectural_brief": "Mặt nước Sông Hương trong xanh rộng 280m (cao độ mặt nước -2.50m, vật liệu phản chiếu bầu trời Huế và hoàng hôn tím), bố trí đội Thuyền Rồng ngự dụng (instanced từ P12) đậu gần bến Nghênh Lương Đình và xuôi dòng nhẹ nhàng, xen vài đò ngang gỗ truyền thống.",
-      "detail_stage": "L3_POLISH_PHAP_LAM",
-      "version": 30,
+      "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-1280,1420] × Y[-945,-575] (2700×370m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 1: Xóa Z-fighting Sông Hương, Đội Thuyền Rồng Ngự Dụng, 2 Cầu tàu Bến Ngự đá Thanh, 75 cụm sen",
       "reference_photos": [
         "05_qa_outputs/references/T29/ref_01.jpg",
         "05_qa_outputs/references/T29/ref_02.jpg",
@@ -2783,7 +2783,7 @@
       "real_reference_count": 15,
       "interior_ready": false,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 79329
+      "scene_triangle_count": 188591
     },
     {
       "tile_id": "T30",
@@ -2813,11 +2813,11 @@
       "elevation_z": 0.0,
       "poly_budget": 180000,
       "glb_path": "T30_bo_nam_ngu_binh.glb",
-      "sha256": "8e07900bb598f017cb40feafcd2c5823fc5d0d4efdcf3082a16d2b27431ec768",
+      "sha256": "4e619f1ee41c999be13490cd00d29da1b646197303c413c5c40cdd31c4362078",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 79720,
+        "triangle_count": 169832,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -2844,10 +2844,10 @@
         "P05_cay_phuong_vi"
       ],
       "architectural_brief": "Bờ Nam Sông Hương phủ hàng cây phượng vĩ, bến đò cổ, làng xóm thấp tầng thế kỷ 19 và phông địa hình đồi thông Tiền Án hướng về Núi Ngự Bình (khối địa hình viễn cảnh mượt mà tạo đường chân trời phong thủy Huế nguyên bản).",
-      "detail_stage": "L3_POLISH_PHAP_LAM",
-      "version": 30,
+      "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-1280,1420] × Y[-1250,-945] (2700×305m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 1: Nghi môn bình phong cuốn thư, 4 Vọng Cảnh Đình lục giác & 40 cụm Thông Ngự Bình",
       "reference_photos": [
         "05_qa_outputs/references/T30/ref_01.jpg",
         "05_qa_outputs/references/T30/ref_02.jpg",
@@ -2875,7 +2875,7 @@
       "real_reference_count": 20,
       "interior_ready": false,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 79720
+      "scene_triangle_count": 169832
     }
   ],
   "grid_epoch": "v2_satellite_1to1"
