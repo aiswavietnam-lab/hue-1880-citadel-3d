@@ -49,8 +49,8 @@
   "last_sync_utc": "2026-12-03T02:04:57+00:00",
   "tile_versions": {
     "T01": {
-      "version": 30,
-      "sha256_12": "93975510e6e1"
+      "version": 31,
+      "sha256_12": "fecc72af33bd"
     },
     "T02": {
       "version": 30,
@@ -157,8 +157,8 @@
       "sha256_12": "5f12bad4c35a"
     },
     "T28": {
-      "version": 30,
-      "sha256_12": "5d20d951a6fe"
+      "version": 31,
+      "sha256_12": "2172217df8d3"
     },
     "T29": {
       "version": 31,

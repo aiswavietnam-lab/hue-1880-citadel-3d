@@ -41,11 +41,11 @@
       "elevation_z": 0.0,
       "poly_budget": 340000,
       "glb_path": "T01_ky_dai_quang_truong.glb",
-      "sha256": "93975510e6e17b95822799b7b4b2e770e2dcc78c2e85286993e8444c94d950bf",
+      "sha256": "fecc72af33bd69fe2162b50ce4b37c9542c3dee14e7363f5db65c92c7cdf4600",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 107081,
+        "triangle_count": 246051,
         "pivot_ok": true,
         "bbox_ok": false,
         "bounds_y_up": {
@@ -77,10 +77,10 @@
         "P10_linh_thi_ve_1880"
       ],
       "architectural_brief": "Bao gồm Kỳ Đài (pháo đài Nam Chánh tường gạch vồ & đá Thanh 3 tầng chóp cụt cao 17.5m + kỳ đài gỗ/cột cờ cao 37m dựng cờ vàng triều Nguyễn), đoạn tường Kinh Thành Vauban mặt Nam dài 320m, Cầu Kim Thủy đá vòm bắc qua Hào Kim Thủy (y=-255..-220m, cao độ nước -1.5m), và Quảng trường Ngọ Môn lát gạch/đá dẫn thẳng trục Thần đạo tới Ngọ Môn.",
-      "detail_stage": "L5_HERITAGE_FINAL",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-100,100] × Y[-395,-176] (200×219m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 2: 8 Đại bác phòng thủ tầng 3 Kỳ Đài, 2 Vọng lâu Thanh lưu ly & Rừng cây cổ thụ Quảng trường",
       "reference_photos": [
         "05_qa_outputs/references/T01/ref_01.jpg",
         "05_qa_outputs/references/T01/ref_02.jpg",
@@ -104,7 +104,7 @@
         "05_qa_outputs/references/T01/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T01_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 107081,
+      "scene_triangle_count": 246051,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -2638,11 +2638,11 @@
       "elevation_z": 0.0,
       "poly_budget": 340000,
       "glb_path": "T28_ho_thanh_hao_nam_phu_van_lau.glb",
-      "sha256": "5d20d951a6fe7232b9a82443fae3f49331c9d750cab73a13c996a2e14fcaa5c5",
+      "sha256": "2172217df8d30466cad192c84a763419d98cef81384e6a31c8c1ffce54016a96",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 327715,
+        "triangle_count": 334739,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -2672,10 +2672,10 @@
         "P10_linh_thi_ve_1880"
       ],
       "architectural_brief": "Tuyến Hộ Thành Hào Nam (mặt nước -2.20m) chạy dọc chân Kỳ Đài, bờ kè đá Bắc Sông Hương, dải công viên ven sông có 2 trụ đá 'Khuynh Cái Hạ Mã'; chính tâm trục Thần đạo (x=0) là Phu Văn Lâu 2 tầng lầu gỗ sơn son mái Hoàng lưu ly (nơi niêm yết chiếu chỉ Vua) và Nghênh Lương Đình 1 gian 4 chái có bậc đá bước xuống bến ngự Sông Hương.",
-      "detail_stage": "L3_POLISH_PHAP_LAM",
-      "version": 30,
+      "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
+      "version": 31,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v30] Đã chuẩn hóa tọa độ 1:1 theo Google Satellite (z=17-19, Az=144.8°). Biên ô khóa cứng X[-1280,1420] × Y[-575,-395] (2700×180m). Các lượt nâng cấp v31+ bắt buộc kế thừa hình học & vị trí công trình trong khung này.",
+      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 2: Fix Z-fighting đế, Nội thất INT_NoiThat Phu Văn Lâu & Nghênh Lương Đình, hàng cây đại cổ thụ",
       "reference_photos": [
         "05_qa_outputs/references/T28/ref_01.jpg",
         "05_qa_outputs/references/T28/ref_02.jpg",
@@ -2694,9 +2694,9 @@
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T28_LATEST_COMPARE.jpg",
       "reference_target_count": 15,
       "real_reference_count": 13,
-      "interior_ready": false,
+      "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 327715
+      "scene_triangle_count": 334739
     },
     {
       "tile_id": "T29",

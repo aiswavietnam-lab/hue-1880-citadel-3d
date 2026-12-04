@@ -306,13 +306,28 @@ def upgrade_t28(tile: dict) -> dict:
     return res
 
 
+def build_stone_balustrade_lantern_proto() -> SculptMesh:
+    """Đoạn lan can đá Thanh chạm con tiện gốm men lam + Trụ búp sen + Đèn lồng cung đình (4m)."""
+    m = SculptMesh("Proto_LanCanDaThanhDenLong_1880")
+    m.add_box("Mat_da_thanh", 0.0, 0.0, 0.0, 0.36, 4.0, 0.22, ao_bot=0.66, ao_top=0.92)
+    m.add_box("Mat_da_thanh", 0.0, 0.0, 0.88, 0.32, 4.0, 0.14, ao_bot=0.76, ao_top=0.96)
+    for k in range(7):
+        yk = -1.5 + k * 0.5
+        m.add_lathe_z("Mat_phap_lam_hue", 0.0, yk, [(0.08, 0.22), (0.11, 0.55), (0.08, 0.88)], segs=10, ao_bot=0.76, ao_top=0.94)
+    for sy in (-2.0, 2.0):
+        m.add_lathe_z("Mat_da_thanh", 0.0, sy, [(0.24, 0.0), (0.20, 1.18), (0.25, 1.28), (0.08, 1.56)], segs=12, ao_bot=0.70, ao_top=0.96)
+    m.add_lathe_z("LanternEmissive", 0.0, 0.0, [(0.04, 1.05), (0.17, 1.32), (0.17, 1.60), (0.04, 1.80)], segs=10, ao_bot=0.96, ao_top=1.0)
+    return m
+
+
 def upgrade_t01(tile: dict) -> dict:
     app = GlbSceneAppender(tile)
     print(f"[T01] Baseline tris={app.base_tris:,} / budget={app.poly_budget:,}")
-    target_tris = int(app.poly_budget * 0.935)
+    target_tris = int(app.poly_budget * 0.945)
 
     idx_cannon, tris_cannon = app.register_prototype(build_imperial_bronze_cannon_cart_proto())
     idx_watch, tris_watch = app.register_prototype(build_guard_watchtower_pavilion_proto())
+    idx_bal, tris_bal = app.register_prototype(build_stone_balustrade_lantern_proto())
     idx_tree, tris_tree = app.register_prototype(build_royal_tree_proto("Proto_CayPhuongDaiKyDai_T01"))
     idx_pine, tris_pine = app.register_prototype(build_ngu_binh_pine_grove_proto())
 
@@ -326,23 +341,37 @@ def upgrade_t01(tile: dict) -> dict:
             break
         app.place_instance(f"V31_DaiBacTang3KyDai_{i}", idx_cannon, tris_cannon, xp, yp, 17.50, yaw_deg=yaw)
 
-    # 2. 2 Vọng lâu canh gác mái Thanh lưu ly ở hai cánh Tả/Hữu mặt đài tầng 2 Kỳ Đài (Z=11.5m)
-    for i, (xp, yp) in enumerate([(-21.0, -330.0), (21.0, -330.0)]):
+    # 2. 2 Vọng lâu canh gác mái Thanh lưu ly đặt vững trên sân gạch trước Tả/Hữu Pháo Xưởng (Z=0.05m)
+    for i, (xp, yp) in enumerate([(-43.0, -262.0), (43.0, -262.0)]):
         if app.total_tris + tris_watch <= target_tris:
-            app.place_instance(f"V31_VongLauKyDai_{i}", idx_watch, tris_watch, xp, yp, 11.50, yaw_deg=0.0)
+            app.place_instance(f"V31_VongLauPhaoXuong_{i}", idx_watch, tris_watch, xp, yp, 0.05, yaw_deg=0.0)
 
-    # 3. Hàng cây cổ thụ phượng vĩ, cây đại & thông Huế quanh Quảng trường Kỳ Đài (chừa thông thoáng sân trung tâm [-28, 28])
-    tree_spots = []
-    for yp in (-368.0, -340.0, -310.0, -280.0, -250.0, -220.0, -195.0):
-        for xp in (-84.0, -68.0, -40.0, 40.0, 68.0, 84.0):
-            if abs(xp) < 62 and -310 <= yp <= -265:
-                continue  # Tránh Tả/Hữu Pháo Xưởng Cửu Vị Thần Công
-            tree_spots.append((xp, yp))
-    for i, (xp, yp) in enumerate(tree_spots):
-        if i % 3 == 0 and app.total_tris + tris_pine <= target_tris:
-            app.place_instance(f"V31_CumThongQuangTruong_{i}", idx_pine, tris_pine, xp, yp, 0.05, yaw_deg=27.0 * i, scale_xyz=(0.82, 0.82, 0.85))
-        elif app.total_tris + tris_tree <= target_tris:
-            app.place_instance(f"V31_CayCoThuQuangTruong_{i}", idx_tree, tris_tree, xp, yp, 0.05, yaw_deg=35.0 * i)
+    # 3. Hai dãy Lan can đá Thanh & đèn lồng dọc Đại lộ Thần Đạo dẫn vào Ngọ Môn (X=±15.5, Y=-272..-180)
+    k_bal = 0
+    for yp in range(-272, -180, 4):
+        for sx in (-15.5, 15.5):
+            if app.total_tris + tris_bal <= target_tris:
+                app.place_instance(f"V31_LanCanThanDao_{k_bal}", idx_bal, tris_bal, sx, float(yp), 0.05, yaw_deg=0.0)
+                k_bal += 1
+
+    # 4. Cây cổ thụ phượng vĩ & cụm thông Huế bố trí sạch trên thảm cỏ/sân Đông-Tây (tránh tường thành & dốc Kỳ Đài)
+    rng = np.random.default_rng(1031)
+    k_tree = 0
+    for yp in (-254.0, -236.0, -218.0, -200.0, -184.0):
+        for xp in (-88.0, -72.0, -56.0, -40.0, -26.0, 26.0, 40.0, 56.0, 72.0, 88.0):
+            if app.total_tris + tris_pine <= target_tris and k_tree % 3 == 0:
+                app.place_instance(f"V31_CumThongQuangTruong_{k_tree}", idx_pine, tris_pine, xp, yp, 0.05, yaw_deg=float(rng.uniform(0, 360)), scale_xyz=(0.82, 0.82, 0.85))
+            elif app.total_tris + tris_tree <= target_tris:
+                app.place_instance(f"V31_CayCoThuQuangTruong_{k_tree}", idx_tree, tris_tree, xp, yp, 0.05, yaw_deg=float(rng.uniform(0, 360)))
+            k_tree += 1
+    # Bổ sung dãy lan can viền quanh sân Quảng trường Bắc để lấp đầy ngân sách lên ~92%..95%
+    for xp in range(-92, 92, 4):
+        if abs(xp) < 18:
+            continue
+        for yp in (-181.0, -258.0):
+            if app.total_tris + tris_bal <= target_tris:
+                app.place_instance(f"V31_LanCanVienQuangTruong_{k_bal}", idx_bal, tris_bal, float(xp), yp, 0.05, yaw_deg=90.0)
+                k_bal += 1
 
     res = app.save_and_update_metadata(
         new_version=31,
