@@ -1127,11 +1127,11 @@
       "elevation_z": 0.0,
       "poly_budget": 480000,
       "glb_path": "T12_phu_noi_vu_hien_nhon_mon.glb",
-      "sha256": "2256cbb372f0ac1bd2138eb1d4f4453893746f0b905a997f7ecbf9b03c73da51",
+      "sha256": "7f3e509c4447e2f1646dd398d22a530da5ff14af7ae4c73494519ded84086ed6",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 458299,
+        "triangle_count": 472707,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1166,9 +1166,9 @@
       ],
       "architectural_brief": "Khu Đông Hoàng Thành: Cửa Hiển Nhơn nguyên bản 1880, Phủ Nội Vụ Trùng thiềm điệp ốc mái Thanh lưu ly, Điện Khâm Văn và kho tàng cung đình.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 5: Fix Z-fighting nền, Nội thất Cửa Hiển Nhơn, bình phong P14, vạc đồng P08 & 36 cây đại Bắc Phủ Nội Vụ",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 11: 4 đỉnh đồng P09, phượng vĩ P05, đèn trụ đá P02 & cờ hiệu Phủ Nội Vụ",
       "reference_photos": [
         "05_qa_outputs/references/T12/ref_01.jpg",
         "05_qa_outputs/references/T12/ref_02.jpg",
@@ -1196,7 +1196,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 458299
+      "scene_triangle_count": 472707
     },
     {
       "tile_id": "T13",
@@ -1322,11 +1322,11 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T14_cung_truong_sanh.glb",
-      "sha256": "d54925a0a7f50d97ed6f8794963f3d48b21d734cb130a513ee2a0841a8ce56a5",
+      "sha256": "2bb3ff572edc9fb84cfb28ddc8b58b2feb090894991fc98c4b68f0a99a6274a8",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 305221,
+        "triangle_count": 314153,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -1357,9 +1357,9 @@
       ],
       "architectural_brief": "Cung Trường Sanh (tẩm cung Thái hậu với hệ thống hồ nước uốn quanh, cầu đá, lầu thủy tạ), Điện Quang Minh và đoạn tường Bắc Hoàng Thành cao 4.0m.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 5: Fix Z-fighting nền, Nội thất Chính điện Trường Sanh, 3 non bộ Tam Sơn, bình phong P14 & 36 cây đại vườn ngự",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 11: Đỉnh đồng P09, phượng vĩ P05, đèn trụ đá P02 & cờ hiệu Cung Trường Sanh",
       "reference_photos": [
         "05_qa_outputs/references/T14/ref_01.jpg",
         "05_qa_outputs/references/T14/ref_02.jpg",
@@ -1387,7 +1387,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 305221
+      "scene_triangle_count": 314153
     },
     {
       "tile_id": "T15",
@@ -2726,11 +2726,11 @@
       "elevation_z": -2.5,
       "poly_budget": 200000,
       "glb_path": "T29_song_huong_thuyen_rong.glb",
-      "sha256": "f81da7ebaabae00fcd6159be043d99fa60ab8fd5ad277c05e681d3db2b5bfbe5",
+      "sha256": "ffe9661c199fd3b869d45ae39b5a3e3689082e06b3649970970bd548f5c6e034",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 188591,
+        "triangle_count": 196919,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -2758,9 +2758,9 @@
       ],
       "architectural_brief": "Mặt nước Sông Hương trong xanh rộng 280m (cao độ mặt nước -2.50m, vật liệu phản chiếu bầu trời Huế và hoàng hôn tím), bố trí đội Thuyền Rồng ngự dụng (instanced từ P12) đậu gần bến Nghênh Lương Đình và xuôi dòng nhẹ nhàng, xen vài đò ngang gỗ truyền thống.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 1: Xóa Z-fighting Sông Hương, Đội Thuyền Rồng Ngự Dụng, 2 Cầu tàu Bến Ngự đá Thanh, 75 cụm sen",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 11: Thêm 2 Thuyền Rồng Ngự Dụng, đèn trụ Bến Ngự & 0 cụm sen bờ Sông Hương",
       "reference_photos": [
         "05_qa_outputs/references/T29/ref_01.jpg",
         "05_qa_outputs/references/T29/ref_02.jpg",
@@ -2783,7 +2783,7 @@
       "real_reference_count": 15,
       "interior_ready": false,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 188591
+      "scene_triangle_count": 196919
     },
     {
       "tile_id": "T30",
@@ -2813,11 +2813,11 @@
       "elevation_z": 0.0,
       "poly_budget": 180000,
       "glb_path": "T30_bo_nam_ngu_binh.glb",
-      "sha256": "4e619f1ee41c999be13490cd00d29da1b646197303c413c5c40cdd31c4362078",
+      "sha256": "c3b23b43a6ea02d06db1b2989b14b4668860de1f8214a5124176de592646b631",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
-        "triangle_count": 169832,
+        "triangle_count": 177048,
         "pivot_ok": true,
         "bbox_ok": true,
         "bounds_y_up": {
@@ -2845,9 +2845,9 @@
       ],
       "architectural_brief": "Bờ Nam Sông Hương phủ hàng cây phượng vĩ, bến đò cổ, làng xóm thấp tầng thế kỷ 19 và phông địa hình đồi thông Tiền Án hướng về Núi Ngự Bình (khối địa hình viễn cảnh mượt mà tạo đường chân trời phong thủy Huế nguyên bản).",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 31,
+      "version": 32,
       "approved_stop": false,
-      "orchestrator_note": "[v2_satellite_1to1 · v31] v31 Chu kỳ 1: Nghi môn bình phong cuốn thư, 4 Vọng Cảnh Đình lục giác & 40 cụm Thông Ngự Bình",
+      "orchestrator_note": "[v2_satellite_1to1 · v32] v32 Chu kỳ 11: Bồi đắp phượng vĩ P05, đèn trụ đá P02 & cờ hiệu Bờ Nam - Núi Ngự Bình",
       "reference_photos": [
         "05_qa_outputs/references/T30/ref_01.jpg",
         "05_qa_outputs/references/T30/ref_02.jpg",
@@ -2875,7 +2875,7 @@
       "real_reference_count": 20,
       "interior_ready": false,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 169832
+      "scene_triangle_count": 177048
     }
   ],
   "grid_epoch": "v2_satellite_1to1"

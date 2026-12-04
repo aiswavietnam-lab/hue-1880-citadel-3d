@@ -93,16 +93,16 @@
       "sha256_12": "820a729f437c"
     },
     "T12": {
-      "version": 31,
-      "sha256_12": "2256cbb372f0"
+      "version": 32,
+      "sha256_12": "7f3e509c4447"
     },
     "T13": {
       "version": 32,
       "sha256_12": "b5873d084540"
     },
     "T14": {
-      "version": 31,
-      "sha256_12": "d54925a0a7f5"
+      "version": 32,
+      "sha256_12": "2bb3ff572edc"
     },
     "T15": {
       "version": 32,
@@ -161,12 +161,12 @@
       "sha256_12": "2172217df8d3"
     },
     "T29": {
-      "version": 31,
-      "sha256_12": "f81da7ebaaba"
+      "version": 32,
+      "sha256_12": "ffe9661c199f"
     },
     "T30": {
-      "version": 31,
-      "sha256_12": "4e619f1ee41c"
+      "version": 32,
+      "sha256_12": "c3b23b43a6ea"
     }
   }
 }
