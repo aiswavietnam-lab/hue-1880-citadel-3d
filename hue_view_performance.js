@@ -9,10 +9,16 @@ const occupiedPanels = [
   "#court-audio-sheet", "#heritage-quest-sheet", "#hue-quest-tracker", "#hue-voice-bar", "#hue-quest-talk-btn"
 ].join(",");
 let lastLayout = -Infinity;
+let cachedObstacles = [];
+let lastObstaclesAt = -Infinity;
+function invalidateObstaclesCache() {
+  lastObstaclesAt = -Infinity;
+}
 function remeasureLabels() {
   for (const label of document.querySelectorAll(".tile-label[data-label-state=dot]"))
     label.removeAttribute("data-label-state");
   lastLayout = -Infinity;
+  invalidateObstaclesCache();
 }
 window.addEventListener("resize", remeasureLabels);
 document.fonts?.addEventListener("loadingdone", remeasureLabels);
@@ -28,17 +34,22 @@ function overlaps(a, b) {
     a.top < b.bottom + 4 && a.bottom + 4 > b.top;
 }
 
-export function layoutTileLabels(camera, entries, state, indoorId, force) {
+export function layoutTileLabels(camera, entries, state, indoorId, force, isInteracting = false) {
   const now = performance.now();
-  if (!force && now - lastLayout < 55) return;
+  const minInterval = isInteracting ? 110 : 55;
+  if (!force && now - lastLayout < minInterval) return;
   lastLayout = now;
   camera.updateMatrixWorld();
   const width = innerWidth, height = innerHeight;
   const ground = state.cameraMode === "walk" || state.cameraMode === "gta";
   const enabled = state.showLabels && !document.body.classList.contains("hud-hidden");
-  const obstacles = Array.from(document.querySelectorAll(occupiedPanels))
-    .filter(el => el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.offsetWidth)
-    .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  if (force || now - lastObstaclesAt >= 450) {
+    cachedObstacles = Array.from(document.querySelectorAll(occupiedPanels))
+      .filter(el => el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.offsetWidth)
+      .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    lastObstaclesAt = now;
+  }
+  const obstacles = cachedObstacles.slice();
   const candidates = [];
   for (const entry of entries.values()) {
     const { tile, labelEl } = entry;
@@ -52,7 +63,7 @@ export function layoutTileLabels(camera, entries, state, indoorId, force) {
     const range = (ground ? 580 : 1750) * (rank < 1 ? 1.4 : 1);
     if (distance >= range || point.z < -1 || point.z > 1) continue;
     const x = (point.x + 1) * width / 2, y = (1 - point.y) * height / 2;
-    if (labelEl.dataset.labelState !== "dot") {
+    if (labelEl.dataset.labelState !== "dot" && (!entry.labelWidth || !entry.labelHeight)) {
       entry.labelWidth = labelEl.offsetWidth;
       entry.labelHeight = labelEl.offsetHeight;
     }
@@ -97,18 +108,25 @@ export function createResolutionGovernor() {
   const STEP = 0.0625;
   const DOWNSCALE_MS = 1000 / 28;
   const UPSCALE_MS = 1000 / 34;
-  const DOWNSCALE_HOLD_MS = 3000;
-  const UPSCALE_HOLD_MS = 4000;
+  const DOWNSCALE_HOLD_MS = 1200;
+  const UPSCALE_HOLD_MS = 2200;
 
   let scale = 1, average = 16.7, slow = 0, fast = 0;
+  let interacting = false;
   function resetTimers() {
     slow = 0;
     fast = 0;
   }
   document.addEventListener("visibilitychange", resetTimers);
   return {
-    reset() { scale = 1; average = 16.7; resetTimers(); },
-    ratio(maximum) { return Math.min(devicePixelRatio || 1, maximum) * scale; },
+    reset() { scale = 1; average = 16.7; interacting = false; resetTimers(); },
+    setInteracting(active) { interacting = Boolean(active); },
+    isInteracting() { return interacting; },
+    ratio(maximum) {
+      const settled = Math.min(devicePixelRatio || 1, maximum) * scale;
+      if (!interacting) return settled;
+      return Math.max(0.75, Math.min(1.05, settled * 0.72));
+    },
     sample(ms) {
       if (document.hidden || ms <= 0) { resetTimers(); return false; }
       ms = Math.min(ms, 1000);

@@ -707,6 +707,7 @@ function applyQualityPreset(key, notifyUser = false) {
   }
   renderEngine.ensurePostProcessing(preset, IS_QA_MODE).then((ok) => {
     if (ok) {
+      renderEngine.postFX?.setInteractiveMode(wasInteractingFrame);
       renderEngine.resizePostProcessing(window.innerWidth, window.innerHeight, dpr);
       ue5Engine.updateFrame(0.016, {
         isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),
@@ -1531,8 +1532,46 @@ const engineReadyPromise = renderEngine
   .catch(() => {});
 
 const glbLoadQueue = [];
+const pendingTileCommits = [];
+let tileCommitScheduled = false;
 let activeGlbLoads = 0;
 const MAX_CONCURRENT_GLB = IS_QA_MODE ? 6 : 2;
+
+function updatePendingLoadsCount() {
+  STATE.pendingLoads = glbLoadQueue.length + activeGlbLoads + pendingTileCommits.length;
+}
+
+function enqueueTileCommit(fn) {
+  pendingTileCommits.push(fn);
+  updatePendingLoadsCount();
+  scheduleTileCommit();
+}
+
+function scheduleTileCommit() {
+  if (tileCommitScheduled || pendingTileCommits.length === 0) return;
+  tileCommitScheduled = true;
+  if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) {
+    setTimeout(() => {
+      tileCommitScheduled = false;
+      scheduleTileCommit();
+    }, 80);
+    return;
+  }
+  requestAnimationFrame(() => {
+    tileCommitScheduled = false;
+    if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) {
+      scheduleTileCommit();
+      return;
+    }
+    const fn = pendingTileCommits.shift();
+    if (fn) {
+      try { fn(); } finally { updatePendingLoadsCount(); }
+    }
+    if (pendingTileCommits.length > 0) {
+      setTimeout(scheduleTileCommit, 32);
+    }
+  });
+}
 
 function enqueueTileGlb(entry, versionKey) {
   const existing = glbLoadQueue.find((q) => q.entry === entry);
@@ -1542,12 +1581,13 @@ function enqueueTileGlb(entry, versionKey) {
   }
   if (entry.loadingVersion === versionKey) return;
   glbLoadQueue.push({ entry, versionKey });
-  STATE.pendingLoads = glbLoadQueue.length + activeGlbLoads;
+  updatePendingLoadsCount();
 }
 
 const viewDirection = new THREE.Vector3();
 function pumpGlbQueue() {
   if (!glbLoadQueue.length) return;
+  if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) return;
   camera.getWorldDirection(viewDirection);
   for (const job of glbLoadQueue) {
     const { center, tile_id } = job.entry.tile;
@@ -1560,12 +1600,13 @@ function pumpGlbQueue() {
   }
   glbLoadQueue.sort((a, b) => a.priority - b.priority);
   while (activeGlbLoads < MAX_CONCURRENT_GLB && glbLoadQueue.length > 0) {
+    if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) break;
     const free = glbLoadQueue.findIndex(job => !job.entry.loadingVersion);
     if (free < 0) break;
     const [job] = glbLoadQueue.splice(free, 1);
     job.entry.loadingVersion = job.versionKey;
     activeGlbLoads += 1;
-    STATE.pendingLoads = glbLoadQueue.length + activeGlbLoads;
+    updatePendingLoadsCount();
     loadTileGlbNow(job.entry, job.versionKey);
   }
 }
@@ -1586,74 +1627,86 @@ async function loadTileGlbNow(entry, versionKey) {
       disposeObject3D(gltf.scene);
       return;
     }
-    const {
-      optGroup,
-      exteriorGroup,
-      interiorGroup,
-      fineDetailMeshes,
-      occluderMesh,
-      elevatedBox,
-      indoorZones,
-      spatialCollider,
-      rawCount,
-      optCount,
-    } = optimizeTileRoot(gltf.scene, tile);
-    if (entry.glbGroup) {
-      loadedTilesGroup.remove(entry.glbGroup);
-      disposeObject3D(entry.glbGroup, renderEngine.csm);
-      STATE.totalRawNodes = Math.max(0, STATE.totalRawNodes - (entry.rawCount || 0));
-      STATE.totalOptNodes = Math.max(0, STATE.totalOptNodes - (entry.optCount || 0));
-    }
-    if (entry.occluderMesh) {
-      disposeObject3D(entry.occluderMesh);
-      entry.occluderMesh = null;
-    }
-    entry.spatialCollider = null;
+    const commitGlbToScene = () => {
+      if (entry.tile.status !== "completed" || versionKey !== (entry.tile.sha256 || entry.tile.glb_path)) {
+        disposeObject3D(gltf.scene);
+        return;
+      }
+      const {
+        optGroup,
+        exteriorGroup,
+        interiorGroup,
+        fineDetailMeshes,
+        occluderMesh,
+        elevatedBox,
+        indoorZones,
+        spatialCollider,
+        rawCount,
+        optCount,
+      } = optimizeTileRoot(gltf.scene, tile);
+      if (entry.glbGroup) {
+        loadedTilesGroup.remove(entry.glbGroup);
+        disposeObject3D(entry.glbGroup, renderEngine.csm);
+        STATE.totalRawNodes = Math.max(0, STATE.totalRawNodes - (entry.rawCount || 0));
+        STATE.totalOptNodes = Math.max(0, STATE.totalOptNodes - (entry.optCount || 0));
+      }
+      if (entry.occluderMesh) {
+        disposeObject3D(entry.occluderMesh);
+        entry.occluderMesh = null;
+      }
+      entry.spatialCollider = null;
 
-    loadedTilesGroup.add(optGroup);
-    if (renderEngine.csm && renderEngine.stats.csmActive) {
-      renderEngine.setupObjectForCsm(optGroup);
-      csmSyncedTileCount = loadedTilesGroup.children.length;
+      loadedTilesGroup.add(optGroup);
+      if (renderEngine.csm && renderEngine.stats.csmActive) {
+        renderEngine.setupObjectForCsm(optGroup);
+        csmSyncedTileCount = loadedTilesGroup.children.length;
+      } else {
+        csmNeedsSceneSync = true;
+      }
+      entry.glbGroup = optGroup;
+      entry.exteriorGroup = exteriorGroup;
+      entry.interiorGroup = interiorGroup;
+      entry.fineDetailMeshes = fineDetailMeshes;
+      entry._lastFineVis = undefined;
+      entry._lastFullShadow = undefined;
+      entry.occluderMesh = occluderMesh;
+      entry.elevatedBox = elevatedBox;
+      entry.indoorZones = indoorZones;
+      entry.isOccluded = false;
+      entry.spatialCollider = spatialCollider;
+      entry.loadedSha = versionKey;
+      heritageUI.tileLoaded(tile.tile_id);
+      if (!IS_QA_MODE) warmTileShaders(optGroup);
+      entry.rawCount = rawCount;
+      entry.optCount = optCount;
+      STATE.totalRawNodes += rawCount;
+      STATE.totalOptNodes += optCount;
+
+      entry.boxMesh.visible = false;
+      entry.edgeLine.material.opacity = 0.22;
+      if (typeof resnapPlayerToLoadedTileFloor === "function") {
+        resnapPlayerToLoadedTileFloor(tile);
+      }
+      renderEngine.invalidateOcclusion();
+      applyLanternPowerOnly();
+      requestShadowUpdate(false);
+    };
+
+    if (IS_QA_MODE) {
+      commitGlbToScene();
     } else {
-      csmNeedsSceneSync = true;
+      enqueueTileCommit(commitGlbToScene);
     }
-    entry.glbGroup = optGroup;
-    entry.exteriorGroup = exteriorGroup;
-    entry.interiorGroup = interiorGroup;
-    entry.fineDetailMeshes = fineDetailMeshes;
-    entry._lastFineVis = undefined;
-    entry._lastFullShadow = undefined;
-    entry.occluderMesh = occluderMesh;
-    entry.elevatedBox = elevatedBox;
-    entry.indoorZones = indoorZones;
-    entry.isOccluded = false;
-    entry.spatialCollider = spatialCollider;
-    entry.loadedSha = versionKey;
-    heritageUI.tileLoaded(tile.tile_id);
-    if (!IS_QA_MODE) warmTileShaders(optGroup);
-    entry.rawCount = rawCount;
-    entry.optCount = optCount;
-    STATE.totalRawNodes += rawCount;
-    STATE.totalOptNodes += optCount;
-
-    entry.boxMesh.visible = false;
-    entry.edgeLine.material.opacity = 0.22;
-    if (typeof resnapPlayerToLoadedTileFloor === "function") {
-      resnapPlayerToLoadedTileFloor(tile);
-    }
-    renderEngine.invalidateOcclusion();
-    applyLanternPowerOnly();
-    requestShadowUpdate(false);
 
   } catch (err) {
     console.warn(`[WebViewer] Không thể nạp ${url}`, err);
   } finally {
     entry.loadingVersion = null;
     activeGlbLoads -= 1;
-    STATE.pendingLoads = glbLoadQueue.length + activeGlbLoads;
+    updatePendingLoadsCount();
     updateHudProgress();
     if (IS_QA_MODE) pumpGlbQueue();
-    else setTimeout(pumpGlbQueue, 16);
+    else setTimeout(pumpGlbQueue, 65);
   }
 }
 
@@ -3863,10 +3916,34 @@ renderer.domElement.addEventListener(
 // --- Raycast chọn ô trên 3D (chế độ Quy hoạch) ---
 const raycaster = new THREE.Raycaster();
 const pointerDown = { x: 0, y: 0 };
+const INTERACT_SETTLE_MS = 240;
+let isPointerInteracting = false;
+let lastInteractAt = -Infinity;
+let lastFlightInteractAt = -Infinity;
+let wasInteractingFrame = false;
+let accumEnvNpcDt = 0;
 
 renderer.domElement.addEventListener("pointerdown", (e) => {
   pointerDown.x = e.clientX;
   pointerDown.y = e.clientY;
+  isPointerInteracting = true;
+  lastInteractAt = performance.now();
+});
+
+window.addEventListener("pointerup", () => {
+  if (isPointerInteracting) {
+    isPointerInteracting = false;
+    lastInteractAt = performance.now();
+  }
+});
+window.addEventListener("pointercancel", () => {
+  if (isPointerInteracting) {
+    isPointerInteracting = false;
+    lastInteractAt = performance.now();
+  }
+});
+window.addEventListener("blur", () => {
+  isPointerInteracting = false;
 });
 
 renderer.domElement.addEventListener("pointerup", (e) => {
@@ -3910,7 +3987,18 @@ function selectTile(tileId, flyTo = false) {
 
 let flightId = 0;
 function cancelFlight() { flightId++; }
-controls.addEventListener("start", cancelFlight);
+controls.addEventListener("start", () => {
+  isPointerInteracting = true;
+  lastInteractAt = performance.now();
+  cancelFlight();
+});
+controls.addEventListener("change", () => {
+  if (isPointerInteracting) lastInteractAt = performance.now();
+});
+controls.addEventListener("end", () => {
+  isPointerInteracting = false;
+  lastInteractAt = performance.now();
+});
 
 function flyToTile(tileId, instant = false) {
   const entry = tileObjects.get(tileId);
@@ -3925,7 +4013,11 @@ function flyToTile(tileId, instant = false) {
   const token = ++flightId;
   const began = performance.now();
   const duration = instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1050;
-  if (duration > 0) courtAudio.notifyMotionImpulse("fly", 1);
+  if (duration > 0) {
+    courtAudio.notifyMotionImpulse("fly", 1);
+    lastInteractAt = began;
+    lastFlightInteractAt = began;
+  }
   function travel(now) {
     if (token !== flightId || STATE.cameraMode !== "bird") return;
     const t = duration ? Math.min(1, (now - began) / duration) : 1;
@@ -3936,6 +4028,8 @@ function flyToTile(tileId, instant = false) {
     if (t >= 1) {
       syncSunShadowAnchor(controls.target.x, controls.target.z, true);
       renderEngine.onCameraProjectionChanged();
+    } else {
+      lastFlightInteractAt = now;
     }
     if (STATE.loopPaused) window.__HUE_VIEWER__.renderNow();
     if (t < 1) requestAnimationFrame(travel);
@@ -3947,7 +4041,7 @@ function flyToTile(tileId, instant = false) {
 // --- Culling Thông Minh: Frustum + Khoảng cách + Khuất tầm nhìn & Ẩn nội thất công trình khác ---
 const _indoorProbeVec = new THREE.Vector3();
 
-function updateTileCulling(forceOcclusion = false) {
+function updateTileCulling(forceOcclusion = false, isInteracting = false) {
   const preset = QUALITY_PRESETS[STATE.quality] || QUALITY_PRESETS.balanced;
   if (STATE.cameraMode === "gta" || STATE.cameraMode === "walk") {
     _indoorProbeVec.set(gtaState.pos.x, gtaState.pos.y + 1.15, gtaState.pos.z);
@@ -3962,6 +4056,7 @@ function updateTileCulling(forceOcclusion = false) {
     indoorProbePos: _indoorProbeVec,
     nowMs: performance.now(),
     forceOcclusion,
+    isInteracting,
   });
 }
 
@@ -4051,9 +4146,9 @@ function renderInspector(tileId) {
 const compassDirVec = new THREE.Vector3();
 let lastCompassUpdate = 0;
 
-function updateLabelsAndCompass(force = false) {
+function updateLabelsAndCompass(force = false, isInteracting = false) {
   const isGround = STATE.cameraMode === "gta" || STATE.cameraMode === "walk";
-  layoutTileLabels(camera, tileObjects, STATE, renderEngine.stats.activeIndoorTileId, force);
+  layoutTileLabels(camera, tileObjects, STATE, renderEngine.stats.activeIndoorTileId, force, isInteracting);
   if (isGround) return;
   const now = performance.now();
   if (!force && now - lastCompassUpdate < 80) return;
@@ -4563,6 +4658,7 @@ function bindUiEvents() {
   renderer.domElement.addEventListener(
     "wheel",
     (e) => {
+      lastInteractAt = performance.now();
       if (STATE.cameraMode === "bird" && Math.abs(e.deltaY) > 4) {
         courtAudio.notifyMotionImpulse("zoom", e.deltaY < 0 ? 1 : -1);
       }
@@ -4687,20 +4783,29 @@ async function captureScenePng() {
   await renderEngine.ensurePostProcessing(QUALITY_PRESETS[STATE.quality], IS_QA_MODE);
   const width = innerWidth, height = innerHeight;
   const previous = renderer.getPixelRatio();
+  const prevInteract = wasInteractingFrame;
+  wasInteractingFrame = false;
+  document.body.classList.remove("is-interacting");
+  renderEngine.postFX?.setInteractiveMode(false);
+  resolutionGovernor.setInteracting(false);
   const gl = renderer.getContext();
   const limit = Math.min(2560, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const ratio = Math.min(limit / Math.max(width, height), Math.max(previous, 2));
   try {
     renderer.setPixelRatio(ratio);
     renderEngine.resizePostProcessing(width, height, ratio);
-    updateTileCulling(true);
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    updateTileCulling(true, false);
+    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true, false);
     return new Promise((resolve, reject) => canvas.toBlob(blob =>
       blob ? resolve(blob) : reject(new Error("Trình duyệt chưa tạo được ảnh PNG.")), "image/png"));
   } finally {
+    wasInteractingFrame = prevInteract;
+    document.body.classList.toggle("is-interacting", prevInteract);
+    renderEngine.postFX?.setInteractiveMode(prevInteract);
+    resolutionGovernor.setInteracting(prevInteract);
     renderer.setPixelRatio(previous);
     renderEngine.resizePostProcessing(width, height, previous);
-    if (STATE.loopPaused) renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    if (STATE.loopPaused) renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true, false);
   }
 }
 
@@ -5120,9 +5225,13 @@ window.__HUE_VIEWER__ = {
     };
   },
   renderNow: () => {
+    wasInteractingFrame = false;
+    document.body.classList.remove("is-interacting");
+    renderEngine.postFX?.setInteractiveMode(false);
+    resolutionGovernor.setInteracting(false);
     syncSceneCsmIfNeeded(true);
-    updateTileCulling(true);
-    updateLabelsAndCompass(true);
+    updateTileCulling(true, false);
+    updateLabelsAndCompass(true, false);
     ue5Engine.updateFrame(0.016, {
       isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),
       wetness: envPhysics ? envPhysics.wetness : 0,
@@ -5130,7 +5239,7 @@ window.__HUE_VIEWER__ = {
       postFX: renderEngine.postFX,
       fogColor: scene.fog.color,
     });
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true, false);
   },
   pauseLoop: (paused) => {
     STATE.loopPaused = Boolean(paused);
@@ -5202,48 +5311,95 @@ function animate(now) {
   requestAnimationFrame(animate);
   if (STATE.loopPaused) { lastTime = now; return; }
   const elapsedMs = now - lastTime;
-  if (
+  const dt = Math.min(elapsedMs / 1000, 0.08);
+  lastTime = now;
+
+  const isGroundMode = STATE.cameraMode === "gta" || STATE.cameraMode === "walk";
+  const isPlayerMoving =
+    isGroundMode &&
+    (walkState.keys.size > 0 ||
+      gtaState.dragging ||
+      touchControlState.lookPointers.size > 0 ||
+      Math.hypot(touchControlState.joyX, touchControlState.joyY) > 0.05);
+  const isFlightActive = now - lastFlightInteractAt < 120;
+  const isInteracting =
+    !IS_QA_MODE &&
+    (isPointerInteracting || isFlightActive || isPlayerMoving || now - lastInteractAt < INTERACT_SETTLE_MS);
+
+  const canGovScale =
     !IS_QA_MODE &&
     (STATE.quality === "balanced" ||
       STATE.quality === "high" ||
       STATE.quality === "cinematic" ||
-      STATE.quality === "ue5") &&
-    resolutionGovernor.sample(elapsedMs)
-  ) {
+      STATE.quality === "ue5");
+
+  let dprUpdated = false;
+  if (isInteracting !== wasInteractingFrame) {
+    wasInteractingFrame = isInteracting;
+    document.body.classList.toggle("is-interacting", isInteracting);
+    renderEngine.postFX?.setInteractiveMode(isInteracting);
+    resolutionGovernor.setInteracting(isInteracting);
+    if (!isInteracting) {
+      scheduleTileCommit();
+      pumpGlbQueue();
+    }
+    if (canGovScale) {
+      const dpr = resolutionGovernor.ratio(QUALITY_PRESETS[STATE.quality].dprMax);
+      if (Math.abs(renderer.getPixelRatio() - dpr) >= 0.02) {
+        renderer.setPixelRatio(dpr);
+        renderEngine.resizePostProcessing(innerWidth, innerHeight, dpr);
+      }
+      dprUpdated = true;
+    }
+  }
+
+  if (!dprUpdated && canGovScale && !isInteracting && resolutionGovernor.sample(elapsedMs)) {
     const dpr = resolutionGovernor.ratio(QUALITY_PRESETS[STATE.quality].dprMax);
     renderer.setPixelRatio(dpr);
     renderEngine.resizePostProcessing(innerWidth, innerHeight, dpr);
   }
-  const dt = Math.min(elapsedMs / 1000, 0.08);
-  lastTime = now;
 
   if (STATE.cameraMode === "bird") {
     touchController?.update(dt);
     controls.update();
-  } else if (STATE.cameraMode === "gta" || STATE.cameraMode === "walk") {
+  } else if (isGroundMode) {
     updatePlayerSimulation(dt);
   }
 
   skyUniforms.uTime.value = now * 0.001;
   huePbr.update(dt);
   const activePreset = QUALITY_PRESETS[STATE.quality] || QUALITY_PRESETS.balanced;
-  if (envPhysics) envPhysics.update(dt, { isQaMode: IS_QA_MODE });
-  if (courtNpcSystem) {
-    courtNpcSystem.update(dt, {
-      cameraMode: STATE.cameraMode,
-      playerPos: gtaState.pos,
-      maxCullDist:
-        STATE.cameraMode === "gta" || STATE.cameraMode === "walk"
-          ? activePreset.gtaCullDist
-          : activePreset.birdCullDist,
-      isQaMode: IS_QA_MODE,
-    });
+
+  // Khi đang xoay camera ở góc nhìn chim: giảm nhịp cập nhật vật lý mưa/NPC xuống ~24Hz, trả lại 60Hz khi dừng
+  let simStepDt = 0;
+  if (STATE.cameraMode === "bird" && isInteracting) {
+    accumEnvNpcDt += dt;
+    if (accumEnvNpcDt >= 0.04) {
+      simStepDt = Math.min(accumEnvNpcDt, 0.12);
+      accumEnvNpcDt = 0;
+    }
+  } else {
+    simStepDt = Math.min(dt + accumEnvNpcDt, 0.12);
+    accumEnvNpcDt = 0;
   }
+
+  if (simStepDt > 0) {
+    if (envPhysics) envPhysics.update(simStepDt, { isQaMode: IS_QA_MODE });
+    if (courtNpcSystem) {
+      courtNpcSystem.update(simStepDt, {
+        cameraMode: STATE.cameraMode,
+        playerPos: gtaState.pos,
+        maxCullDist: isGroundMode ? activePreset.gtaCullDist : activePreset.birdCullDist,
+        isQaMode: IS_QA_MODE,
+      });
+    }
+  }
+
   heritageQuests.updateFrame(now, STATE.cameraMode, gtaState.pos, camera.position);
   updateDynamicNearPlane(camera, controls.target, STATE.cameraMode, IS_QA_MODE, () => {
     renderEngine.onCameraProjectionChanged();
   });
-  updateTileCulling(false);
+  updateTileCulling(false, isInteracting);
   ue5Engine.updateFrame(dt, {
     isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),
     wetness: envPhysics ? envPhysics.wetness : 0,
@@ -5251,14 +5407,13 @@ function animate(now) {
     postFX: renderEngine.postFX,
     fogColor: scene.fog.color,
   });
-  renderEngine.updateCsmAndShadowTrigger(now, IS_QA_MODE, requestShadowUpdate);
-  updateLabelsAndCompass(false);
-  renderEngine.renderSceneFrame(now, IS_QA_MODE, false);
+  renderEngine.updateCsmAndShadowTrigger(now, IS_QA_MODE, requestShadowUpdate, isInteracting);
+  updateLabelsAndCompass(false, isInteracting);
+  renderEngine.renderSceneFrame(now, IS_QA_MODE, false, isInteracting);
 
-  const isGroundPlayer = STATE.cameraMode === "gta" || STATE.cameraMode === "walk";
   const curAudioTile = getCurrentTileAt(
-    isGroundPlayer ? gtaState.pos.x : controls.target.x,
-    isGroundPlayer ? gtaState.pos.z : controls.target.z
+    isGroundMode ? gtaState.pos.x : controls.target.x,
+    isGroundMode ? gtaState.pos.z : controls.target.z
   );
   courtAudio.updateFrame({
     camera,
@@ -5267,7 +5422,7 @@ function animate(now) {
     hour: STATE.hour,
     currentTile: curAudioTile,
     activeIndoorTileId: renderEngine.stats.activeIndoorTileId,
-    player: isGroundPlayer ? gtaState : null,
+    player: isGroundMode ? gtaState : null,
     nowMs: now,
   });
 

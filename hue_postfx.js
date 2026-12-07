@@ -270,6 +270,10 @@ export class HuePostFX {
     this.ue5ScreenPass?.syncSceneState(state);
   }
 
+  setInteractiveMode(active) {
+    this.ue5ScreenPass?.setInteractiveMode(active);
+  }
+
   render() {
     const { renderer, composer } = this;
     const autoReset = renderer.info.autoReset;

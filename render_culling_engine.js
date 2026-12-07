@@ -1045,6 +1045,7 @@ export class HueRenderCullingEngine {
     this._lastShadowCamDir = new THREE.Vector3(0, 0, 1);
     this._lastShadowSunDir = new THREE.Vector3(0, -1, 0);
     this._lastShadowRefreshAt = -1;
+    this._csmPendingSettle = false;
     this._lastCsmMaterialAuditAt = -1;
     this._lastCsmSceneSig = -1;
     this._lastCsmNear = -1;
@@ -1459,21 +1460,31 @@ export class HueRenderCullingEngine {
     }
   }
 
-  updateCsmAndShadowTrigger(nowMs, isQaMode, onRequestShadow) {
+  updateCsmAndShadowTrigger(nowMs, isQaMode, onRequestShadow, isInteracting = false) {
     if (!this.csm || !this.stats.csmActive) return;
 
     this.camera.getWorldDirection(this._camDir);
-    const camMoved = this.camera.position.distanceTo(this._lastShadowCamPos) > 1.8;
+    const camDistMoved = this.camera.position.distanceTo(this._lastShadowCamPos);
+    const camMoved = camDistMoved > 1.8;
+    const camMovedFar = camDistMoved > 32.0;
     const camRotated = this._camDir.dot(this._lastShadowCamDir) < 0.9985;
     const sunMoved = this.csm.lightDirection.distanceTo(this._lastShadowSunDir) > 0.008;
 
-    if (camMoved || camRotated || sunMoved) {
-      if (isQaMode || nowMs - this._lastShadowRefreshAt >= 85) {
+    if (isInteracting && !isQaMode) {
+      if (!sunMoved && (!camMovedFar || nowMs - this._lastShadowRefreshAt < 320)) {
+        if (camMoved || camRotated) this._csmPendingSettle = true;
+        return;
+      }
+    }
+
+    if (camMoved || camRotated || sunMoved || (!isInteracting && this._csmPendingSettle)) {
+      if (isQaMode || (!isInteracting && this._csmPendingSettle) || nowMs - this._lastShadowRefreshAt >= 85) {
         this.csm.update();
         this._lastShadowCamPos.copy(this.camera.position);
         this._lastShadowCamDir.copy(this._camDir);
         this._lastShadowSunDir.copy(this.csm.lightDirection);
         this._lastShadowRefreshAt = nowMs;
+        this._csmPendingSettle = false;
         if (typeof onRequestShadow === "function") {
           onRequestShadow(isQaMode);
         }
@@ -1560,16 +1571,14 @@ export class HueRenderCullingEngine {
     }
   }
 
-  renderSceneFrame(nowMs = performance.now(), isQaMode = false, forceImmediate = false) {
+  renderSceneFrame(nowMs = performance.now(), isQaMode = false, forceImmediate = false, isInteracting = false) {
     if (this.csm && this.stats.csmActive) {
       const sceneSig = this._computeSceneShallowSignature();
       const shouldAuditCsm =
         forceImmediate ||
         this._lastCsmMaterialAuditAt < 0 ||
-        nowMs < this._lastCsmMaterialAuditAt ||
-        nowMs - this._lastCsmMaterialAuditAt >= 200 ||
         sceneSig !== this._lastCsmSceneSig;
-      if (shouldAuditCsm) {
+      if (shouldAuditCsm && (!isInteracting || forceImmediate || this._lastCsmMaterialAuditAt < 0)) {
         this._lastCsmMaterialAuditAt = nowMs;
         this._lastCsmSceneSig = sceneSig;
         const addedCsmCount = this.setupObjectForCsm(this.scene);
@@ -1654,6 +1663,7 @@ export class HueRenderCullingEngine {
     indoorProbePos,
     nowMs = performance.now(),
     forceOcclusion = false,
+    isInteracting = false,
   }) {
     const isGroundMode = cameraMode === "gta" || cameraMode === "walk";
     const maxDist = isGroundMode ? preset.gtaCullDist : preset.birdCullDist;
@@ -1720,12 +1730,13 @@ export class HueRenderCullingEngine {
     // 3. Throttled multi-ray occlusion culling behind closer solid structures
     const camMoved = camPos.distanceTo(this._lastOccludeCamPos) > 0.65;
     const camTurned = this._camDir.dot(this._lastOccludeCamDir) < 0.9988;
+    const occludeIntervalMs = isInteracting ? 220 : 70;
     const shouldRecomputeOcclusion =
       smartCulling &&
       activeOccluders.length > 0 &&
       (forceOcclusion ||
         this._lastOccludeTime < 0 ||
-        ((camMoved || camTurned) && nowMs - this._lastOccludeTime >= 70) ||
+        ((camMoved || camTurned) && nowMs - this._lastOccludeTime >= occludeIntervalMs) ||
         nowMs - this._lastOccludeTime >= 240);
 
     if (!smartCulling) {

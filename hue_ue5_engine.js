@@ -805,15 +805,37 @@ export class UE5LumenScreenPass extends ShaderPass {
     this.camera = camera;
     this.material.depthTest = false;
     this.material.depthWrite = false;
+    this._baseTier = cfg.tier;
+    this._baseParams = new THREE.Vector4(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength);
+    this._interactiveMode = false;
     this._sunWorldTmp = new THREE.Vector3();
     this._camFwdTmp = new THREE.Vector3();
     this._invViewRot = new THREE.Matrix3();
   }
 
+  setInteractiveMode(active) {
+    const next = Boolean(active);
+    this._interactiveMode = next;
+    if (next) {
+      this.uniforms.uQualityTier.value = 0;
+      this.uniforms.uParams.value.set(0, 0, 0, 0);
+    } else {
+      this.uniforms.uQualityTier.value = this._baseTier;
+      this.uniforms.uParams.value.copy(this._baseParams);
+    }
+  }
+
   applyPreset(presetKey) {
     const cfg = UE5_PRESET_CONFIG[presetKey] || UE5_PRESET_CONFIG.cinematic;
-    this.uniforms.uQualityTier.value = cfg.tier;
-    this.uniforms.uParams.value.set(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength);
+    this._baseTier = cfg.tier;
+    this._baseParams.set(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength);
+    if (this._interactiveMode) {
+      this.uniforms.uQualityTier.value = 0;
+      this.uniforms.uParams.value.set(0, 0, 0, 0);
+    } else {
+      this.uniforms.uQualityTier.value = this._baseTier;
+      this.uniforms.uParams.value.copy(this._baseParams);
+    }
     this.uniforms.uFogScatter.value = cfg.fogScatter ?? 0.12;
     this.uniforms.uLumenBounce.value = cfg.lumenBounce ?? 0.44;
   }
