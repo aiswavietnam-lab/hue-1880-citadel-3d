@@ -2315,11 +2315,12 @@ if (npcMatCls == 3) {
       mesh.castShadow = castShadow;
       mesh.receiveShadow = castShadow;
       mesh.count = 0;
+      mesh.visible = false;
       if (tinted) {
         mesh.setColorAt(0, new THREE.Color(0xffffff));
       }
       this.group.add(mesh);
-      return { mesh, tinted, count: 0 };
+      return { mesh, tinted, count: 0, baseCastShadow: Boolean(castShadow), hasNearCaster: false };
     };
 
     const g = this.geos;
@@ -2360,13 +2361,16 @@ if (npcMatCls == 3) {
     };
   }
 
-  _pushInstance(poolKey, matrix, colorObj = null) {
+  _pushInstance(poolKey, matrix, colorObj = null, isNearCaster = false) {
     const p = this.pools[poolKey];
     const idx = p.count;
     if (idx >= p.mesh.instanceMatrix.count) return;
     p.mesh.setMatrixAt(idx, matrix);
     if (p.tinted && colorObj) {
       p.mesh.setColorAt(idx, colorObj);
+    }
+    if (isNearCaster) {
+      p.hasNearCaster = true;
     }
     p.count = idx + 1;
   }
@@ -2464,11 +2468,13 @@ if (npcMatCls == 3) {
     // Reset bộ đếm mảng InstancedMesh
     for (const key in this.pools) {
       this.pools[key].count = 0;
+      this.pools[key].hasNearCaster = false;
     }
 
     const showHandLantern = this.lanternPower > 0.08;
     const cullDist = cameraMode === "bird" ? Math.min(maxCullDist, 760) : Math.min(maxCullDist, 380);
     const cullDistSq = cullDist * cullDist;
+    const shadowCasterDistSq = 95 * 95;
 
     let bestInteractDistSq = 64.0; // Trong vòng 8m hiện thông tin chức danh & hành lễ
     let bestInteractText = null;
@@ -2598,13 +2604,15 @@ if (npcMatCls == 3) {
       if (!isQaMode && !_cullFrustum.intersectsSphere(_npcSphere)) continue;
 
       renderedCount += 1;
-      this._emitNpcPose(npc, stepDt, showHandLantern);
+      this._emitNpcPose(npc, stepDt, showHandLantern, camDistSq <= shadowCasterDistSq);
     }
 
     // Bước 2: Đẩy toàn bộ các mảng InstancedMesh đã nén lên GPU trong 1 lượt
     for (const key in this.pools) {
       const p = this.pools[key];
       p.mesh.count = p.count;
+      p.mesh.visible = p.count > 0;
+      p.mesh.castShadow = p.baseCastShadow && p.hasNearCaster && p.count > 0;
       if (p.count > 0) {
         p.mesh.instanceMatrix.needsUpdate = true;
         if (p.tinted && p.mesh.instanceColor) {
@@ -2617,7 +2625,7 @@ if (npcMatCls == 3) {
     this.nearestGreeting = bestInteractText;
   }
 
-  _emitNpcPose(npc, dt, showHandLantern) {
+  _emitNpcPose(npc, dt, showHandLantern, allowShadowCaster = false) {
     const isGuardStyle = npc.archetype === "guard" || npc.archetype === "captain" || npc.archetype === "bearer";
     const isLady = npc.archetype === "lady";
     const isCivil = npc.archetype === "civil";
@@ -2755,16 +2763,16 @@ if (npcMatCls == 3) {
     _torsoMat.multiplyMatrices(_rootMat, _localMat);
 
     if (isGuardStyle) {
-      this._pushInstance("torsoGuardCloth", _torsoMat, npc.colorObj);
-      this._pushInstance("torsoGuardTrim", _torsoMat);
+      this._pushInstance("torsoGuardCloth", _torsoMat, npc.colorObj, allowShadowCaster);
+      this._pushInstance("torsoGuardTrim", _torsoMat, null, allowShadowCaster);
     } else {
-      this._pushInstance("torsoRobeCloth", _torsoMat, npc.colorObj);
+      this._pushInstance("torsoRobeCloth", _torsoMat, npc.colorObj, allowShadowCaster);
       if (isLady) {
-        this._pushInstance("torsoLadyTrim", _torsoMat);
+        this._pushInstance("torsoLadyTrim", _torsoMat, null, allowShadowCaster);
       } else if (isMartial) {
-        this._pushInstance("torsoMartialTrim", _torsoMat);
+        this._pushInstance("torsoMartialTrim", _torsoMat, null, allowShadowCaster);
       } else {
-        this._pushInstance("torsoCivilTrim", _torsoMat);
+        this._pushInstance("torsoCivilTrim", _torsoMat, null, allowShadowCaster);
       }
     }
 
@@ -2773,17 +2781,17 @@ if (npcMatCls == 3) {
     _partMat.multiplyMatrices(_torsoMat, _localMat);
 
     if (isCivil) {
-      this._pushInstance("headCivil", _partMat);
-      this._pushInstance("hatCivil", _partMat);
+      this._pushInstance("headCivil", _partMat, null, allowShadowCaster);
+      this._pushInstance("hatCivil", _partMat, null, allowShadowCaster);
     } else if (isMartial) {
-      this._pushInstance("headMartial", _partMat);
-      this._pushInstance("hatMartial", _partMat);
+      this._pushInstance("headMartial", _partMat, null, allowShadowCaster);
+      this._pushInstance("hatMartial", _partMat, null, allowShadowCaster);
     } else if (isLady) {
-      this._pushInstance("headClean", _partMat);
-      this._pushInstance("hatLady", _partMat);
+      this._pushInstance("headClean", _partMat, null, allowShadowCaster);
+      this._pushInstance("hatLady", _partMat, null, allowShadowCaster);
     } else {
-      this._pushInstance("headClean", _partMat);
-      this._pushInstance("hatGuard", _partMat);
+      this._pushInstance("headClean", _partMat, null, allowShadowCaster);
+      this._pushInstance("hatGuard", _partMat, null, allowShadowCaster);
     }
 
     // 4. Khớp Tay Trái & Tay Phải (gắn tại (±0.23, 0.48, 0) trên Torso)
@@ -2792,13 +2800,13 @@ if (npcMatCls == 3) {
 
     composeMat(_localMat, -0.228, 0.48, 0, armL_rx, 0, armL_rz);
     _partMat.multiplyMatrices(_torsoMat, _localMat);
-    this._pushInstance(armClothPool, _partMat, npc.colorObj);
-    this._pushInstance(armTrimPool, _partMat);
+    this._pushInstance(armClothPool, _partMat, npc.colorObj, allowShadowCaster);
+    this._pushInstance(armTrimPool, _partMat, null, allowShadowCaster);
 
     composeMat(_localMat, 0.228, 0.48, 0, armR_rx, 0, armR_rz);
     _partMat.multiplyMatrices(_torsoMat, _localMat);
-    this._pushInstance(armClothPool, _partMat, npc.colorObj);
-    this._pushInstance(armTrimPool, _partMat);
+    this._pushInstance(armClothPool, _partMat, npc.colorObj, allowShadowCaster);
+    this._pushInstance(armTrimPool, _partMat, null, allowShadowCaster);
 
     // 5. Khớp Hai Chân (gắn tại (±0.102, 0.86, 0) trên Root để chân luôn chạm đất chuẩn xác kể cả khi cúi vái)
     const legPool = isGuardStyle ? "legGuard" : "legBoot";
@@ -2807,17 +2815,17 @@ if (npcMatCls == 3) {
 
     composeMat(_localMat, -0.102, 0.86, 0, legL_rx, 0, 0);
     _partMat.multiplyMatrices(_rootMat, _localMat);
-    this._pushInstance(legPool, _partMat);
+    this._pushInstance(legPool, _partMat, null, allowShadowCaster);
 
     composeMat(_localMat, 0.102, 0.86, 0, legR_rx, 0, 0);
     _partMat.multiplyMatrices(_rootMat, _localMat);
-    this._pushInstance(legPool, _partMat);
+    this._pushInstance(legPool, _partMat, null, allowShadowCaster);
 
     // 6. Vũ khí & Đạo cụ chức năng
     if (npc.hasSaber) {
       composeMat(_localMat, -0.195, -0.03, 0.02, 0, 0, 0.08);
       _partMat.multiplyMatrices(_torsoMat, _localMat);
-      this._pushInstance("propSaber", _partMat);
+      this._pushInstance("propSaber", _partMat, null, allowShadowCaster);
     }
 
     if (npc.prop === "spear") {
@@ -2828,24 +2836,24 @@ if (npcMatCls == 3) {
       const sPitch = moving ? -0.08 + Math.cos(npc.animPhase) * 0.03 : -0.03 * sal;
       composeMat(_localMat, sx, sy, sz, sPitch, 0, 0);
       _partMat.multiplyMatrices(_rootMat, _localMat);
-      this._pushInstance("propSpear", _partMat);
+      this._pushInstance("propSpear", _partMat, null, allowShadowCaster);
     } else if (npc.prop === "tablet") {
       const bow = npc.bowBlend;
       const ty = THREE.MathUtils.lerp(0.25, 0.54, bow);
       const tz = THREE.MathUtils.lerp(-0.28, -0.34, bow);
       composeMat(_localMat, 0, ty, tz, 0.12 * bow, 0, 0);
       _partMat.multiplyMatrices(_torsoMat, _localMat);
-      this._pushInstance("propTablet", _partMat);
+      this._pushInstance("propTablet", _partMat, null, allowShadowCaster);
     } else if (npc.prop === "scroll") {
       const bow = npc.bowBlend;
       composeMat(_localMat, 0.03, THREE.MathUtils.lerp(0.22, 0.44, bow), -0.26, 0, 0.18, 0.08);
       _partMat.multiplyMatrices(_torsoMat, _localMat);
-      this._pushInstance("propScroll", _partMat);
+      this._pushInstance("propScroll", _partMat, null, allowShadowCaster);
     } else if (npc.prop === "parasol") {
       const sway = moving ? Math.sin(npc.animPhase * 0.5) * 0.025 : 0;
       composeMat(_localMat, 0, 0.90, -0.20, -0.22, 0, sway);
       _partMat.multiplyMatrices(_rootMat, _localMat);
-      this._pushInstance("propParasol", _partMat);
+      this._pushInstance("propParasol", _partMat, null, allowShadowCaster);
     }
 
     if (carryingLantern) {

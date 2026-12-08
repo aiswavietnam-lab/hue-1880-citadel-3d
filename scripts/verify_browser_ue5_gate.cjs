@@ -42,10 +42,14 @@ const MIME_TYPES = {
 const TILE_QA_VIEWS = {
   T01: { mode: 'orbit', planX: 0, planY: -255, planZ: 0, yaw: 0.42, pitch: -0.28, dist: 58, hour: 9.5 },
   T03: { mode: 'orbit', planX: 0, planY: -74, planZ: 0, yaw: 0.52, pitch: -0.22, dist: 38, hour: 9.5 },
+  T03_CLOSE: { mode: 'walk', planX: 11, planY: -86, planZ: 1.5, yaw: 0.42, hour: 9.5 },
+  T04: { mode: 'orbit', planX: 0, planY: 0, planZ: 0, yaw: 0.45, pitch: -0.22, dist: 52, hour: 9.5 },
   T13: { mode: 'orbit', planX: -315, planY: -65, planZ: 0, yaw: 0.6, pitch: -0.22, dist: 42, hour: 9.5 },
   T15: { mode: 'orbit', planX: 135, planY: 165, planZ: 0, yaw: 0.55, pitch: -0.22, dist: 40, hour: 9.5 },
   T17: { mode: 'orbit', planX: -255, planY: -280, planZ: 0, yaw: 0.5, pitch: -0.2, dist: 36, hour: 9.5 },
   T18: { mode: 'orbit', planX: 255, planY: -280, planZ: 0, yaw: -0.5, pitch: -0.2, dist: 36, hour: 9.5 },
+  T19: { mode: 'orbit', planX: -595, planY: -15, planZ: 0, yaw: 0.45, pitch: -0.35, dist: 165, hour: 9.5 },
+  T21: { mode: 'orbit', planX: 590, planY: 145, planZ: 0, yaw: -0.45, pitch: -0.38, dist: 195, hour: 9.5 },
   T28: { mode: 'orbit', planX: 0, planY: -495, planZ: 0, yaw: 0.48, pitch: -0.22, dist: 46, hour: 9.5 },
   T29: { mode: 'orbit', planX: 0, planY: -720, planZ: 0, yaw: 0.52, pitch: -0.24, dist: 65, hour: 17.75 },
   T30: { mode: 'orbit', planX: 0, planY: -1060, planZ: 0, yaw: 0.45, pitch: -0.24, dist: 72, hour: 9.5 },
@@ -196,6 +200,7 @@ async function main() {
   assert.ok(chromeExe, 'Không tìm thấy Google Chrome');
 
   const { server, baseUrl } = await startStaticServer(REPO);
+  fs.mkdirSync(path.join(REPO, 'logs'), { recursive: true });
   const tmpDir = fs.mkdtempSync(path.join(REPO, 'logs', 'pw-tmp-'));
   let browser;
   const report = {
@@ -329,6 +334,32 @@ async function main() {
       assert.ok(walkCheck.charDot >= 0.999, `charDot=${walkCheck.charDot} < 0.999`);
       report.checks.walkCheck = walkCheck;
 
+      // Đo FPS thực tế trung bình trên 8 khung trước khi dừng vòng lặp
+      const ue5Perf = await page.evaluate(async () => {
+        const times = [];
+        await new Promise((resolve) => {
+          let count = 0;
+          const step = (ts) => {
+            times.push(ts);
+            count += 1;
+            if (count >= 9) resolve();
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+        const totalMs = times.length >= 2 ? times[times.length - 1] - times[0] : 0;
+        const avgFps = totalMs > 0 ? Number((((times.length - 1) * 1000) / totalMs).toFixed(2)) : 0;
+        const st = window.__HUE_VIEWER__.getStats();
+        return {
+          avgFps,
+          drawCalls: st.drawCalls,
+          triangles: st.triangles,
+          pbrMaterials: st.pbrMaterials,
+          nonCsmStdCount: st.nonCsmStdCount ?? null,
+        };
+      });
+      report.checks.ue5Perf = ue5Perf;
+
       // Chụp ảnh đối chiếu 1-1 cho focusTiles (nếu có) hoặc tổng thể ở chế độ bird (focusTile cố định 0.0px shift)
       const shotTargets = focusTiles.length ? focusTiles : ['T04'];
       await page.evaluate(() => {
@@ -338,24 +369,37 @@ async function main() {
       });
       for (const tid of shotTargets) {
         const view = TILE_QA_VIEWS[tid];
-        await page.evaluate(({ view, tid }) => {
+        const shotStats = await page.evaluate(({ view, tid }) => {
           const v = window.__HUE_VIEWER__;
           v.setTimeOfDay(view?.hour ?? 9.5);
-          v.focusTile(tid);
+          if (view?.mode === 'walk') {
+            v.teleportHalfLifeToPlan(view.planX, view.planY, view.planZ ?? 0, view.yaw ?? 0);
+          } else {
+            v.setCameraMode('bird');
+            v.focusTile(tid);
+          }
+          v.setHudVisible(false);
           v.renderNow();
+          const st = v.getStats();
+          return {
+            drawCalls: st.drawCalls,
+            triangles: st.triangles,
+            pbrMaterials: st.pbrMaterials,
+            nonCsmStdCount: st.nonCsmStdCount ?? null,
+          };
         }, { view, tid });
         await page.waitForTimeout(250);
         const pngBuf = await page.locator('#webgl-canvas').screenshot({ type: 'png' });
         const outPath = path.join(args['shot-dir'], `${tid}_${args.tag}.jpg`);
         const imgStats = savePngBufferAsJpgQ95(pngBuf, outPath);
         assert.ok(imgStats.stddev > 4.0, `Ảnh ${tid} quá phẳng/đen (stddev=${imgStats.stddev})`);
-        report.shots.push({ tileId: tid, path: outPath, ...imgStats });
+        report.shots.push({ tileId: tid, path: outPath, ...imgStats, ...shotStats });
       }
 
       assert.deepEqual(errs, [], 'Lỗi UE5 mode: ' + JSON.stringify(errs));
       report.checks.ue5Mode = ue5Stats;
       await ctx.close();
-      console.log(`[PASS] 2. UE5 mode: postFX=true, forwardDot=${walkCheck.forwardDot}, shots=${report.shots.length}`);
+      console.log(`[PASS] 2. UE5 mode: postFX=true, drawCalls=${ue5Perf.drawCalls}, fps=${ue5Perf.avgFps}, forwardDot=${walkCheck.forwardDot}, shots=${report.shots.length}`);
     }
 
     // 3. Kiểm định Mobile 390x844 & Xoay điện thoại 360° Quaternion không khóa trục
@@ -403,7 +447,11 @@ async function main() {
     }
 
     report.status = 'PASS';
-    console.log('ALL BROWSER UE5 GATE CHECKS PASSED (100%)!');
+    report.finishedAt = new Date().toISOString();
+    const reportPath = path.join(args['shot-dir'], `gate_report_${args.tag}.json`);
+    fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf-8');
+    console.log(`ALL BROWSER UE5 GATE CHECKS PASSED (100%)! Report: ${reportPath}`);
   } finally {
     if (browser) await browser.close().catch(() => {});
     server.close();

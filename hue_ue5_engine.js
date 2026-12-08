@@ -301,6 +301,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
   uniform vec4 uEnvState; // x = wetness, y = sunElevDeg, z = lanternPower, w = timeSec
   uniform float uFogScatter;
   uniform float uLumenBounce;
+  uniform float uInteractMix;
 
   float ue5Sat(float x) {
     return clamp(x, 0.0, 1.0);
@@ -352,7 +353,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
     return max(vec3(v), ((v * a + b) * v + c) * v);
   }
 
-  float ue5SampleGodRays(vec2 uv, float ign) {
+  float ue5SampleGodRays(vec2 uv, float ign, float interactEase) {
     if (uParams.w <= 0.004 || !(uSunScreen.z > 0.02) || uEnvState.y < -2.5) return 0.0;
     float sunX = (uSunScreen.x >= -10.0 && uSunScreen.x <= 10.0) ? uSunScreen.x : 0.5;
     float sunY = (uSunScreen.y >= -10.0 && uSunScreen.y <= 10.0) ? uSunScreen.y : 0.5;
@@ -362,20 +363,26 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
     float radialMask = exp(-distToSun * 2.15) * ue5Sat(uSunScreen.z * 1.35);
     if (radialMask < 0.008) return 0.0;
 
-    vec2 stepUv = delta / 10.0;
+    bool fastMode = uInteractMix > 0.55;
+    float stepCount = fastMode ? 5.0 : 10.0;
+    vec2 stepUv = delta / stepCount;
     vec2 marchUv = uv + stepUv * ign;
     float accum = 0.0;
     float weight = 1.0;
+    float decay = fastMode ? 0.8281 : 0.91;
     for (int i = 0; i < 10; i++) {
+      if (fastMode && i >= 5) break;
       if (marchUv.x >= 0.002 && marchUv.x <= 0.998 && marchUv.y >= 0.002 && marchUv.y <= 0.998) {
         float sd = texture2D(tDepth, marchUv).r;
         float skyOpen = smoothstep(0.9985, 0.9999, sd);
         accum += skyOpen * weight;
       }
       marchUv += stepUv;
-      weight *= 0.91;
+      weight *= decay;
     }
-    return clamp((accum / 6.5) * radialMask * uParams.w, 0.0, 1.0);
+    float normDiv = fastMode ? 3.40 : 6.50;
+    float interactGain = mix(1.0, 0.58, interactEase);
+    return clamp((accum / normDiv) * radialMask * uParams.w * interactGain, 0.0, 1.0);
   }
 
   void main() {
@@ -384,9 +391,10 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
     vec3 col = ue5SafeHdr(sceneCol.rgb, 16.0);
     float rawDepth = clamp(texture2D(tDepth, vUv).r, 0.0, 1.0);
     float ign = ue5Ign(gl_FragCoord.xy);
+    float interactEase = smoothstep(0.0, 1.0, clamp(uInteractMix, 0.0, 1.0));
 
     // 1. Tia nắng thể tích (Volumetric God-Rays) chiếu qua mái điện, cổng Ngọ Môn và tán cây
-    float godRay = ue5SampleGodRays(vUv, ign);
+    float godRay = ue5SampleGodRays(vUv, ign, interactEase);
 
     // Nếu là điểm ảnh bầu trời xa vô cực -> cộng tia nắng mảnh tuyến tính rồi xuất qua UnrealBloomPass + OutputPass (AgX)
     if (rawDepth >= 0.99985) {
@@ -428,13 +436,15 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
       float occSum = 0.0;
       float rotBase = ign * 6.2831853;
       float invRange = 1.0 / max(worldRadius * 1.85, 0.5);
+      bool aoFast = uInteractMix > 0.5;
+      int aoCount = aoFast ? 3 : (uQualityTier >= 2.5 ? 8 : (uQualityTier >= 1.5 ? 6 : 4));
+      float aoCountF = float(aoCount);
 
       for (int i = 0; i < 8; i++) {
-        if (uQualityTier < 1.5 && i >= 4) break;
-        if (uQualityTier < 2.5 && i >= 6) break;
+        if (i >= aoCount) break;
 
         float fi = float(i);
-        float fracStep = (fi + 0.35 + 0.45 * fract(ign * 3.7 + fi * 0.618)) / (uQualityTier >= 2.5 ? 8.0 : uQualityTier >= 1.5 ? 6.0 : 4.0);
+        float fracStep = (fi + 0.35 + 0.45 * fract(ign * 3.7 + fi * 0.618)) / aoCountF;
         float ang = rotBase + fi * 2.3999632; // góc vàng Fibonacci rải đều 360°
         vec2 dir2 = vec2(cos(ang), sin(ang));
         vec2 sUv = vUv + dir2 * uTexel * max(1.25, pixRadius * fracStep);
@@ -445,9 +455,10 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
             vec3 sP = ue5ReconstructViewPos(sUv, sRaw);
             vec3 diff = sP - P;
             float dLen = length(diff);
-            if (dLen > 0.015) {
+            float gtaoMinLen = max(0.024, distZ * 0.00038);
+            if (dLen > gtaoMinLen) {
               vec3 hDir = diff / dLen;
-              float ndh = dot(N_view, hDir) - 0.065;
+              float ndh = dot(N_view, hDir) - (0.068 + distZ * 0.00014);
               float rangeFalloff = ue5Sat(1.0 - dLen * invRange);
               float thickGuard = 1.0 - smoothstep(worldRadius * 1.4, worldRadius * 3.6, abs(diff.z));
               occSum += ue5Sat(ndh) * rangeFalloff * thickGuard;
@@ -456,11 +467,12 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
         }
       }
 
-      float sampleDiv = uQualityTier >= 2.5 ? 4.2 : uQualityTier >= 1.5 ? 3.2 : 2.2;
+      float sampleDiv = aoFast ? 1.62 : (uQualityTier >= 2.5 ? 4.2 : (uQualityTier >= 1.5 ? 3.2 : 2.2));
       float nearToMid = 1.0 - smoothstep(170.0, 580.0, distZ);
       float midFloor = 0.48 * (1.0 - smoothstep(420.0, 580.0, distZ));
       float distAtten = max(nearToMid, midFloor);
-      float rawOcc = ue5Sat((occSum / sampleDiv) * uParams.x * distAtten);
+      float aoInteractGain = mix(1.0, 0.86, interactEase);
+      float rawOcc = ue5Sat((occSum / sampleDiv) * uParams.x * distAtten * aoInteractGain);
       float visibility = 1.0 - rawOcc * 0.72;
 
       // Bảo toàn tỉ lệ sắc độ trên giá trị HDR > 1.0 (chống clip màu)
@@ -472,7 +484,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
       // Bổ sung ánh dội ấm Lumen từ sân gạch vào các khe góc kiến trúc & gầm mái Trùng thiềm
       float bounceZone = (1.0 - visibility) * visibility * (1.0 - smoothstep(1.5, 20.0, P_world.y));
       vec3 bounceLum = min(
-        estAlbedo * max(uGroundBounce, vec3(0.0)) * (bounceZone * max(uLumenBounce, 0.0) * 0.44),
+        estAlbedo * max(uGroundBounce, vec3(0.0)) * (bounceZone * max(uLumenBounce, 0.0) * 0.44 * aoInteractGain),
         vec3(0.45)
       );
       col += bounceLum;
@@ -481,17 +493,19 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
     // 4. UE5 Screen-Space Contact Shadows (SSCS — bóng tiếp xúc vi mô dưới chân cột, con tiện lan can, bờ mái, bậc đá, NPC)
     vec3 sunDirW = ue5SafeNormalize(uSunDirWorld, vec3(0.0, 1.0, 0.0));
     vec3 sunDirV = ue5SafeNormalize(uSunDirView, vec3(0.0, 1.0, 0.0));
-    if (uQualityTier >= 1.5 && uParams.y > 0.01 && distZ < 292.0 && uEnvState.y > 1.5) {
+    if (uQualityTier >= 1.5 && uParams.y > 0.01 && distZ < 178.0 && uEnvState.y > 1.5) {
       float sunFacing = dot(N_world, sunDirW);
       if (sunFacing > -0.05) {
         float sscsLen = clamp(0.48 + distZ * 0.0055, 0.48, 2.2);
-        float numSteps = (uQualityTier >= 2.5) ? 9.0 : 7.0;
+        bool sscsFast = uInteractMix > 0.5;
+        int sscsCount = sscsFast ? 4 : ((uQualityTier >= 2.5) ? 9 : 7);
+        float numSteps = float(sscsCount);
         float stepLen = sscsLen / numSteps;
         float shadowHit = 0.0;
-        float minBias = 0.008 + distZ * 0.00018;
+        float minBias = 0.016 + distZ * 0.00045 + distZ * distZ * 0.0000042;
         float nearGuard = max(uNear, 1e-4);
         for (int s = 1; s <= 9; s++) {
-          if (uQualityTier < 2.5 && s > 7) break;
+          if (s > sscsCount) break;
           float tRay = (float(s) - 0.45 + 0.7 * ign) * stepLen;
           vec3 qView = P + sunDirV * tRay;
           if (qView.z > -nearGuard) break;
@@ -511,8 +525,9 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
           }
         }
         if (shadowHit > 0.001) {
-          float fadeDist = 1.0 - smoothstep(130.0, 290.0, distZ);
-          float contactMask = ue5Sat(shadowHit * uParams.y * fadeDist * 0.46);
+          float fadeDist = 1.0 - smoothstep(75.0, 175.0, distZ);
+          float sscsInteractGain = mix(1.0, 0.48, interactEase);
+          float contactMask = ue5Sat(shadowHit * uParams.y * fadeDist * 0.46 * sscsInteractGain);
           float colPeak = max(col.r, max(col.g, col.b));
           float hdrEmitKeep = smoothstep(1.25, 3.2, colPeak);
           contactMask *= (1.0 - hdrEmitKeep * 0.55);
@@ -550,8 +565,13 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
           float hitTravel = travel;
           float hitStepIdx = 0.0;
           float ssrNear = max(uNear, 1e-4);
+          bool ssrFast = uInteractMix > 0.5;
+          int ssrSteps = ssrFast ? 6 : 12;
+          float ssrGrowth = ssrFast ? 1.95 : 1.38;
+          int ssrRefineSteps = ssrFast ? 1 : 3;
 
           for (int r = 0; r < 12; r++) {
+            if (r >= ssrSteps) break;
             vec3 rPos = P + R_view * travel;
             if (rPos.z > -ssrNear) break;
             vec4 rClip = uProjMatrix * vec4(rPos, 1.0);
@@ -575,13 +595,14 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
               }
             }
             prevTravel = travel;
-            travel *= 1.38;
+            travel *= ssrGrowth;
           }
 
           if (hitFound) {
             float loT = prevTravel;
             float hiT = hitTravel;
             for (int b = 0; b < 3; b++) {
+              if (b >= ssrRefineSteps) break;
               float midT = 0.5 * (loT + hiT);
               vec3 mPos = P + R_view * midT;
               if (mPos.z > -ssrNear) {
@@ -611,7 +632,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
             }
             vec2 border = smoothstep(vec2(0.01), vec2(0.11), hitUv) * (1.0 - smoothstep(vec2(0.89), vec2(0.99), hitUv));
             float distFadeSsr = 1.0 - smoothstep(220.0, 360.0, distZ);
-            hitWeight = border.x * border.y * (1.0 - hitStepIdx / 14.0) * distFadeSsr;
+            hitWeight = border.x * border.y * (1.0 - hitStepIdx / (float(ssrSteps) + 2.0)) * distFadeSsr;
           }
 
           if (hitWeight > 0.01) {
@@ -633,6 +654,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
               float surfaceGain = mix(0.24, 0.38, flatFactor) * wetRamp;
               ssrMix = ue5Sat(hitWeight * fresnel * surfaceGain * uParams.z);
             }
+            ssrMix *= mix(1.0, 0.45, interactEase);
             col = mix(col, ssrCol, ssrMix);
           }
         }
@@ -798,6 +820,7 @@ export class UE5LumenScreenPass extends ShaderPass {
         uEnvState: { value: new THREE.Vector4(0, 35, 0, 0) },
         uFogScatter: { value: cfg.fogScatter ?? 0.16 },
         uLumenBounce: { value: cfg.lumenBounce ?? 0.56 },
+        uInteractMix: { value: 0.0 },
       },
       vertexShader: VERT_SCREEN_QUAD,
       fragmentShader: FRAG_UE5_LUMEN_SCREEN,
@@ -808,43 +831,81 @@ export class UE5LumenScreenPass extends ShaderPass {
     this._baseTier = cfg.tier;
     this._baseParams = new THREE.Vector4(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength);
     this._interactiveMode = false;
+    this._interactMix = 0.0;
+    this._targetInteractMix = 0.0;
+    this._steppedSinceSetInteractive = true;
     this._sunWorldTmp = new THREE.Vector3();
     this._camFwdTmp = new THREE.Vector3();
     this._invViewRot = new THREE.Matrix3();
   }
 
-  setInteractiveMode(active) {
+  setInteractiveMode(active, immediate = false) {
     const next = Boolean(active);
+    const prev = this._interactiveMode;
     this._interactiveMode = next;
-    if (next) {
-      this.uniforms.uQualityTier.value = 0;
-      this.uniforms.uParams.value.set(0, 0, 0, 0);
-    } else {
-      this.uniforms.uQualityTier.value = this._baseTier;
-      this.uniforms.uParams.value.copy(this._baseParams);
+    this._targetInteractMix = next ? 1.0 : 0.0;
+    this._steppedSinceSetInteractive = false;
+    // Bảo toàn uQualityTier & uParams để giữ 100% AgX, Lumen & tránh nháy sáng/AO đột ngột; pha mượt qua uInteractMix
+    this.uniforms.uQualityTier.value = this._baseTier;
+    this.uniforms.uParams.value.copy(this._baseParams);
+    if (immediate || (!next && !prev)) {
+      this._interactMix = this._targetInteractMix;
+      this.uniforms.uInteractMix.value = this._interactMix;
+      this._steppedSinceSetInteractive = true;
     }
+  }
+
+  stepInteractMix(dt, { isQaMode = false, snap = false } = {}) {
+    this._steppedSinceSetInteractive = true;
+    if (isQaMode) {
+      this._interactiveMode = false;
+      this._targetInteractMix = 0.0;
+      this._interactMix = 0.0;
+      this.uniforms.uInteractMix.value = 0.0;
+      return;
+    }
+    if (snap) {
+      this._interactMix = this._targetInteractMix;
+      this.uniforms.uInteractMix.value = this._interactMix;
+      return;
+    }
+    const step = Math.min(Math.max(Number.isFinite(dt) ? dt : 0.016, 0.0), 0.1);
+    const target = this._targetInteractMix;
+    const cur = this._interactMix;
+    if (Math.abs(target - cur) <= 1e-3) {
+      this._interactMix = target;
+    } else {
+      // Lên nhanh (~18/s) khi bắt đầu xoay để giữ FPS cao, hạ êm (~6/s trong ~200ms) khi dừng xoay
+      const rate = target > cur ? 18.0 : 6.0;
+      const delta = rate * step;
+      this._interactMix = target > cur ? Math.min(target, cur + delta) : Math.max(target, cur - delta);
+      if (Math.abs(target - this._interactMix) <= 0.005) {
+        this._interactMix = target;
+      }
+    }
+    this.uniforms.uInteractMix.value = this._interactMix;
   }
 
   applyPreset(presetKey) {
     const cfg = UE5_PRESET_CONFIG[presetKey] || UE5_PRESET_CONFIG.cinematic;
     this._baseTier = cfg.tier;
     this._baseParams.set(cfg.aoStrength, cfg.sscsStrength, cfg.ssrStrength, cfg.godRayStrength);
-    if (this._interactiveMode) {
-      this.uniforms.uQualityTier.value = 0;
-      this.uniforms.uParams.value.set(0, 0, 0, 0);
-    } else {
-      this.uniforms.uQualityTier.value = this._baseTier;
-      this.uniforms.uParams.value.copy(this._baseParams);
-    }
+    this.uniforms.uQualityTier.value = this._baseTier;
+    this.uniforms.uParams.value.copy(this._baseParams);
     this.uniforms.uFogScatter.value = cfg.fogScatter ?? 0.12;
     this.uniforms.uLumenBounce.value = cfg.lumenBounce ?? 0.44;
+    if (!this._interactiveMode) {
+      this._targetInteractMix = 0.0;
+      this._interactMix = 0.0;
+      this.uniforms.uInteractMix.value = 0.0;
+    }
   }
 
   setSize(width, height) {
     this.uniforms.uTexel.value.set(1 / Math.max(1, width), 1 / Math.max(1, height));
   }
 
-  syncSceneState({ sunElevDeg = 35, fogColor = null, timeSec = 0 } = {}) {
+  syncSceneState({ sunElevDeg = 35, fogColor = null, timeSec = 0, dt = null, isQaMode = false, snap = false } = {}) {
     const u = this.uniforms;
     u.uSunDirWorld.value.copy(ue5Uniforms.uUe5SunDir.value).normalize();
     u.uSunColor.value.copy(ue5Uniforms.uUe5SunColor.value);
@@ -857,9 +918,20 @@ export class UE5LumenScreenPass extends ShaderPass {
       ue5Uniforms.uUe5LanternPower.value,
       timeSec % 1000.0
     );
+    if (isQaMode) {
+      this.stepInteractMix(0, { isQaMode: true });
+    } else if (dt !== null && Number.isFinite(dt)) {
+      const shouldSnap = Boolean(snap) || (dt >= 0.045 && !this._interactiveMode);
+      this.stepInteractMix(dt, { isQaMode: false, snap: shouldSnap });
+    }
   }
 
   render(renderer, writeBuffer, readBuffer) {
+    if (!this._interactiveMode && !this._steppedSinceSetInteractive && this._interactMix > 0.0) {
+      this._interactMix = 0.0;
+      this.uniforms.uInteractMix.value = 0.0;
+    }
+    this._steppedSinceSetInteractive = false;
     const cam = this.camera;
     const u = this.uniforms;
     u.tDepth.value = readBuffer.depthTexture;
@@ -1011,7 +1083,7 @@ export class HueUE5LightingEngine {
     this.targetExposure = THREE.MathUtils.clamp(baseExp, 0.85, 1.42);
   }
 
-  updateFrame(dt, { isIndoor = false, wetness = null, isQaMode = false, postFX = null, fogColor = null } = {}) {
+  updateFrame(dt, { isIndoor = false, wetness = null, isQaMode = false, postFX = null, fogColor = null, snap = false } = {}) {
     const step = Math.min(Math.max(dt, 0.001), 0.1);
     this.simTime += step;
     if (wetness !== null && Number.isFinite(wetness)) {
@@ -1031,6 +1103,9 @@ export class HueUE5LightingEngine {
         sunElevDeg: this.sunElevDeg,
         fogColor,
         timeSec: this.simTime,
+        dt: step,
+        isQaMode,
+        snap,
       });
     }
   }

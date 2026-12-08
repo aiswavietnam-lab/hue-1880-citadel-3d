@@ -46,127 +46,127 @@
   "total_tiles": 30,
   "last_sync_backend": "cli",
   "last_sync_applied_files": 8,
-  "last_sync_utc": "2026-12-04T13:40:35.761263+00:00",
+  "last_sync_utc": "2026-12-08T14:01:26+00:00",
   "tile_versions": {
     "T01": {
-      "version": 35,
-      "sha256_12": "7273887eb029"
+      "version": 36,
+      "sha256_12": "f8673fb99ede"
     },
     "T02": {
-      "version": 33,
-      "sha256_12": "e03777ae8e03"
+      "version": 34,
+      "sha256_12": "b653428b0b25"
     },
     "T03": {
-      "version": 34,
-      "sha256_12": "61afdbf9adcd"
+      "version": 35,
+      "sha256_12": "a09154cb3959"
     },
     "T04": {
-      "version": 33,
-      "sha256_12": "60ede280c2fe"
+      "version": 34,
+      "sha256_12": "96d8494e1711"
     },
     "T05": {
-      "version": 49,
-      "sha256_12": "ed3d662ceb0c"
+      "version": 50,
+      "sha256_12": "878d1a3bc1cc"
     },
     "T06": {
-      "version": 34,
-      "sha256_12": "47672b8ca8d6"
+      "version": 35,
+      "sha256_12": "be5a05637a20"
     },
     "T07": {
-      "version": 33,
-      "sha256_12": "6df474d72bd4"
+      "version": 34,
+      "sha256_12": "274bcce93113"
     },
     "T08": {
-      "version": 33,
-      "sha256_12": "458227c6707d"
+      "version": 34,
+      "sha256_12": "70ec128050b9"
     },
     "T09": {
-      "version": 33,
-      "sha256_12": "739f97a635b0"
+      "version": 34,
+      "sha256_12": "8d10841a893d"
     },
     "T10": {
-      "version": 33,
-      "sha256_12": "5d53ca94e303"
+      "version": 34,
+      "sha256_12": "fb18c683b7af"
     },
     "T11": {
-      "version": 33,
-      "sha256_12": "a4cc8cb2931c"
+      "version": 34,
+      "sha256_12": "4704004faf3e"
     },
     "T12": {
-      "version": 34,
-      "sha256_12": "833f956bc7cc"
+      "version": 35,
+      "sha256_12": "99c036dcf7f6"
     },
     "T13": {
-      "version": 34,
-      "sha256_12": "cc3a4d018213"
+      "version": 35,
+      "sha256_12": "f958c8abaae3"
     },
     "T14": {
-      "version": 34,
-      "sha256_12": "1479cb39c506"
+      "version": 35,
+      "sha256_12": "52beb0aaf34e"
     },
     "T15": {
-      "version": 34,
-      "sha256_12": "b6cf8f5be205"
+      "version": 35,
+      "sha256_12": "49b52fcfdae4"
     },
     "T16": {
-      "version": 52,
-      "sha256_12": "138834e2cce3"
+      "version": 53,
+      "sha256_12": "fff5d6b95239"
     },
     "T17": {
-      "version": 48,
-      "sha256_12": "145e150a3c03"
+      "version": 49,
+      "sha256_12": "129adfdf2227"
     },
     "T18": {
-      "version": 48,
-      "sha256_12": "238808e569c1"
+      "version": 49,
+      "sha256_12": "961b9fbc2aa9"
     },
     "T19": {
-      "version": 59,
-      "sha256_12": "fdb71f17bd8b"
+      "version": 60,
+      "sha256_12": "7702b5e4e03d"
     },
     "T20": {
-      "version": 59,
-      "sha256_12": "0ea49ddf61c0"
+      "version": 60,
+      "sha256_12": "b8c44543fce5"
     },
     "T21": {
-      "version": 59,
-      "sha256_12": "4c4627aceef3"
+      "version": 60,
+      "sha256_12": "dfcf563024ab"
     },
     "T22": {
-      "version": 33,
-      "sha256_12": "2da8f6caca7e"
+      "version": 34,
+      "sha256_12": "587681d97669"
     },
     "T23": {
-      "version": 33,
-      "sha256_12": "b2c105b6a682"
+      "version": 34,
+      "sha256_12": "4f7f509ed2aa"
     },
     "T24": {
-      "version": 48,
-      "sha256_12": "7137aa98965d"
+      "version": 49,
+      "sha256_12": "7ac08be9067c"
     },
     "T25": {
-      "version": 33,
-      "sha256_12": "97ff76201d72"
+      "version": 34,
+      "sha256_12": "f31b738ede40"
     },
     "T26": {
-      "version": 33,
-      "sha256_12": "77742319c9f7"
+      "version": 34,
+      "sha256_12": "3030e8095346"
     },
     "T27": {
-      "version": 33,
-      "sha256_12": "64bb75b9e3bd"
+      "version": 34,
+      "sha256_12": "2ac8995070b0"
     },
     "T28": {
-      "version": 33,
-      "sha256_12": "b00b92ff38e5"
+      "version": 34,
+      "sha256_12": "08eac807f283"
     },
     "T29": {
-      "version": 34,
-      "sha256_12": "763499907b32"
+      "version": 35,
+      "sha256_12": "f21d69586f43"
     },
     "T30": {
-      "version": 34,
-      "sha256_12": "7b5adae29551"
+      "version": 35,
+      "sha256_12": "3078ee88698a"
     }
   }
 }

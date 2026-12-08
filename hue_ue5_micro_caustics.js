@@ -136,12 +136,42 @@ export const LACQUER_MICRO_RELIEF_GLSL = /* glsl */ `
       );
     }
 
-    if (metalness > 0.35 && (microMask > 0.01 || roofRibMask > 0.01)) {
-      vec3 goldSun = normalize(uUe5SunDir);
-      float sunWarm = clamp(dot(wn, goldSun) * 0.5 + 0.5, 0.0, 1.0) * smoothstep(0.65, 0.08, max(goldSun.y, 0.02));
-      float goldWeight = max(microMask, roofRibMask * 0.45);
-      diffuseColor.rgb *= mix(1.0, 1.08, microMask * (0.5 + lacquerGrain));
-      diffuseColor.rgb += uUe5SunColor * vec3(0.06, 0.042, 0.012) * sunWarm * (0.4 + 0.6 * goldWeight);
+    // Ánh kim thếp vàng quỳ & sơn son cung đình góc nghiêng (Grazing Fresnel Gold Glint)
+    vec3 glintSun = hueSafeNorm(uUe5SunDir, vec3(0.0, 1.0, 0.0));
+    vec3 glintView = hueSafeNorm(cameraPosition - vHueWPos, vec3(0.0, 1.0, 0.0));
+    float glintNdv = clamp(abs(dot(wn, glintView)), 0.0, 1.0);
+    float grazingFresnel = pow(max(1.0 - glintNdv, 1e-4), 3.4);
+    float sunWrap = clamp(dot(wn, glintSun) * 0.5 + 0.5, 0.0, 1.0);
+    float sunDayVis = smoothstep(-0.08, 0.24, glintSun.y);
+    float goldWarmBand = smoothstep(0.75, 0.08, max(glintSun.y, 0.02));
+    float glintRange = (1.0 - smoothstep(18.0, 95.0, microDist)) * microQual;
+
+    if (metalness > 0.35 && (microMask > 0.01 || roofRibMask > 0.01 || glintRange > 0.01)) {
+      float goldFoilMask = smoothstep(0.76, 0.94, metalness);
+      float foilSheetVar = hueValueNoise(vHueWPos.xz * 7.4 + vHueWPos.y * 9.2);
+      float foilBeatMicro = (hueValueNoise(vHueWPos.xz * 24.0 + vHueWPos.y * 28.0) - 0.5) * microMask;
+      float glintWeight = max(max(microMask, roofRibMask * 0.45), glintRange * 0.72);
+
+      vec3 royalGoldTint = mix(vec3(1.04, 0.99, 0.90), vec3(1.12, 1.00, 0.76), goldFoilMask);
+      diffuseColor.rgb *= mix(vec3(1.0), royalGoldTint * (1.0 + (foilSheetVar - 0.5) * 0.09 * microMask + foilBeatMicro * 0.06), glintWeight);
+
+      vec3 imperialGoldGlint = mix(vec3(0.11, 0.075, 0.025), vec3(0.24, 0.165, 0.045), goldFoilMask);
+      float glintLobe = grazingFresnel * (0.38 + 0.62 * sunWrap) * (0.35 + 0.65 * sunDayVis) * glintRange;
+      diffuseColor.rgb += uUe5SunColor * imperialGoldGlint * (glintLobe + 0.28 * sunWrap * goldWarmBand * glintWeight);
+
+      roughnessFactor = clamp(
+        roughnessFactor * mix(1.0, 0.76 - 0.10 * goldFoilMask, grazingFresnel * glintRange) + foilBeatMicro * 0.035,
+        0.06,
+        1.0
+      );
+    } else if (metalness <= 0.35 && glintRange > 0.01) {
+      // Sơn son cung đình: ánh hổ phách ấm dịu ở góc nhìn nghiêng trên cột và kèo gỗ son
+      float isRedLacquer = smoothstep(0.06, 0.24, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) * (1.0 - smoothstep(0.35, 0.75, abs(wn.y)));
+      if (isRedLacquer > 0.01) {
+        float lacquerSheen = grazingFresnel * (0.30 + 0.70 * sunWrap) * sunDayVis * isRedLacquer * glintRange;
+        diffuseColor.rgb += uUe5SunColor * vec3(0.085, 0.028, 0.008) * lacquerSheen;
+        roughnessFactor = clamp(roughnessFactor * mix(1.0, 0.82, grazingFresnel * isRedLacquer * 0.65), 0.06, 1.0);
+      }
     }
 `;
 
@@ -161,10 +191,17 @@ export const FOLIAGE_MULTI_GUST_GLSL = /* glsl */ `
 `;
 
 export const WATER_CAUSTICS_GLSL = /* glsl */ `
+  // Đọc gradient dFdx/dFdy ở luồng thực thi không điều kiện trước mọi nhánh if để triệt tiêu warning X3595
+  vec2 caustGradX = dFdx(vHueAirPos.xz);
+  vec2 caustGradY = dFdy(vHueAirPos.xz);
+  float caustFootprint = max(length(caustGradX), length(caustGradY));
+  float caustAa = 1.0 - smoothstep(0.08, 0.36, caustFootprint);
+
   float caustDist = length(vViewPosition);
-  float caustRange = 1.0 - smoothstep(26.0, 125.0, caustDist);
-  float caustSunVis = clamp(hueSkySunDir.y * 3.2 + 0.14, 0.0, 1.0);
-  float caustMask = pow(shallows, 1.35) * distanceFade * caustRange * caustSunVis * step(0.5, hueDetail);
+  float caustNearFocus = 1.0 - smoothstep(14.0, 68.0, caustDist);
+  float caustRange = 1.0 - smoothstep(22.0, 96.0, caustDist);
+  float caustSunVis = clamp(hueSkySunDir.y * 3.0 + 0.16, 0.0, 1.0);
+  float caustMask = pow(shallows, 1.28) * distanceFade * caustRange * caustSunVis * step(0.5, hueDetail);
   if (caustMask > 0.005) {
     mat2 caustRotA = mat2(0.82, -0.57, 0.57, 0.82);
     mat2 caustRotB = mat2(0.64, 0.77, -0.77, 0.64);
@@ -176,12 +213,16 @@ export const WATER_CAUSTICS_GLSL = /* glsl */ `
     vec2 caustP2 = (caustRotB * caustWp) * 2.18 + vec2(-hueWaterTime * 0.19, hueWaterTime * 0.27);
     float caustW1 = abs(sin(caustP1.x + 0.65 * sin(caustP1.y * 1.35)) + cos(caustP1.y - 0.65 * cos(caustP1.x * 1.25)));
     float caustW2 = abs(sin(caustP2.x * 1.12 - 0.6 * cos(caustP2.y * 1.18)) + cos(caustP2.y * 1.24 + 0.6 * sin(caustP2.x * 1.08)));
-    float caustSharp = pow(clamp(1.0 - min(caustW1, caustW2) * 0.85, 0.0, 1.0), 3.4);
-    float caustGlow = pow(clamp(1.0 - (caustW1 + caustW2) * 0.34, 0.0, 1.0), 2.0) * 0.35;
-    float caustNet = caustSharp + caustGlow;
-    float caustTrans = mix(0.38, 1.0, 1.0 - fresnel);
-    vec3 caustTint = hueSkySunColor * vec3(0.76, 0.94, 0.88);
-    outgoingLight += caustTint * (caustNet * caustMask * caustTrans * 0.24);
+
+    float caustWavePulse = 0.78 + 0.22 * (0.5 * swell + 0.5 * ripple);
+    float caustSharp = pow(clamp(1.0 - min(caustW1, caustW2) * 0.82, 0.0, 1.0), 2.8) * (0.35 + 0.65 * caustNearFocus) * (0.30 + 0.70 * caustAa);
+    float caustGlow = pow(clamp(1.0 - (caustW1 + caustW2) * 0.35, 0.0, 1.0), 1.85) * 0.48;
+    float caustShimmer = 0.82 + 0.24 * pow(clamp(0.5 + 0.5 * sin(caustP1.x * 0.72 - caustP2.y * 0.58 + hueWaterTime * 1.15), 0.0, 1.0), 2.0);
+    float caustRaw = (caustSharp * 0.68 + caustGlow) * caustWavePulse * caustShimmer;
+    float caustNet = caustRaw / (1.0 + caustRaw * 0.42);
+    float caustTrans = mix(0.36, 1.0, 1.0 - fresnel) * (1.0 - bankMossRim * 0.45);
+    vec3 caustTint = hueSkySunColor * vec3(0.74, 0.95, 0.87);
+    outgoingLight += caustTint * (caustNet * caustMask * caustTrans * 0.22);
   }
 `;
 

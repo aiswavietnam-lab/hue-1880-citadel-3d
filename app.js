@@ -258,6 +258,8 @@ controls.dampingFactor = 0.07;
 controls.maxPolarAngle = Math.PI * 0.488;
 controls.minDistance = 8;
 controls.maxDistance = 3600;
+controls.zoomToCursor = true;
+controls.screenSpacePanning = false;
 controls.target.set(0, 14, -35);
 controls.update();
 
@@ -747,16 +749,52 @@ function applyQualityPreset(key, notifyUser = false) {
 }
 
 // --- Dựng nền địa hình tổng thể Tam Trùng Thành Quách (PBR Thực Tế · Chuẩn Vệ Tinh v2.0) ---
+function nguBinhHash2(ix, iz) {
+  const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function nguBinhNoise2(x, z) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = nguBinhHash2(ix, iz);
+  const b = nguBinhHash2(ix + 1, iz);
+  const c = nguBinhHash2(ix, iz + 1);
+  const d = nguBinhHash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+
+function nguBinhFbm(x, z) {
+  let v = 0;
+  let amp = 0.55;
+  let freq = 1.0;
+  for (let i = 0; i < 3; i++) {
+    v += amp * (nguBinhNoise2(x * freq, z * freq) * 2 - 1);
+    freq *= 2.07;
+    amp *= 0.48;
+  }
+  return v;
+}
+
 function buildMasterTerrainGuide() {
-  const groundMat = huePbr.createTiledSurfaceMaterial("lush_grass", 0x4d603d, 3600, 3600, {
-    roughness: 0.94,
-    normalScale: 0.75,
+  const groundGeo = new THREE.PlaneGeometry(16400, 16400, 32, 32);
+  groundGeo.rotateX(-Math.PI / 2);
+  groundGeo.deleteAttribute("uv");
+  huePbr.ensureMetricUVs(groundGeo, 4.5);
+  const groundMat = huePbr.createTiledSurfaceMaterial("lush_grass", 0x546a40, 4.5, 4.5, {
+    roughness: 0.92,
+    normalScale: 0.90,
+    envIntensity: 0.34,
   });
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(8200, 64), groundMat);
-  ground.rotation.x = -Math.PI / 2;
+  const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.position.set(0, -0.68, -450);
   ground.receiveShadow = true;
+  ground.castShadow = false;
   ground.material.polygonOffset = true;
   ground.material.polygonOffsetFactor = 4;
   ground.material.polygonOffsetUnits = 4;
@@ -828,7 +866,7 @@ function buildMasterTerrainGuide() {
   );
   axisLine.computeLineDistances();
   freezeStaticObject(axisLine);
-  terrainGroup.add(axisLine);
+  gridOverlayGroup.add(axisLine);
 
   riverMaterial = huePbr.createTiledSurfaceMaterial("water_ripple", 0x26525b, 4800, 370, {
     roughness: 0.12,
@@ -893,19 +931,53 @@ function buildMasterTerrainGuide() {
     { side: "south", center: 0, width: 22 },
   ]);
 
-  // Tiền Án Núi Ngự Bình ở đúng cự ly thực tế (~3.800m Đông Nam Điện Thái Hòa)
-  const nguBinhGeo = new THREE.CylinderGeometry(280, 820, 135, 16, 2);
-  nguBinhGeo.scale(2.2, 1.0, 0.78);
+  // Tiền Án Núi Ngự Bình điêu khắc hữu cơ (dáng bình phong đầu bằng vai thoải + Tả Bật/Hữu Bật, cự ly thực tế ~3.800m)
+  const nguBinhGeo = new THREE.PlaneGeometry(2400, 1500, 48, 32);
+  nguBinhGeo.rotateX(-Math.PI / 2);
+  const nbPos = nguBinhGeo.attributes.position;
+  for (let i = 0; i < nbPos.count; i++) {
+    const x = nbPos.getX(i);
+    const z = nbPos.getZ(i);
+    const nx = x / 1200;
+    const nz = z / 750;
+    const r = Math.hypot(nx, nz);
+
+    const edgeRadial = 1.0 - THREE.MathUtils.smoothstep(r, 0.50, 0.96);
+    const edgeBox =
+      (1.0 - THREE.MathUtils.smoothstep(Math.abs(nx), 0.72, 0.99)) *
+      (1.0 - THREE.MathUtils.smoothstep(Math.abs(nz), 0.68, 0.99));
+    const mask = edgeRadial * edgeBox;
+
+    // Dáng bình phong đầu bằng vai thoải ở trung tâm
+    const mainRaw = Math.exp(-Math.pow(Math.abs(nx) / 0.42, 2.4) - Math.pow(Math.abs(nz) / 0.48, 2.0));
+    const kCap = 0.78;
+    const mainPlateau = mainRaw <= kCap ? mainRaw : kCap + (mainRaw - kCap) * 0.16;
+    const mainHeight = (mainPlateau / (kCap + (1.0 - kCap) * 0.16)) * 106.0;
+
+    // 2 gò Tả Bật & Hữu Bật chầu hai bên sườn núi
+    const taBat = Math.exp(-Math.pow((nx + 0.54) / 0.22, 2.0) - Math.pow((nz - 0.06) / 0.34, 2.0)) * 62.0;
+    const huuBat = Math.exp(-Math.pow((nx - 0.56) / 0.22, 2.0) - Math.pow((nz + 0.04) / 0.34, 2.0)) * 58.0;
+
+    // Biến thiên địa hình FBM tự nhiên cho sườn núi rừng thông
+    const fbmDetail = nguBinhFbm(x * 0.0038 + 4.2, z * 0.0038 - 1.7) * 14.0 * THREE.MathUtils.smoothstep(r, 0.04, 0.45);
+    const hillH = Math.max(0.0, mainHeight + taBat * 0.78 + huuBat * 0.78 + fbmDetail);
+    nbPos.setY(i, -1.2 + (hillH + 1.2) * mask);
+  }
+  nbPos.needsUpdate = true;
+  nguBinhGeo.computeVertexNormals();
   nguBinhGeo.deleteAttribute("uv");
-  huePbr.ensureMetricUVs(nguBinhGeo, 24.0);
+  huePbr.ensureMetricUVs(nguBinhGeo, 14.0);
   const nguBinh = new THREE.Mesh(
     nguBinhGeo,
-    huePbr.createTiledSurfaceMaterial("foliage_canopy", 0x465f49, 24, 24, {
-      roughness: 0.88,
+    huePbr.createTiledSurfaceMaterial("foliage_canopy", 0x3b563e, 1.6, 1.6, {
+      roughness: 0.90,
       normalScale: 0.85,
+      envIntensity: 0.38,
     })
   );
-  nguBinh.position.copy(planToThree(0, -3800, 62));
+  nguBinh.position.copy(planToThree(0, -3800, 0));
+  nguBinh.receiveShadow = true;
+  nguBinh.castShadow = false;
   freezeStaticObject(nguBinh);
   terrainGroup.add(nguBinh);
 
@@ -921,7 +993,7 @@ function buildMasterTerrainGuide() {
   originRing.rotation.x = -Math.PI / 2;
   originRing.position.set(0, 0.12, 0);
   freezeStaticObject(originRing);
-  terrainGroup.add(originRing);
+  gridOverlayGroup.add(originRing);
 }
 
 function buildVaubanPerimeterGuide() {
@@ -967,7 +1039,7 @@ function buildVaubanPerimeterGuide() {
       huePbr.ensureMetricUVs(merged, 2.8);
       const wallMesh = new THREE.Mesh(merged, wallMat);
       freezeStaticObject(wallMesh);
-      terrainGroup.add(wallMesh);
+      gridOverlayGroup.add(wallMesh);
     }
   }
   linePts.push(linePts[0].clone());
@@ -977,7 +1049,7 @@ function buildVaubanPerimeterGuide() {
     new THREE.LineBasicMaterial({ color: 0xb7a78e, transparent: true, opacity: 0.72 })
   );
   freezeStaticObject(outline);
-  terrainGroup.add(outline);
+  gridOverlayGroup.add(outline);
 }
 
 function buildWallPerimeter(xMin, xMax, yMin, yMax, height, thickness, colorHex, gaps = []) {
@@ -1020,7 +1092,7 @@ function buildWallPerimeter(xMin, xMax, yMin, yMax, height, thickness, colorHex,
       huePbr.ensureMetricUVs(merged, 2.2);
       const m = new THREE.Mesh(merged, mat);
       freezeStaticObject(m);
-      terrainGroup.add(m);
+      gridOverlayGroup.add(m);
     }
   }
 }
@@ -1351,11 +1423,11 @@ function optimizeTileRoot(rawRoot, tile) {
     const expandedVerts = vertCount * matrices.length;
     const targetParent = isInterior ? interiorGroup : exteriorGroup;
 
-    // Chỉ giữ InstancedMesh cho nhóm lặp cực nặng (>60k đỉnh khi nhân bản) để tiết kiệm RAM
+    // Chỉ giữ InstancedMesh cho nhóm lặp cực nặng (>=32 bản sao & >75k đỉnh khi nhân bản) để giảm draw calls và nhẹ VRAM
     const matNameLow = String(material?.name || "").toLowerCase();
-    const isFlatMat = /(co_?xanh|nuoc|water|song_?huong|gach_?bat_?trang|ground)/.test(matNameLow);
+    const isFlatMat = /(co_?xanh|co_?doi|co_?vuon|dat_|nuoc|water|song_?huong|gach_?bat_?trang|ground)/.test(matNameLow);
 
-    if (!neg && matrices.length >= 24 && expandedVerts > 60000) {
+    if (!neg && matrices.length >= 32 && expandedVerts > 75000) {
       if (!geometry.attributes.aHueOcc) {
         computeArchitecturalVertexOcclusion(geometry, isInterior, geometry.attributes.color || null);
       }
@@ -1366,11 +1438,13 @@ function optimizeTileRoot(rawRoot, tile) {
       inst.instanceMatrix.needsUpdate = true;
       if (typeof inst.computeBoundingSphere === "function") inst.computeBoundingSphere();
       if (typeof inst.computeBoundingBox === "function") inst.computeBoundingBox();
-      inst.castShadow = !isInterior && !isFlatMat;
+      const srcBb = geometry.boundingBox;
+      const srcSpanY = srcBb ? srcBb.max.y - srcBb.min.y : 10;
+      const isFlatSurface = isFlatMat && srcSpanY < 1.35;
+      inst.castShadow = !isInterior && !isFlatSurface;
       inst.receiveShadow = true;
       inst.frustumCulled = true;
       if (!isInterior) {
-        const srcBb = geometry.boundingBox;
         const srcMaxDim = srcBb
           ? Math.max(srcBb.max.x - srcBb.min.x, srcBb.max.y - srcBb.min.y, srcBb.max.z - srcBb.min.z)
           : 4.0;
@@ -1420,25 +1494,29 @@ function optimizeTileRoot(rawRoot, tile) {
       } catch {
         merged = null;
       }
-      mb.geos.forEach((g) => g.dispose());
+      if (merged) {
+        mb.geos.forEach((g) => g.dispose());
+      }
     }
-    if (merged) {
-      merged.computeBoundingBox();
-      merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, mb.material);
+    const mergedList = merged ? [merged] : mb.geos;
+    for (const geo of mergedList) {
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, mb.material);
       const matNameLow = String(mb.material?.name || "").toLowerCase();
-      const bb = merged.boundingBox;
+      const bb = geo.boundingBox;
       const spanY = bb ? bb.max.y - bb.min.y : 10;
       const spanXZ = bb ? Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) : 20;
       const isFlatSurface =
-        /(co_?xanh|nuoc|water|song_?huong|gach_?bat_?trang|ground)/.test(matNameLow) && spanY < 1.35;
+        /(co_?xanh|co_?doi|co_?vuon|dat_|nuoc|water|song_?huong|gach_?bat_?trang|ground)/.test(matNameLow) &&
+        spanY < 1.35;
       mesh.castShadow = !mb.isInterior && !isFlatSurface;
       mesh.receiveShadow = true;
       mesh.frustumCulled = true;
       if (!mb.isInterior) {
         mesh.userData._baseCastShadow = mesh.castShadow;
         mesh.userData._isMajorCaster = Boolean(mesh.castShadow && (spanXZ >= 12.0 || spanY >= 3.8));
-        const triCount = merged.index ? merged.index.count / 3 : merged.attributes.position.count / 3;
+        const triCount = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
         const isOrnateMat = /(gilded_gold|patina_bronze|glazed_porcelain|thep_vang|dong_co|phap_lam)/.test(matNameLow);
         if (isOrnateMat && spanY < 2.8 && spanXZ < 16.0 && (bb ? bb.min.y : 0) > 0.2 && triCount > 450) {
           fineDetailMeshes.push(mesh);
@@ -1453,11 +1531,19 @@ function optimizeTileRoot(rawRoot, tile) {
   for (const p of passthrough) {
     const mesh = p.obj.clone();
     p.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
-    mesh.castShadow = !p.isInterior;
+    const pMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const pMatName = String(pMat?.name || "").toLowerCase();
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const pBb = mesh.geometry.boundingBox;
+    const pSpanY = pBb ? (pBb.max.y - pBb.min.y) * Math.abs(mesh.scale.y) : 10;
+    const pIsFlat =
+      /(co_?xanh|co_?doi|co_?vuon|dat_|nuoc|water|song_?huong|gach_?bat_?trang|ground)/.test(pMatName) &&
+      pSpanY < 1.35;
+    mesh.castShadow = !p.isInterior && !pIsFlat;
     mesh.receiveShadow = true;
     if (!p.isInterior) {
       mesh.userData._baseCastShadow = mesh.castShadow;
-      mesh.userData._isMajorCaster = true;
+      mesh.userData._isMajorCaster = Boolean(mesh.castShadow);
     }
     freezeStaticObject(mesh);
     (p.isInterior ? interiorGroup : exteriorGroup).add(mesh);
@@ -2146,7 +2232,7 @@ const PLAYER_STAND_HEIGHT = 1.70;
 const PLAYER_CROUCH_HEIGHT = 1.08;
 const PLAYER_STAND_EYE = 1.60;
 const PLAYER_CROUCH_EYE = 0.98;
-const PLAYER_MAX_STEP = 0.48;
+const PLAYER_MAX_STEP = 0.54;
 const SV_FRICTION = 8.2;
 const SV_STOPSPEED = 1.9;
 const SV_ACCELERATE = 11.8;
@@ -2688,7 +2774,7 @@ function stepSinglePhysicsSubstep(subDt, wishDirX, wishDirZ, hasMoveInput, wishS
                 break;
               }
             }
-            if (!slid) gtaState._edgeWallCooldown = 5;
+            if (!slid) gtaState._edgeWallCooldown = 2;
           }
         }
       } else {
@@ -3320,6 +3406,7 @@ function renderGtaRadar(isMoving, isSprinting, horizSpeed = 0) {
 const walkState = {
   keys: new Set(),
 };
+const birdNavKeys = new Set();
 
 const touchControlState = {
   joyX: 0,
@@ -3520,6 +3607,9 @@ function setCameraMode(mode, startPlan = null) {
     camera.near = 0.25;
     syncSunShadowAnchor(0, 0, true);
   }
+  if (mode !== "bird") {
+    birdNavKeys.clear();
+  }
 
   if (mode === "bird") {
     controls.enabled = true;
@@ -3664,8 +3754,113 @@ const PREVENT_DEFAULT_MOVE_CODES = new Set([
   "Space",
 ]);
 
+const BIRD_MOVE_CODES = new Set([
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "KeyQ",
+  "KeyE",
+]);
+
+function resolveBirdNavCode(e) {
+  const code = e.code || "";
+  if (BIRD_MOVE_CODES.has(code) || code === "ShiftLeft" || code === "ShiftRight") {
+    return code;
+  }
+  const k = String(e.key || "").toLowerCase();
+  if (k === "w" || k === "ư" || k === "ứ" || k === "ừ" || k === "ử" || k === "ữ" || k === "ự") return "KeyW";
+  if (k === "a" || k === "ă" || k === "â" || k === "á" || k === "à" || k === "ả" || k === "ã" || k === "ạ") return "KeyA";
+  if (k === "s") return "KeyS";
+  if (k === "d" || k === "đ") return "KeyD";
+  if (k === "q") return "KeyQ";
+  if (k === "e" || k === "ê" || k === "ế" || k === "ề" || k === "ể" || k === "ễ" || k === "ệ") return "KeyE";
+  if (k === "shift") return "ShiftLeft";
+  return code;
+}
+
+const _birdKeyFwd = new THREE.Vector3();
+const _birdKeyRight = new THREE.Vector3();
+const _birdKeyMove = new THREE.Vector3();
+
+function updateBirdKeyboardNavigation(dt) {
+  if (STATE.cameraMode !== "bird" || birdNavKeys.size === 0) return false;
+  let fwdInput = 0;
+  let strafeInput = 0;
+  let elevInput = 0;
+  if (birdNavKeys.has("KeyW") || birdNavKeys.has("ArrowUp")) fwdInput += 1;
+  if (birdNavKeys.has("KeyS") || birdNavKeys.has("ArrowDown")) fwdInput -= 1;
+  if (birdNavKeys.has("KeyD") || birdNavKeys.has("ArrowRight")) strafeInput += 1;
+  if (birdNavKeys.has("KeyA") || birdNavKeys.has("ArrowLeft")) strafeInput -= 1;
+  if (birdNavKeys.has("KeyE")) elevInput += 1;
+  if (birdNavKeys.has("KeyQ")) elevInput -= 1;
+
+  if (fwdInput === 0 && strafeInput === 0 && elevInput === 0) return false;
+
+  const clampedDt = Math.min(Math.max(dt, 0.001), 0.08);
+  const camDist = camera.position.distanceTo(controls.target);
+  const shiftHeld = birdNavKeys.has("ShiftLeft") || birdNavKeys.has("ShiftRight");
+  const shiftMult = shiftHeld ? 2.15 : 1.0;
+  const moveSpeed = THREE.MathUtils.clamp(camDist * 0.88, 26, 480) * shiftMult;
+
+  _birdKeyMove.set(0, 0, 0);
+  if (fwdInput !== 0 || strafeInput !== 0) {
+    _birdKeyFwd.subVectors(controls.target, camera.position);
+    _birdKeyFwd.y = 0;
+    if (_birdKeyFwd.lengthSq() < 1e-6) {
+      camera.getWorldDirection(_birdKeyFwd);
+      _birdKeyFwd.y = 0;
+    }
+    if (_birdKeyFwd.lengthSq() < 1e-6) {
+      _birdKeyFwd.set(0, 0, -1);
+    } else {
+      _birdKeyFwd.normalize();
+    }
+    _birdKeyRight.crossVectors(_birdKeyFwd, camera.up).normalize();
+    const len = Math.hypot(fwdInput, strafeInput) || 1;
+    _birdKeyMove.addScaledVector(_birdKeyFwd, (fwdInput / len) * moveSpeed * clampedDt);
+    _birdKeyMove.addScaledVector(_birdKeyRight, (strafeInput / len) * moveSpeed * clampedDt);
+  }
+
+  if (elevInput !== 0) {
+    const elevStep = elevInput * moveSpeed * 0.58 * clampedDt;
+    const prevTy = controls.target.y;
+    const nextTy = THREE.MathUtils.clamp(prevTy + elevStep, -1.5, 220);
+    const nextCamY = THREE.MathUtils.clamp(camera.position.y + elevStep, Math.max(2.0, nextTy + 1.5), 2200);
+    controls.target.y = nextTy;
+    camera.position.y = nextCamY;
+  }
+
+  camera.position.add(_birdKeyMove);
+  controls.target.add(_birdKeyMove);
+
+  const clampedX = THREE.MathUtils.clamp(controls.target.x, -1750, 1750);
+  const clampedZ = THREE.MathUtils.clamp(controls.target.z, -1750, 1750);
+  if (clampedX !== controls.target.x || clampedZ !== controls.target.z) {
+    camera.position.x += clampedX - controls.target.x;
+    camera.position.z += clampedZ - controls.target.z;
+    controls.target.x = clampedX;
+    controls.target.z = clampedZ;
+  }
+  return true;
+}
+
 window.addEventListener("keydown", (e) => {
-  if (isTextEntryElement(document.activeElement)) return;
+  const activeEl = document.activeElement;
+  const activeTag = (activeEl?.tagName || "").toLowerCase();
+  const targetTag = (e.target?.tagName || "").toLowerCase();
+  if (
+    isTextEntryElement(activeEl) ||
+    isTextEntryElement(e.target) ||
+    activeTag === "select" ||
+    targetTag === "select"
+  ) {
+    return;
+  }
   const orchOpen = !document.getElementById("orchestrator-modal").classList.contains("hidden");
   const promptOpen = !document.getElementById("prompt-modal").classList.contains("hidden");
   const questModalOpen = Boolean(
@@ -3688,6 +3883,39 @@ window.addEventListener("keydown", (e) => {
       setCameraMode("bird");
       return;
     }
+  }
+
+  if (STATE.cameraMode === "bird") {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (
+      activeTag === "input" ||
+      activeTag === "textarea" ||
+      activeTag === "select" ||
+      targetTag === "input" ||
+      targetTag === "textarea" ||
+      targetTag === "select" ||
+      activeEl?.isContentEditable ||
+      e.target?.isContentEditable
+    ) {
+      return;
+    }
+    const birdCode = resolveBirdNavCode(e);
+    if (birdCode === "ShiftLeft" || birdCode === "ShiftRight") {
+      birdNavKeys.add(birdCode);
+      return;
+    }
+    if (BIRD_MOVE_CODES.has(birdCode)) {
+      cancelFlight();
+      e.preventDefault();
+      birdNavKeys.add(birdCode);
+      if (e.shiftKey) birdNavKeys.add("ShiftLeft");
+      else {
+        birdNavKeys.delete("ShiftLeft");
+        birdNavKeys.delete("ShiftRight");
+      }
+      lastInteractAt = performance.now();
+    }
+    return;
   }
 
   if (!isGround) return;
@@ -3763,8 +3991,17 @@ window.addEventListener("keydown", (e) => {
 
 window.addEventListener("keyup", (e) => {
   const normCode = resolveMovementCode(e);
+  const birdCode = resolveBirdNavCode(e);
   if (normCode) walkState.keys.delete(normCode);
-  if (e.code) walkState.keys.delete(e.code);
+  if (birdCode) birdNavKeys.delete(birdCode);
+  if (e.code) {
+    walkState.keys.delete(e.code);
+    birdNavKeys.delete(e.code);
+  }
+  if (e.shiftKey === false) {
+    birdNavKeys.delete("ShiftLeft");
+    birdNavKeys.delete("ShiftRight");
+  }
   if ((STATE.cameraMode === "walk" || STATE.cameraMode === "gta") && normCode === "Space") {
     e.preventDefault();
   }
@@ -3773,6 +4010,7 @@ window.addEventListener("keyup", (e) => {
 
 window.addEventListener("blur", () => {
   walkState.keys.clear();
+  birdNavKeys.clear();
   gtaState.dragging = false;
   resetTouchInputs();
 });
@@ -3780,6 +4018,7 @@ window.addEventListener("blur", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     walkState.keys.clear();
+    birdNavKeys.clear();
     gtaState.dragging = false;
     resetTouchInputs();
   }
@@ -3884,9 +4123,9 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   } else if (touchControlState.lookPointers.size >= 2 && STATE.cameraMode === "gta") {
     const pts = Array.from(touchControlState.lookPointers.values());
     const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-    if (touchControlState.pinchDist !== null) {
-      const delta = dist - touchControlState.pinchDist;
-      gtaState.targetCamDist = THREE.MathUtils.clamp(gtaState.targetCamDist - delta * 0.025, 1.22, 14.5);
+    if (touchControlState.pinchDist !== null && touchControlState.pinchDist > 12 && dist > 12) {
+      const logRatio = THREE.MathUtils.clamp(Math.log(touchControlState.pinchDist / dist), -0.18, 0.18);
+      gtaState.targetCamDist = THREE.MathUtils.clamp(gtaState.targetCamDist * Math.exp(logRatio * 1.1), 1.22, 14.5);
     }
     touchControlState.pinchDist = dist;
   }
@@ -3915,7 +4154,7 @@ renderer.domElement.addEventListener(
 
 // --- Raycast chọn ô trên 3D (chế độ Quy hoạch) ---
 const raycaster = new THREE.Raycaster();
-const pointerDown = { x: 0, y: 0 };
+const pointerDown = { x: 0, y: 0, pointerType: "mouse", button: 0 };
 const INTERACT_SETTLE_MS = 240;
 let isPointerInteracting = false;
 let lastInteractAt = -Infinity;
@@ -3923,9 +4162,20 @@ let lastFlightInteractAt = -Infinity;
 let wasInteractingFrame = false;
 let accumEnvNpcDt = 0;
 
+function isObjectChainVisible(obj) {
+  let cur = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
 renderer.domElement.addEventListener("pointerdown", (e) => {
   pointerDown.x = e.clientX;
   pointerDown.y = e.clientY;
+  pointerDown.pointerType = e.pointerType || "mouse";
+  pointerDown.button = e.button;
   isPointerInteracting = true;
   lastInteractAt = performance.now();
 });
@@ -3967,6 +4217,37 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   }
 });
 
+renderer.domElement.addEventListener("dblclick", (e) => {
+  if (STATE.cameraMode !== "bird") return;
+  if (touchController?.wasRecentMultiTouch()) return;
+  if (pointerDown.pointerType === "touch" || pointerDown.pointerType === "pen") return;
+  if (pointerDown.button !== 0 || e.button !== 0) return;
+
+  const orchOpen = !document.getElementById("orchestrator-modal")?.classList.contains("hidden");
+  const promptOpen = !document.getElementById("prompt-modal")?.classList.contains("hidden");
+  const questModalOpen = Boolean(
+    document.getElementById("hue-quest-modal") &&
+    !document.getElementById("hue-quest-modal").classList.contains("hidden")
+  );
+  if (orchOpen || promptOpen || questModalOpen) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, camera);
+  const targets = [loadedTilesGroup, ...terrainGroundMeshes];
+  const hits = raycaster.intersectObjects(targets, true);
+  const hit = hits.find(
+    (h) => h.object && isObjectChainVisible(h.object) && h.object.material && h.object.material.visible !== false
+  );
+  if (hit) {
+    flyToPoint(hit.point);
+  }
+});
+
 function selectTile(tileId, flyTo = false) {
   const tile = tileObjects.get(tileId)?.tile;
   if (IS_PUBLIC_MODE && tile) heritageUI.selectTile(tileId, tile, ZONE_STYLE[tile.zone]?.label || "Kinh thành Huế");
@@ -3999,6 +4280,57 @@ controls.addEventListener("end", () => {
   isPointerInteracting = false;
   lastInteractAt = performance.now();
 });
+
+function flyToPoint(worldPoint, instant = false) {
+  if (!worldPoint) return;
+  if (STATE.cameraMode !== "bird") setCameraMode("bird");
+  const target = new THREE.Vector3(
+    THREE.MathUtils.clamp(worldPoint.x, -1750, 1750),
+    THREE.MathUtils.clamp(worldPoint.y, -1.5, 165),
+    THREE.MathUtils.clamp(worldPoint.z, -1750, 1750)
+  );
+  const offset = camera.position.clone().sub(controls.target);
+  const curDist = Math.max(8, offset.length());
+  const offsetDir = offset.normalize();
+  if (offsetDir.y < 0.24) {
+    offsetDir.y = 0.24;
+    offsetDir.normalize();
+  }
+  const nextDist = curDist > 160
+    ? THREE.MathUtils.clamp(curDist * 0.42, 42, 115)
+    : THREE.MathUtils.clamp(curDist * 0.65, 22, 72);
+  const destination = target.clone().addScaledVector(offsetDir, nextDist);
+  destination.y = Math.max(destination.y, target.y + 4.5, 4.0);
+
+  const start = camera.position.clone();
+  const aim = controls.target.clone();
+  const token = ++flightId;
+  const began = performance.now();
+  const duration = instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 860;
+  if (duration > 0) {
+    courtAudio.notifyMotionImpulse("fly", 1);
+    lastInteractAt = began;
+    lastFlightInteractAt = began;
+  }
+  function travel(now) {
+    if (token !== flightId || STATE.cameraMode !== "bird") return;
+    const progress = duration ? Math.min(1, (now - began) / duration) : 1;
+    const easing = progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+    camera.position.lerpVectors(start, destination, easing);
+    controls.target.lerpVectors(aim, target, easing);
+    controls.update();
+    if (progress >= 1) {
+      syncSunShadowAnchor(controls.target.x, controls.target.z, true);
+      renderEngine.onCameraProjectionChanged();
+    } else {
+      lastFlightInteractAt = now;
+    }
+    if (STATE.loopPaused) window.__HUE_VIEWER__.renderNow();
+    if (progress < 1) requestAnimationFrame(travel);
+  }
+  travel(began);
+  renderEngine.invalidateOcclusion();
+}
 
 function flyToTile(tileId, instant = false) {
   const entry = tileObjects.get(tileId);
@@ -5315,6 +5647,7 @@ function animate(now) {
   lastTime = now;
 
   const isGroundMode = STATE.cameraMode === "gta" || STATE.cameraMode === "walk";
+  const isBirdKeyMoving = STATE.cameraMode === "bird" && birdNavKeys.size > 0;
   const isPlayerMoving =
     isGroundMode &&
     (walkState.keys.size > 0 ||
@@ -5324,7 +5657,7 @@ function animate(now) {
   const isFlightActive = now - lastFlightInteractAt < 120;
   const isInteracting =
     !IS_QA_MODE &&
-    (isPointerInteracting || isFlightActive || isPlayerMoving || now - lastInteractAt < INTERACT_SETTLE_MS);
+    (isPointerInteracting || isFlightActive || isPlayerMoving || isBirdKeyMoving || now - lastInteractAt < INTERACT_SETTLE_MS);
 
   const canGovScale =
     !IS_QA_MODE &&
@@ -5360,7 +5693,16 @@ function animate(now) {
   }
 
   if (STATE.cameraMode === "bird") {
-    touchController?.update(dt);
+    const birdKeyMoved = updateBirdKeyboardNavigation(dt);
+    const birdTouchMoved = Boolean(touchController?.update(dt));
+    if (birdKeyMoved || birdTouchMoved) {
+      lastInteractAt = now;
+    }
+    const camDist = camera.position.distanceTo(controls.target);
+    const distT = THREE.MathUtils.clamp((camDist - 80) / 320, 0, 1);
+    const smoothDistT = distT * distT * (3 - 2 * distT);
+    controls.panSpeed = THREE.MathUtils.lerp(0.75, 1.45, smoothDistT);
+    controls.zoomSpeed = THREE.MathUtils.lerp(0.85, 1.25, smoothDistT);
     controls.update();
   } else if (isGroundMode) {
     updatePlayerSimulation(dt);

@@ -105,15 +105,52 @@ float hueStoneDistance(vec3 p) {
 }
 `;
 
-const WATER_GLSL = /* glsl */ `
+const ATMOSPHERE_PARS_GLSL = /* glsl */ `
 uniform sampler2D hueSkyA, hueSkyB;
 uniform vec4 hueSkyBlend; // sẵn sàng A, sẵn sàng B, hệ số trộn, phương vị
 uniform vec3 hueSkyTint, hueSkyTop, hueSkyMid, hueSkyHorizon, hueAirColor;
-uniform float hueSkyClock, hueWaterTime, hueDetail;
-uniform vec2 hueGuideSize;
-
+uniform float hueSkyClock, hueWaterTime, hueDetail, hueLanternPower, hueHour;
 uniform vec4 hueSkyFx;
 uniform vec3 hueSkySunDir, hueSkySunColor, hueCloudColor, hueMountainColor;
+
+vec3 hueHorizonSkyMatch(vec3 dir) {
+  float y = clamp(dir.y, -1.0, 1.0);
+  float az = atan(dir.x, -dir.z);
+  float relAz = az - hueSkyBlend.w + hueSkyClock * 0.001;
+  vec2 uv = vec2(fract(relAz / (2.0 * PI) + 0.5), clamp(asin(y) / PI + 0.504, 0.002, 0.998));
+  vec3 grad = mix(hueSkyHorizon, hueSkyMid, smoothstep(0.0, 0.24, max(y, 0.0)));
+  grad = mix(grad, hueSkyTop, smoothstep(0.22, 0.85, max(y, 0.0)));
+  vec3 colA = grad;
+  vec3 colB = grad;
+  if (hueSkyBlend.x > 0.5 && hueSkyBlend.z < 1.0) colA = texture2D(hueSkyA, uv).rgb * hueSkyTint;
+  if (hueSkyBlend.y > 0.5 && hueSkyBlend.z > 0.0) colB = texture2D(hueSkyB, uv).rgb * hueSkyTint;
+  vec3 skyCol = mix(colA, colB, clamp(hueSkyBlend.z, 0.0, 1.0));
+  float hasPhoto = max(hueSkyBlend.x * (1.0 - hueSkyBlend.z), hueSkyBlend.y * hueSkyBlend.z);
+
+  float sunLen = length(hueSkySunDir);
+  vec3 sDir = sunLen > 1e-4 ? (hueSkySunDir / sunLen) : vec3(0.0, 1.0, 0.0);
+  float sunAmt = max(dot(dir, sDir), 0.0);
+  float haloFactor = mix(1.0, 0.42, clamp(hasPhoto, 0.0, 1.0));
+  float aboveH = smoothstep(-0.03, 0.05, y);
+  skyCol += hueSkySunColor * pow(max(sunAmt, 1e-4), 10.0) * hueSkyFx.x * haloFactor * aboveH;
+
+  float sunHorizonWarmth = pow(max(sunAmt, 1e-4), 3.0) * smoothstep(-0.06, 0.28, sDir.y);
+  vec3 mieAirCol = mix(hueAirColor, mix(hueAirColor, hueSkySunColor, 0.36), sunHorizonWarmth);
+  float hazeBand = exp(-max(y, 0.0) * 36.0) * 0.46;
+  if (y < 0.0) {
+    hazeBand = max(hazeBand, (1.0 - smoothstep(-0.04, 0.0, y)) * 0.96);
+  }
+  if (hueSkyFx.w > 0.5) {
+    float ridgeBand = smoothstep(0.032, 0.0, max(y, 0.0)) * smoothstep(-0.012, 0.004, y);
+    vec3 ridgeSoft = mix(hueMountainColor, mieAirCol, 0.65);
+    skyCol = mix(skyCol, ridgeSoft, ridgeBand * 0.34);
+  }
+  return mix(skyCol, mieAirCol, clamp(hazeBand, 0.0, 0.96));
+}
+`;
+
+const WATER_GLSL = /* glsl */ `
+uniform vec2 hueGuideSize;
 float hueSkyHash31(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.yzx + 33.33);
@@ -166,10 +203,10 @@ vec3 hueSkyOverlays(vec3 col, vec3 dir, float az) {
     float cSun = hueCloudFbm((cPlane + sunStep) * 0.45 + drift1);
     float densSun = smoothstep(0.47, 0.84, cSun);
     float trans = exp(-densSun * 1.35);
-    float silver = pow(sunAmt, 5.0) * (1.0 - dens * 0.55) * 0.75;
+    float silver = pow(max(sunAmt, 1e-4), 5.0) * (1.0 - dens * 0.55) * 0.75;
     float cMask = smoothstep(0.012, 0.16, y) * (1.0 - smoothstep(0.75, 0.98, y) * 0.35);
     vec3 cloudShadowCol = mix(hueSkyMid * 0.74, hueCloudColor * 0.76, 0.52);
-    vec3 cloudLitCol = hueCloudColor * (0.88 + 0.48 * pow(sunAmt, 2.2)) + hueSkySunColor * silver * 0.45;
+    vec3 cloudLitCol = hueCloudColor * (0.88 + 0.48 * pow(max(sunAmt, 1e-4), 2.2)) + hueSkySunColor * silver * 0.45;
     vec3 finalCloud = mix(cloudShadowCol, cloudLitCol, clamp(trans * 0.85 + 0.15, 0.0, 1.0));
     col = mix(col, finalCloud, clamp(dens * cMask * hueSkyFx.y, 0.0, 0.44));
   }
@@ -177,8 +214,8 @@ vec3 hueSkyOverlays(vec3 col, vec3 dir, float az) {
   // 4. Quầng nắng tán xạ Mie & đĩa Mặt trời (hòa mượt cùng ảnh 360°)
   float haloFactor = mix(1.0, 0.42, clamp(hasPhoto, 0.0, 1.0));
   float aboveH = smoothstep(-0.03, 0.05, y);
-  col += hueSkySunColor * pow(sunAmt, 10.0) * hueSkyFx.x * haloFactor * aboveH;
-  col += hueSkySunColor * pow(sunAmt, 220.0) * (hueSkyFx.x * 2.25 * mix(1.0, 0.6, clamp(hasPhoto, 0.0, 1.0))) * aboveH;
+  col += hueSkySunColor * pow(max(sunAmt, 1e-4), 10.0) * hueSkyFx.x * haloFactor * aboveH;
+  col += hueSkySunColor * pow(max(sunAmt, 1e-4), 220.0) * (hueSkyFx.x * 2.25 * mix(1.0, 0.6, clamp(hasPhoto, 0.0, 1.0))) * aboveH;
 
   // 5. Sao đêm dạng điểm tròn sắc nét trên Hoàng Thành khi về khuya
   if (hueSkyFx.z > 0.01 && y > 0.04) {
@@ -195,12 +232,13 @@ vec3 hueSkyOverlays(vec3 col, vec3 dir, float az) {
   }
 
   // 6. Rặng núi xa Trường Sơn / Ngự Bình mờ sương & tán xạ Mie chân trời liền mạch
-  float sunHorizonWarmth = pow(sunAmt, 3.0) * smoothstep(-0.06, 0.28, sDir.y);
+  float sunHorizonWarmth = pow(max(sunAmt, 1e-4), 3.0) * smoothstep(-0.06, 0.28, sDir.y);
   vec3 mieAirCol = mix(hueAirColor, mix(hueAirColor, hueSkySunColor, 0.36), sunHorizonWarmth);
   float ridge1 = 0.018 + 0.011 * sin(az * 3.0 + 0.6) + 0.005 * sin(az * 7.0 - 1.1) + 0.0025 * sin(az * 17.0 + 2.3);
   float ridge2 = 0.009 + 0.006 * sin(az * 4.0 + 2.2) + 0.003 * sin(az * 11.0 + 0.4);
-  float farPeak = (1.0 - smoothstep(ridge1 - 0.002, ridge1 + 0.004, y)) * step(-0.01, y);
-  float nearPeak = (1.0 - smoothstep(ridge2 - 0.0015, ridge2 + 0.003, y)) * step(-0.01, y);
+  float ridgeEdgeMask = smoothstep(-0.012, 0.004, y);
+  float farPeak = (1.0 - smoothstep(ridge1 - 0.002, ridge1 + 0.004, y)) * ridgeEdgeMask;
+  float nearPeak = (1.0 - smoothstep(ridge2 - 0.0015, ridge2 + 0.003, y)) * ridgeEdgeMask;
   vec3 farRidgeCol = mix(hueMountainColor, mieAirCol, 0.65);
   vec3 nearRidgeCol = mix(hueMountainColor * 0.78, mieAirCol, 0.48);
   col = mix(col, farRidgeCol, farPeak * 0.74);
@@ -291,12 +329,20 @@ const WATER_LIGHT = /* glsl */ `
   vec3 ray = reflect(-eye, waterN);
   vec3 skyRay = normalize(vec3(ray.x, max(ray.y, 0.008), ray.z));
   float ndv = clamp(dot(waterN, eye), 0.0, 1.0);
-  float fresnel = clamp(0.042 + 0.958 * pow(1.0 - ndv, 3.8), 0.042, 0.96);
+  float fresnel = clamp(0.042 + 0.958 * pow(max(1.0 - ndv, 1e-4), 3.8), 0.042, 0.96);
   fresnel *= (1.0 - bankMossRim * 0.28);
+
+  float eveningGlow = smoothstep(16.6, 17.6, hueHour) * (1.0 - smoothstep(22.0, 23.0, hueHour));
+  float lanternVis = clamp(max(hueLanternPower, eveningGlow * 0.25), 0.0, 1.0);
+
   // Thành phần GGX trực tiếp nhận đúng hướng nắng, màu nắng và bóng CSM.
   vec3 body = reflectedLight.indirectDiffuse + reflectedLight.directDiffuse;
   vec3 skyRefl = hueSkyRadiance(skyRay) * mix(0.96, 1.12, fresnel);
-  outgoingLight = mix(body, skyRefl, fresnel) + reflectedLight.directSpecular;
+  if (eveningGlow > 0.005) {
+    float horizonMirror = exp(-max(skyRay.y, 0.0) * 12.0);
+    skyRefl *= mix(vec3(1.0), vec3(1.18, 0.94, 0.76), eveningGlow * horizonMirror * 0.45);
+  }
+  outgoingLight = mix(body, skyRefl, fresnel) + min(max(reflectedLight.directSpecular, vec3(0.0)), vec3(2.2));
   float sunLen = length(hueSkySunDir);
   if (sunLen > 0.001) {
     vec3 sunDirW = hueSkySunDir / sunLen;
@@ -304,12 +350,34 @@ const WATER_LIGHT = /* glsl */ `
     if (sunAbove > 0.005) {
       vec3 halfV = normalize(sunDirW + eye);
       vec3 glintN = normalize(waterN + vec3(slope.x, 0.0, slope.y) * (0.65 * distanceFade));
-      float ndh = max(dot(glintN, halfV), 0.0);
-      float specCore = pow(ndh, 360.0) * 1.85;
-      float specShimmer = pow(ndh, 48.0) * (0.14 + 0.18 * smoothstep(0.15, 0.85, 0.5 * swell + 0.5 * ripple + 0.5));
+      float ndh = max(dot(glintN, halfV), 1e-4);
+      float specCore = pow(ndh, 280.0) * 1.45 * distanceFade;
+      float specShimmer = pow(ndh, 42.0) * (0.14 + 0.18 * smoothstep(0.15, 0.85, 0.5 * swell + 0.5 * ripple + 0.5));
       float glintMask = sunAbove * (0.35 + 0.65 * distanceFade) * (0.45 + 0.55 * clamp(hueSkyFx.x * 2.2, 0.35, 1.35));
-      outgoingLight += hueSkySunColor * (specCore + specShimmer) * glintMask * (0.55 + 0.45 * fresnel);
+      vec3 sunWaterAdd = hueSkySunColor * (specCore + specShimmer) * glintMask * (0.55 + 0.45 * fresnel);
+      sunWaterAdd = sunWaterAdd / (vec3(1.0) + sunWaterAdd * 0.45);
+      outgoingLight += min(max(sunWaterAdd, vec3(0.0)), vec3(1.65));
     }
+  }
+  // Phản xạ ấm & lấp lánh dịu của ánh đèn lồng cung đình lên mặt nước khung giờ 17h..22h (không cháy HDR / 0 fireflies)
+  if (lanternVis > 0.005) {
+    float bankMask = exp(-shore * 0.24) * (1.0 - bankMossRim * 0.72);
+    float bridgeSpan = (1.0 - smoothstep(10.0, 34.0, abs(vHueAirPos.x))) * (1.0 - smoothstep(18.0, 62.0, abs(vHueAirPos.z - 95.5)));
+    float riverPier = (1.0 - smoothstep(22.0, 72.0, abs(vHueAirPos.x - 18.0))) * (1.0 - smoothstep(8.0, 42.0, abs(vHueAirPos.z - 595.0)));
+    float nearLanternWater = clamp(max(bankMask, max(bridgeSpan * 0.80, riverPier * 0.75)), 0.0, 1.0);
+    float clusterWave = 0.5 + 0.5 * sin(vHueAirPos.x * 0.26 + 0.35) * cos(vHueAirPos.z * 0.22 - 0.55);
+    float lanternCluster = mix(0.28, 1.0, smoothstep(0.18, 0.85, clusterWave));
+    float waveField = 0.5 + 0.30 * swell + 0.24 * ripple + 0.18 * microWave;
+    float waveSpark = smoothstep(0.42, 0.94, waveField);
+    float gentleGlint = pow(max(smoothstep(0.56, 0.96, waveField), 1e-4), 1.6) * distanceFade;
+    float oblique = mix(0.20, 1.0, pow(max(1.0 - ndv, 1e-4), 1.45));
+    float warmMix = clamp(lanternVis * (0.60 + 0.40 * eveningGlow), 0.0, 1.0);
+    vec3 amberBase = vec3(0.76, 0.38, 0.12);
+    vec3 amberSpark = vec3(1.18, 0.74, 0.28);
+    float shimmerStrength = nearLanternWater * lanternCluster * (0.045 + 0.22 * waveSpark + 0.26 * gentleGlint) * oblique * warmMix;
+    vec3 lanternRefl = mix(amberBase, amberSpark, smoothstep(0.25, 0.95, waveSpark)) * shimmerStrength;
+    lanternRefl = lanternRefl / (vec3(1.0) + lanternRefl * 1.25);
+    outgoingLight += min(max(lanternRefl, vec3(0.0)), vec3(0.42));
   }
   float crest = smoothstep(0.32, 0.92, 0.56 * swell + 0.44 * ripple);
   float foam = (1.0 - smoothstep(0.06, 0.88, shore)) * crest * distanceFade;
@@ -345,20 +413,70 @@ function installAtmosphere(material, uniforms, water, size, stone) {
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
       ${posDecl}
       uniform vec2 hueMist;
-      ${water ? "" : "uniform float hueWaterTime;"}
+      ${ATMOSPHERE_PARS_GLSL}
       ${water || stone ? BANK_GLSL : ""}
-      ${water ? WATER_GLSL : "uniform vec3 hueAirColor;"}
+      ${water ? WATER_GLSL : ""}
       float hueColumn(float y, float scale) {
         return min(y, 0.0) + scale * (1.0 - exp(-max(y, 0.0) / scale));
       }`);
     const air = `
+      float hueHorizonLock = 0.0;
       #ifdef USE_FOG
+        vec3 hueRayVec = vHueAirPos - cameraPosition;
+        float hueViewDist = length(hueRayVec);
+        vec3 hueRayDir = hueViewDist > 1e-4 ? (hueRayVec / hueViewDist) : vec3(0.0, 0.0, -1.0);
+        float hueRadialDist = length(vHueAirPos.xz);
+
+        float hueSunLen = length(hueSkySunDir);
+        vec3 hueSDir = hueSunLen > 1e-4 ? (hueSkySunDir / hueSunLen) : vec3(0.0, 1.0, 0.0);
+        float hueSunAmt = max(dot(hueRayDir, hueSDir), 0.0);
+        float hueSunLow = smoothstep(-0.08, 0.34, hueSDir.y) * (1.0 - smoothstep(0.32, 0.72, hueSDir.y) * 0.52);
+        float hueSunWarmth = pow(max(hueSunAmt, 1e-4), 3.0) * smoothstep(-0.06, 0.28, hueSDir.y);
+        vec3 hueLocalAir = mix(hueAirColor, mix(hueAirColor, hueSkySunColor, 0.34), hueSunWarmth * (0.62 + 0.38 * hueSunLow));
+
         float dy = vHueAirPos.y - cameraPosition.y;
         float meanDensity = abs(dy) < 0.2 ? exp(-max(vHueAirPos.y, 0.0) / hueMist.y)
           : (hueColumn(vHueAirPos.y, hueMist.y) - hueColumn(cameraPosition.y, hueMist.y)) / dy;
-        float tau = hueMist.x * clamp(meanDensity, 0.0, 1.0) * length(vViewPosition);
+        float tau = hueMist.x * clamp(meanDensity, 0.0, 1.0) * hueViewDist;
         ${LAYERED_MIST_GLSL}
-        outgoingLight = mix(outgoingLight, hueAirColor, min(0.56, 1.0 - exp(-tau)));
+        outgoingLight = mix(outgoingLight, hueLocalAir, min(0.62, 1.0 - exp(-tau)));
+
+        ${water ? "" : `
+          float hueEvening = max(hueLanternPower, smoothstep(16.9, 17.6, hueHour) * (1.0 - smoothstep(22.0, 23.0, hueHour)) * 0.45);
+          if (hueEvening > 0.01 && hueRadialDist < 480.0 && vHueAirPos.y > -1.8 && vHueAirPos.y < 10.5) {
+            float axisCorridor = 1.0 - smoothstep(8.0, 26.0, abs(vHueAirPos.x));
+            float axisSpan = smoothstep(-380.0, -330.0, vHueAirPos.z) * (1.0 - smoothstep(430.0, 480.0, vHueAirPos.z));
+            float lakeRim = (1.0 - smoothstep(48.0, 68.0, abs(vHueAirPos.x))) * (1.0 - smoothstep(16.0, 32.0, abs(vHueAirPos.z - 95.5)));
+            float lowFill = 1.0 - smoothstep(1.2, 9.5, max(vHueAirPos.y, 0.0));
+            float lanternPool = max(axisCorridor * axisSpan, lakeRim * 0.75) * lowFill * hueEvening;
+            outgoingLight += min(diffuseColor.rgb * vec3(1.0, 0.56, 0.18) * (lanternPool * 0.11), vec3(0.09));
+          }
+        `}
+
+        if (hueRadialDist > 1650.0 || hueViewDist > 2100.0) {
+          float outerRing = smoothstep(1720.0, 4400.0, hueRadialDist) * smoothstep(900.0, 2500.0, hueViewDist);
+          float rimSeal = smoothstep(3900.0, 6900.0, hueRadialDist);
+          float distHorizon = smoothstep(2350.0, 5600.0, hueViewDist);
+          float groundHorizon = clamp(max(max(outerRing, rimSeal), distHorizon), 0.0, 1.0);
+
+          float hillMask = smoothstep(3.0, 16.0, vHueAirPos.y) * smoothstep(1900.0, 2600.0, hueRadialDist);
+          float hillHeight = smoothstep(8.0, 122.0, vHueAirPos.y);
+          float mistBoost = smoothstep(0.00018, 0.0014, hueMist.x);
+          float hillTopBlend = clamp(
+            mix(0.62, 0.80, mistBoost * 0.65 + hueSunLow * 0.35) + hueSunWarmth * 0.14 + smoothstep(3800.0, 5800.0, hueViewDist) * 0.18,
+            0.62,
+            0.96
+          );
+          float hillBaseBlend = clamp(max(groundHorizon, 0.86), 0.86, 0.99);
+          float hillBlend = mix(hillBaseBlend, hillTopBlend, hillHeight);
+          float horizonFade = mix(groundHorizon, hillBlend, hillMask);
+
+          if (horizonFade > 0.002) {
+            vec3 horizonCol = hueHorizonSkyMatch(hueRayDir);
+            outgoingLight = mix(outgoingLight, horizonCol, horizonFade);
+            hueHorizonLock = horizonFade;
+          }
+        }
       #endif
       #include <opaque_fragment>`;
     if (water) {
@@ -374,7 +492,13 @@ function installAtmosphere(material, uniforms, water, size, stone) {
         roughnessFactor *= 1.0 - 0.29 * damp;
       `);
     }
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", air);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <opaque_fragment>", air)
+      .replace("#include <fog_fragment>", `
+        vec3 huePreFogRgb = gl_FragColor.rgb;
+        #include <fog_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, huePreFogRgb, hueHorizonLock);
+      `);
   });
 }
 
@@ -410,6 +534,7 @@ export class HueAtmosphereWater {
       hueSkyHorizon: { value: new THREE.Color(0xe9d6ba) }, hueAirColor: { value: new THREE.Color(0xcbd5df) },
       hueMist: { value: new THREE.Vector2(0.0002, 32) }, hueSkyClock: { value: 0 },
       hueWaterTime: { value: 0 }, hueDetail: { value: 1 },
+      hueLanternPower: { value: 0 }, hueHour: { value: 9.5 },
     };
   }
 
@@ -452,6 +577,7 @@ export class HueAtmosphereWater {
     u.hueSkyBlend.value.set(s?.uSkyReadyA.value ?? Number(Boolean(photo?.texture)), s?.uSkyReadyB.value ?? 0,
       s?.uSkyMix.value ?? 0, s?.uSunAzimuth.value ?? Math.atan2(sunDir.x, -sunDir.z));
     const h = THREE.MathUtils.clamp(Number.isFinite(hour) ? hour : 9.5, HOURS[0][0], HOURS[HOURS.length - 1][0]);
+    u.hueHour.value = Number.isFinite(hour) ? hour : 9.5;
     const i = HOURS.findIndex((row, index) => index > 0 && row[0] >= h);
     const a = HOURS[i - 1], b = HOURS[i];
     const k = THREE.MathUtils.smoothstep(h, a[0], b[0]);
@@ -494,9 +620,10 @@ export class HueAtmosphereWater {
 
   setPower(power, maxLights) {
     this.power = THREE.MathUtils.smoothstep(power, 0, 1);
-    this.maxLights = this.qa ? 0 : Math.min(maxLights, this.mobile ? 2 : 4);
+    this.uniforms.hueLanternPower.value = this.power;
+    this.maxLights = this.qa ? 0 : Math.min(maxLights, this.mobile ? 2 : 5);
     for (const mat of this.lanternMaterials) {
-      mat.emissiveIntensity = this.power * 1.75;
+      mat.emissiveIntensity = this.power * 1.72;
       if (!mat.isMeshStandardMaterial || this.watched.has(mat)) continue;
       this.watched.add(mat);
       mat.addEventListener("dispose", () => this.lanternMaterials.delete(mat));
@@ -508,7 +635,8 @@ export class HueAtmosphereWater {
           .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
             float candlePhase = dot(floor(vHueAirPos.xz * 0.35), vec2(1.73, 0.87));
             totalEmissiveRadiance *= 1.0 + 0.019 * sin(hueCandleTime * 3.3 + candlePhase)
-              + 0.010 * sin(hueCandleTime * 5.7 - candlePhase);`);
+              + 0.010 * sin(hueCandleTime * 5.7 - candlePhase);
+            totalEmissiveRadiance = min(max(totalEmissiveRadiance, vec3(0.0)), vec3(2.8));`);
       });
     }
     this.rankLights();
@@ -542,8 +670,9 @@ export class HueAtmosphereWater {
       if (pt.parent) pt.parent.worldToLocal(pt.position);
       pt.updateMatrix();
       pt.updateMatrixWorld();
-      pt.distance = 15;
-      pt.decay = 2;
+      pt.color.setHex(0xffa43e);
+      pt.distance = 26;
+      pt.decay = 1.85;
       pt.userData.huePhase = anchor.phase;
     });
   }
@@ -551,7 +680,7 @@ export class HueAtmosphereWater {
   updateLights() {
     const t = this.uniforms.hueWaterTime.value;
     for (const pt of this.lanternLights) {
-      if (pt.visible) pt.intensity = this.power * 26 * (1 + 0.023 * Math.sin(3.3 * t + pt.userData.huePhase));
+      if (pt.visible) pt.intensity = this.power * 28 * (1 + 0.023 * Math.sin(3.3 * t + pt.userData.huePhase));
     }
   }
 

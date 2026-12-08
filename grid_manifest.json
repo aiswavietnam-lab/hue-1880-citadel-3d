@@ -41,7 +41,7 @@
       "elevation_z": 0.0,
       "poly_budget": 340000,
       "glb_path": "T01_ky_dai_quang_truong.glb",
-      "sha256": "7273887eb029a38b42bd82201041d6960c0b9720c6bdc2d41da24f652e86b917",
+      "sha256": "f8673fb99ede4803da970f3d7285bde473ec318e9ae3286eb392c01fe90e746d",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -78,7 +78,7 @@
       ],
       "architectural_brief": "Bao gồm Kỳ Đài (pháo đài Nam Chánh tường gạch vồ & đá Thanh 3 tầng chóp cụt cao 17.5m + kỳ đài gỗ/cột cờ cao 37m dựng cờ vàng triều Nguyễn), đoạn tường Kinh Thành Vauban mặt Nam dài 320m, Cầu Kim Thủy đá vòm bắc qua Hào Kim Thủy (y=-255..-220m, cao độ nước -1.5m), và Quảng trường Ngọ Môn lát gạch/đá dẫn thẳng trục Thần đạo tới Ngọ Môn.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 35,
+      "version": 36,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v35] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (342 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -104,7 +104,7 @@
         "05_qa_outputs/references/T01/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T01_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 334883,
+      "scene_triangle_count": 329951,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -138,7 +138,7 @@
       "elevation_z": 0.0,
       "poly_budget": 560000,
       "glb_path": "T02_ngo_mon_lau_ngu_phung.glb",
-      "sha256": "e03777ae8e0332e9ed7e298d07005595b385e6864ebff1a87da4e0eacd489577",
+      "sha256": "b653428b0b2542c619c6adaef854a0043e2ed2566798a3d925c32369ed185753",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -176,7 +176,7 @@
       ],
       "architectural_brief": "Nền đài Ngọ Môn hình chữ U bằng đá Thanh và gạch vồ cao đúng 5.60m (ngang 57.77m, sâu 27.60m) trổ 5 lối đi (cửa chính giữa, hai cửa Tả/Hữu Giáp Môn, hai cửa Tả/Hữu Dịch Môn); bên trên là Lầu Ngũ Phụng 2 tầng kết cấu gỗ lim sơn son thếp vàng (100 cột), tổng cao ~17.0m, 9 bộ mái chồng diêm đặc trưng Huế: bộ mái trung tâm lợp ngói Hoàng lưu ly vàng, 8 bộ mái hai cánh lợp ngói Thanh lưu ly xanh. Kèm đoạn tường Hoàng Thành cao 4.0m nối liền hai bên ra biên x=±70m.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (325 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -206,7 +206,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 555166
+      "scene_triangle_count": 554830
     },
     {
       "tile_id": "T03",
@@ -236,7 +236,7 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T03_ho_thai_dich_cau_trung_dao.glb",
-      "sha256": "61afdbf9adcd57db42df00d95696cdc9fe3f82d3c0d7d1f62b9edc3c94041b14",
+      "sha256": "a09154cb39599fe93d3b37f0cd313cd8f6c4870fdd39e7a207c5217bddf7222f",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -272,7 +272,7 @@
       ],
       "architectural_brief": "Hồ Thái Dịch kè đá Thanh chữ nhật trải ngang (cao độ mặt nước -1.20m) phủ cụm sen Huế; Cầu Trung Đạo đá vòm 3 nhịp bắc chính giữa trục Thần đạo hai đầu dựng cổng Tam Quan đồng thếp vàng (Ngưỡng Quan); tiếp nối là Sân Đại Triều Nghi 2 cấp lát đá Thanh & gạch Bát Tràng đặt hàng bia phẩm sơn (Chánh Nhất phẩm đến Cửu phẩm) hai bên Tả Văn - Hữu Võ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (190 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -301,7 +301,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 316168,
+      "scene_triangle_count": 284461,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -332,7 +332,7 @@
       "elevation_z": 0.0,
       "poly_budget": 620000,
       "glb_path": "T04_dien_thai_hoa.glb",
-      "sha256": "60ede280c2fe39a6e49e0ac071758afd84922989fa8d44769f18dcf7ea88e892",
+      "sha256": "96d8494e171131d33125c190b57f67fd722284f677136b37fa2034c6910a6404",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -372,7 +372,7 @@
       ],
       "architectural_brief": "Trái tim hệ tọa độ (0,0,0). Điện Thái Hòa dựng trên nền đá Thanh 2 cấp cao 2.35m (tam cấp đá chạm rồng chính giữa và hai bên), kiến trúc chuẩn thức 'Trùng thiềm điệp ốc' Huế (Tiền điện 7 gian 2 chái nối Chính điện 5 gian 2 chái qua trần thừa lưu, kích thước 44.0m × 30.5m, chiều cao cột cái 4.80m sơn son thếp vàng vẽ rồng ẩn mây, tổng cao mái ~11.80m). Mái lợp ngói ống Hoàng lưu ly vàng, cổ diêm trang trí pháp lam Huế ô hộc thơ văn, nội thất đặt Ngai vàng & Bửu tán. Kèm hai cặp Kỳ lân đồng thếp vàng và dãy hành lang nối hai bên.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (173 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -398,7 +398,7 @@
         "05_qa_outputs/references/T04/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T04_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 616284,
+      "scene_triangle_count": 616172,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -432,7 +432,7 @@
       "elevation_z": 0.0,
       "poly_budget": 480000,
       "glb_path": "T05_dai_cung_mon_ta_huu_vu.glb",
-      "sha256": "ed3d662ceb0c583699e00497cbd8d2c7540d98b474141d791e96830e824bffe1",
+      "sha256": "878d1a3bc1cc02cb7c08dc19dc2719dad22683d2d13655e9e63fc7d954d8a199",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -471,7 +471,7 @@
       ],
       "architectural_brief": "Phục dựng nguyên trạng năm 1880 (đã bị thiêu hủy năm 1947): tường mặt Nam Tử Cấm Thành cao đúng 3.70m bằng gạch vồ trát vôi vữa lợp mũ ngói; Đại Cung Môn 5 gian 3 cửa sơn son thếp vàng mái Hoàng lưu ly làm cổng chính vào Tử Cấm Thành; bên trong là sân Bái Mạng có bể cạn non bộ đặt cân đối, hai bên Đông (+X) là Tả Vu và Tây (-X) là Hữu Vu (mỗi tòa 5 gian 2 chái mái ngói Thanh lưu ly, cột cao 4.2m) nối liền hành lang có mái che.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 49,
+      "version": 50,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v49] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (331 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -500,7 +500,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 479990,
+      "scene_triangle_count": 468156,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -531,7 +531,7 @@
       "elevation_z": 0.0,
       "poly_budget": 620000,
       "glb_path": "T06_dien_can_chanh.glb",
-      "sha256": "47672b8ca8d6407624aef4dcfd9ae751d19d897dbe1a83efc4db238e1acf4b4b",
+      "sha256": "be5a05637a205d70af10ef79d5d2091e499cee83250c75b262e7d9248a28b84a",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -570,7 +570,7 @@
       ],
       "architectural_brief": "Phục dựng nguyên bản 1880 (đã mất 1947) nơi Vua Tự Đức thiết thường triều hằng ngày: kiến trúc Trùng thiềm điệp ốc quy mô lớn nhất Tử Cấm Thành (Tiền điện 7 gian 2 chái, Chính điện 5 gian 2 chái, mặt bằng ~42.0m × 27.0m trên nền đá Thanh cao 1.15m có lan can đá chạm). Cột gỗ lim cao 4.60m sơn son thếp vàng không vẽ rồng mà chạm tinh xảo, mái lợp ngói Hoàng lưu ly, cổ diêm pháp lam Huế. Hai bên cánh có Tả/Hữu Tùng Viện và trường lang nối sang Đại Cung Môn & Điện Càn Thành.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (322 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -599,7 +599,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 613656,
+      "scene_triangle_count": 613336,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -630,7 +630,7 @@
       "elevation_z": 0.0,
       "poly_budget": 620000,
       "glb_path": "T07_dien_can_thanh_khon_thai.glb",
-      "sha256": "6df474d72bd411fbdd9410721108a4c190efa13bb7db186c3e5d3a3609c79905",
+      "sha256": "274bcce93113048e269c811cb421ad58fac96f5831f910d567ee9c16f1bc20d3",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -669,7 +669,7 @@
       ],
       "architectural_brief": "Phục dựng nguyên bản 1880 (đã mất 1947): phía Nam ô là Điện Càn Thành (tẩm điện của Hoàng đế, Trùng thiềm điệp ốc ~44.0m × 28.0m, cột cái cao 4.80m, mái Hoàng lưu ly, bình phong & sân cảnh trước điện); nối liền qua trường lang về phía Bắc là Cung Khôn Thái (chính cung Hoàng hậu, nhà kép mái Thanh lưu ly thanh nhã, vườn hoa nội cung hai bên).",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (357 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -729,7 +729,7 @@
       "elevation_z": 0.0,
       "poly_budget": 560000,
       "glb_path": "T08_lau_kien_trung_vuon_co_ha.glb",
-      "sha256": "458227c6707dc60ceaf1674b23e1997afbe12d619a23b29ff4729e70aa63085a",
+      "sha256": "70ec128050b94144512d9b8f3840e6e422a76008cd377b8326223068d122fca0",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -769,7 +769,7 @@
       ],
       "architectural_brief": "Điểm kết phía Bắc trục Thần đạo trong Tử Cấm Thành (áp tường Bắc Tử Cấm Thành cao 3.70m tại y=+330m): nền cao đá Thanh & kiến trúc lầu gác cung đình triều Nguyễn thế kỷ 19 (nền Lầu Minh Viễn / Lầu Du Cửu tiền thân Kiến Trung, 2 tầng mái ngói lưu ly hài hòa tỷ lệ Huế cao tối đa 15.5m, không dựng tháp cao Bắc Kinh), kết hợp khu vườn ngự uyển cảnh quan non bộ, hồ cá nhỏ, hành lang uốn khúc nối sang Vườn Cơ Hạ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (230 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -829,7 +829,7 @@
       "elevation_z": 0.0,
       "poly_budget": 560000,
       "glb_path": "T09_the_to_mieu_hien_lam_cac.glb",
-      "sha256": "739f97a635b09e42629d18544c2b61169d43cb734507c167059c65754d7c17d4",
+      "sha256": "8d10841a893d7504c001b2867c9a9e6f4b7d4557961812143c3ffb53b72b4924",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -869,7 +869,7 @@
       ],
       "architectural_brief": "Quần thể miếu thờ các Hoàng đế triều Nguyễn ở góc Tây Nam Hoàng Thành (bao gồm tường Hoàng Thành Nam & Tây cao 4.0m): Thế Tổ Miếu (Trùng thiềm điệp ốc 9 gian 2 chái mái Hoàng lưu ly, cột cao 4.8m), phía trước là sân đặt hàng ngang Cửu Đỉnh đúc đồng (Cao Đỉnh ở giữa cao 2.5m nhô lên trước 8 đỉnh còn lại), Hiển Lâm Các 3 tầng gỗ tinh xảo (cao ~17m — biểu tượng tưởng niệm công thần), Miếu Môn, Tả/Hữu Tùng Tự và Hưng Tổ Miếu ở phía Bắc ô.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (364 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -899,7 +899,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 559477
+      "scene_triangle_count": 559247
     },
     {
       "tile_id": "T10",
@@ -929,7 +929,7 @@
       "elevation_z": 0.0,
       "poly_budget": 560000,
       "glb_path": "T10_thai_to_mieu_trieu_mieu.glb",
-      "sha256": "5d53ca94e303272abfa29dedd4fe62c38e55fd65c56fb6cb15bf873f4f619dcc",
+      "sha256": "fb18c683b7af3628a543e1da305920e006a047eba0d13519b1d48bf3d4b9d147",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -969,7 +969,7 @@
       ],
       "architectural_brief": "Quần thể miếu thờ các Chúa Nguyễn phía Đông Nam Hoàng Thành: Thái Tổ Miếu Trùng thiềm điệp ốc mái Hoàng lưu ly, Tuy Thành Các, Triệu Tổ Miếu và sân lát gạch Bát Tràng.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (434 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -999,7 +999,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 558419
+      "scene_triangle_count": 558417
     },
     {
       "tile_id": "T11",
@@ -1029,7 +1029,7 @@
       "elevation_z": 0.0,
       "poly_budget": 480000,
       "glb_path": "T11_cung_dien_tho.glb",
-      "sha256": "a4cc8cb2931c1cafc92b7422a29a6a2117978e2ded4c7555d9d52616d473b216",
+      "sha256": "4704004faf3e6777bf0308e9f3075e5bd68fc9cb0b4cdd402c016fcad83b8a1e",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1067,7 +1067,7 @@
       ],
       "architectural_brief": "Cung Diên Thọ (Gia Thọ) khu Tây Hoàng Thành: Điện Diên Thọ Trùng thiềm điệp ốc, Tạ Trường Du trên hồ sen, Các Phước Thọ, Điện Thọ Ninh và hành lang kín.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (235 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1097,7 +1097,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 475942
+      "scene_triangle_count": 475110
     },
     {
       "tile_id": "T12",
@@ -1127,7 +1127,7 @@
       "elevation_z": 0.0,
       "poly_budget": 480000,
       "glb_path": "T12_phu_noi_vu_hien_nhon_mon.glb",
-      "sha256": "833f956bc7cc34189cbac3a26ed127425aacb577915744919baa7f141e5693f3",
+      "sha256": "99c036dcf7f628adc9837d3d84ace491a63d721f847c45cb3ed9b23c2e139993",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1166,7 +1166,7 @@
       ],
       "architectural_brief": "Khu Đông Hoàng Thành: Cửa Hiển Nhơn nguyên bản 1880, Phủ Nội Vụ Trùng thiềm điệp ốc mái Thanh lưu ly, Điện Khâm Văn và kho tàng cung đình.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (490 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1196,7 +1196,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 472707
+      "scene_triangle_count": 472359
     },
     {
       "tile_id": "T13",
@@ -1226,7 +1226,7 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T13_cua_chuong_duc_tay_ht.glb",
-      "sha256": "cc3a4d018213b7f01c759a07f92df1107453c868aa90d321b2734faa7cb444e1",
+      "sha256": "f958c8abaae3b021a251adfd8110237250b980be5c4802c3780cb3b6983d37e9",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1262,7 +1262,7 @@
       ],
       "architectural_brief": "Tuyến tường Tây Hoàng Thành cao 4.0m (x=-311m), Cửa Chương Đức 2 tầng tam quan, dải vườn & sân đệm phía Tây Thế Tổ Miếu và Cung Diên Thọ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (261 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1292,7 +1292,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 315060
+      "scene_triangle_count": 314892
     },
     {
       "tile_id": "T14",
@@ -1322,7 +1322,7 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T14_cung_truong_sanh.glb",
-      "sha256": "1479cb39c50681b5fb2d9fa7ecd873d40aadd0376674d08a0fa2e66ae658c195",
+      "sha256": "52beb0aaf34ea294109acd507bc34bf70c9b15f6b2684e58c3643e947e498b58",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1357,7 +1357,7 @@
       ],
       "architectural_brief": "Cung Trường Sanh (tẩm cung Thái hậu với hệ thống hồ nước uốn quanh, cầu đá, lầu thủy tạ), Điện Quang Minh và đoạn tường Bắc Hoàng Thành cao 4.0m.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (189 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1387,7 +1387,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 314153
+      "scene_triangle_count": 314023
     },
     {
       "tile_id": "T15",
@@ -1417,7 +1417,7 @@
       "elevation_z": 0.0,
       "poly_budget": 360000,
       "glb_path": "T15_co_ha_duyet_thi_duong.glb",
-      "sha256": "b6cf8f5be205bc6247f0615b6a06ad15ded767e217da90f9ce7c2d1ed102eea2",
+      "sha256": "49b52fcfdae475da6d2887d114f3a8fcc2defe7953d9b7f28c5c897421a1c8a6",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1452,7 +1452,7 @@
       ],
       "architectural_brief": "Góc Đông Bắc Hoàng Thành: Duyệt Thị Đường, Thái Bình Lâu, khu Vườn Cơ Hạ mở rộng (hồ sen, đảo non bộ, đình tạ Thanh lưu ly) và góc tường Đông Bắc Hoàng Thành.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (457 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1512,7 +1512,7 @@
       "elevation_z": 0.0,
       "poly_budget": 320000,
       "glb_path": "T16_cua_hoa_binh_vuon_thieu_phuong.glb",
-      "sha256": "138834e2cce33ea7a7f5b437a740c68e1aa24e6f8090c43c25019269f8434616",
+      "sha256": "fff5d6b95239a4558db684281f3d96ad1ddb8df9c6eda387d8a6489b267323c8",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1547,7 +1547,7 @@
       ],
       "architectural_brief": "Dải đất mặt Bắc Hoàng Thành (giữa tường Bắc Tử Cấm Thành y=+330m và tường Bắc Hoàng Thành cao 4.0m tại y=+394m): chính giữa trục Thần đạo là Cửa Hòa Bình (cổng Bắc Hoàng Thành 2 tầng mái lưu ly vàng/xanh), hai bên là hành lang vườn Thiệu Phương hình chữ Vạn, giếng cổ và các nhà trực thị vệ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 52,
+      "version": 53,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v52] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (398 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1576,7 +1576,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 320000,
+      "scene_triangle_count": 319972,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -1607,7 +1607,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T17_cua_quang_duc_than_cong_tay.glb",
-      "sha256": "145e150a3c031a9cade0e12f780a98e2e8e6b92902a178c79eaf65296509cfbd",
+      "sha256": "129adfdf22274acccc458d0933ab875bdd6184f1016e40d3a2dbedb6a7cfefa1",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1641,7 +1641,7 @@
       ],
       "architectural_brief": "Cánh Tây Nam Kinh Thành: đoạn tường Vauban mặt Nam cao 6.6m có pháo đài nhô, Cửa Quảng Đức (Cửa Sập) 2 tầng vọng lâu mái ngói ống, nhà súng Hữu trưng bày 5 khẩu Thần Công (Ngũ Hành) đúc đồng trên giá gỗ chạm, đoạn Hào Kim Thủy phía Tây Nam và đường nội thành trồng phượng vĩ.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 48,
+      "version": 49,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v48] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (456 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1667,7 +1667,7 @@
         "05_qa_outputs/references/T17/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T17_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 280000,
+      "scene_triangle_count": 279996,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -1701,7 +1701,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T18_cua_the_nhon_than_cong_dong.glb",
-      "sha256": "238808e569c1ebf4b706edda544f6693473f13b7474ab83c901460a68f4cc434",
+      "sha256": "961b9fbc2aa9ef4044c1d4ac84ca834b2b14e33110fb221f674973f928bb9ee8",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1735,7 +1735,7 @@
       ],
       "architectural_brief": "Cánh Đông Nam Kinh Thành: đoạn tường Vauban mặt Nam cao 6.6m, Cửa Thể Nhơn (Cửa Ngăn) 2 tầng vọng lâu, nhà súng Tả trưng bày 4 khẩu Thần Công (Tứ Thời: Xuân-Hạ-Thu-Đông) đúc đồng, Hào Kim Thủy Đông Nam và cầu đá đi vào Quốc Tử Giám / khu quan lại.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 48,
+      "version": 49,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v48] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (427 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1761,7 +1761,7 @@
         "05_qa_outputs/references/T18/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T18_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 280000,
+      "scene_triangle_count": 279760,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -1795,7 +1795,7 @@
       "elevation_z": 0.0,
       "poly_budget": 220000,
       "glb_path": "T19_kim_thuy_tay_nam.glb",
-      "sha256": "fdb71f17bd8b5e01c506fd7f20afdf685e2f88637ddba9198ccc9f2f8622ce8d",
+      "sha256": "7702b5e4e03dcf768141a5bb52fbeabb972a2920d06952fc8b823dd047a179d0",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1829,7 +1829,7 @@
       ],
       "architectural_brief": "Đoạn Hào Kim Thủy bao sát mặt Tây Nam Hoàng Thành (mặt nước -1.50m, kè đá Thanh, cầu đá sang khu Tây), kèm dãy dinh thự nhà rường Huế mái ngói âm dương của các nha sở triều đình phía Tây.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 59,
+      "version": 60,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v59] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (150 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1859,7 +1859,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 220000
+      "scene_triangle_count": 219173
     },
     {
       "tile_id": "T20",
@@ -1889,7 +1889,7 @@
       "elevation_z": 0.0,
       "poly_budget": 240000,
       "glb_path": "T20_kim_thuy_tay_bac_xa_tac.glb",
-      "sha256": "0ea49ddf61c021e99c669ae43638f34170bb55e32e2ebed02472ee923790e534",
+      "sha256": "b8c44543fce5f0c66bba2688db6b7664179e9ddcab755b04c5ad4ddc5a373fd6",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -1923,7 +1923,7 @@
       ],
       "architectural_brief": "Hào Kim Thủy Tây Bắc và cầu vòm đá dẫn vào Cửa Chương Đức; bên ngoài là khuôn viên Đàn Xã Tắc (2 tầng đàn vuông đắp đất ngũ sắc, bậc đá 4 hướng, lan can gạch xây thấp) cùng khu nhà vườn cổ nội thành.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 59,
+      "version": 60,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v59] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (175 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -1953,7 +1953,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 240000
+      "scene_triangle_count": 239342
     },
     {
       "tile_id": "T21",
@@ -1983,7 +1983,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T21_kim_thuy_dong_nam_luc_bo.glb",
-      "sha256": "4c4627aceef39501be27b6019ada92f5923777252a68446b24be2df1f225a28d",
+      "sha256": "dfcf563024abe74ea6d681e08dce4d1c96ecfe96df886349b56ead2c196e7092",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2018,7 +2018,7 @@
       ],
       "architectural_brief": "Đoạn Hào Kim Thủy mặt Đông Nam và cụm công sở hành chính cao nhất triều Nguyễn bên ngoài Hoàng Thành: Khu Lục Bộ (Lại, Hộ, Lễ, Binh, Hình, Công), Viện Cơ Mật và Quốc Sử Quán kiến trúc nhà rường 3 gian 2 chái mái ngói liệt có sân vườn cân đối.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 59,
+      "version": 60,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v59] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (144 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2044,7 +2044,7 @@
         "05_qa_outputs/references/T21/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T21_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 280000,
+      "scene_triangle_count": 279869,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -2078,7 +2078,7 @@
       "elevation_z": 0.0,
       "poly_budget": 260000,
       "glb_path": "T22_kim_thuy_dong_bac_tinh_tam_nam.glb",
-      "sha256": "2da8f6caca7e397f0779a060e975058e71cadf3af84ece06f0ca5eab18b997cd",
+      "sha256": "587681d97669366e4fef70dc29ac2aa0441a4a26baedff25c7e36718b7db017c",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2113,7 +2113,7 @@
       ],
       "architectural_brief": "Hào Kim Thủy Đông Bắc, cầu vòm đá dẫn vào Cửa Hiển Nhơn và nửa Nam của Hồ Tịnh Tâm (ngự uyển sen trắng nổi tiếng kinh đô với cầu Hồng Cừ, đê Kim Oanh và tường bao xây gạch vồ).",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (211 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2142,7 +2142,7 @@
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
-      "scene_triangle_count": 259810,
+      "scene_triangle_count": 259694,
       "grid_epoch": "v2_satellite_1to1"
     },
     {
@@ -2173,7 +2173,7 @@
       "elevation_z": 0.0,
       "poly_budget": 220000,
       "glb_path": "T23_doanh_trai_tay_bac.glb",
-      "sha256": "b2c105b6a6827f388c6270b973e44b232eb3b1afc72e284cb18a77b86130cd4e",
+      "sha256": "4f7f509ed2aae292cba778fdc7019c2bc56ac212c37e56f5eab1fed4ab7f635e",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2206,7 +2206,7 @@
       ],
       "architectural_brief": "Nửa Tây của Hào Kim Thủy phía Bắc (cầu đá qua Cửa Hòa Bình tại biên x=0), sông Ngự Hà cắt ngang nội thành, các dãy trại lính Cấm binh & kho lương triều Nguyễn mái ngói đất nung xen kẽ vườn cây xanh.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (217 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2266,7 +2266,7 @@
       "elevation_z": 0.0,
       "poly_budget": 280000,
       "glb_path": "T24_tinh_tam_bac_tang_thu_lau.glb",
-      "sha256": "7137aa98965da0f1dbf311518acdc3605f4359e14882592ecd5e6b6e364e09ac",
+      "sha256": "7ac08be9067c08fd80c66a31b2282b50efd7a40ef87d252e593dae82a644ce98",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2301,7 +2301,7 @@
       ],
       "architectural_brief": "Nửa Bắc Hồ Tịnh Tâm (Đảo Bồng Lai, Bồng Doanh Các, Phương Trượng), Hồ Học Hải và Tàng Thư Lâu 2 tầng xây gạch vồ chống cháy nằm giữa đảo hồ (nơi lưu trữ châu bản, địa bạ triều Nguyễn), nối sông Ngự Hà.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 48,
+      "version": 49,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v48] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (436 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2327,7 +2327,7 @@
         "05_qa_outputs/references/T24/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T24_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 280000,
+      "scene_triangle_count": 279770,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -2361,7 +2361,7 @@
       "elevation_z": 0.0,
       "poly_budget": 220000,
       "glb_path": "T25_thanh_vauban_tay.glb",
-      "sha256": "97ff76201d725c80cab3fedc2bc50a3ce35778d0ab9ebe4a6314208255efc5a5",
+      "sha256": "f31b738ede400f359ac94b544a9c56f662254e19f5b2fe4d345105211912c1e9",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2394,7 +2394,7 @@
       ],
       "architectural_brief": "Tường Kinh Thành kiểu Vauban mặt Tây cao 6.6m, dày 21m, có 5 pháo đài góc nhọn zic-zắc phòng thủ, Cửa Hữu & Cửa Chánh Tây (vọng lâu 2 tầng mái ngói ống), Hộ Thành Hào Tây rộng 35m (mặt nước -2.20m) có cầu đá vòm bắc qua và dải cây xanh ngoại vi.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (246 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2420,7 +2420,7 @@
         "05_qa_outputs/references/T25/ref_20.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T25_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 219873,
+      "scene_triangle_count": 219675,
       "reference_target_count": 15,
       "real_reference_count": 20,
       "interior_ready": true,
@@ -2454,7 +2454,7 @@
       "elevation_z": 0.0,
       "poly_budget": 220000,
       "glb_path": "T26_thanh_vauban_dong.glb",
-      "sha256": "77742319c9f7aee1238c579c5563792446f8a8d000eceb1567d592464d8a8ab0",
+      "sha256": "3030e8095346647eac71b0e8bab05662d0cbae9ca566fa5f39c6889be1d56e30",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2487,7 +2487,7 @@
       ],
       "architectural_brief": "Tường Kinh Thành kiểu Vauban mặt Đông cao 6.6m với các pháo đài nhô sắc cạnh, Cửa Thượng Tứ (Đông Nam Môn) và Cửa Đông Ba (Chánh Đông Môn) có vọng lâu 2 tầng, Hộ Thành Hào Đông (sông Đông Ba cổ, cao độ nước -2.20m) cùng cầu đá dẫn sang phố cổ Gia Hội.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (222 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2511,7 +2511,7 @@
         "05_qa_outputs/references/T26/ref_18.jpg"
       ],
       "latest_comparison_jpg": "05_qa_outputs/comparisons/T26_LATEST_COMPARE.jpg",
-      "scene_triangle_count": 218205,
+      "scene_triangle_count": 217905,
       "reference_target_count": 15,
       "real_reference_count": 18,
       "interior_ready": false,
@@ -2545,7 +2545,7 @@
       "elevation_z": 0.0,
       "poly_budget": 240000,
       "glb_path": "T27_thanh_vauban_bac.glb",
-      "sha256": "64bb75b9e3bd31a2d74115460bec9fa4a72eae4f77d21edb894ad36f171b391b",
+      "sha256": "2ac8995070b02eb38ee138bd7b1c75b2fe2f406b300081e4c69cc373f84741f5",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2578,7 +2578,7 @@
       ],
       "architectural_brief": "Toàn tuyến tường Kinh Thành Vauban mặt Bắc cao 6.6m nối khép kín góc Tây Bắc và Đông Bắc (Trấn Bình Đài — đồn Mang Cá phòng thủ góc Đông Bắc), Cửa Chánh Bắc (Cửa Hậu), Cửa An Hòa, Hộ Thành Hào Bắc rộng 35m (cao độ nước -2.20m).",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (225 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2608,7 +2608,7 @@
       "real_reference_count": 20,
       "interior_ready": true,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 239946
+      "scene_triangle_count": 239510
     },
     {
       "tile_id": "T28",
@@ -2638,7 +2638,7 @@
       "elevation_z": 0.0,
       "poly_budget": 340000,
       "glb_path": "T28_ho_thanh_hao_nam_phu_van_lau.glb",
-      "sha256": "b00b92ff38e56d24a0fea80a1e0bf27c8aa585bc3f56fe725b3a9ee0c350d370",
+      "sha256": "08eac807f283cee29b600911ddad403867dd0c8884011bbef229b4533eb80991",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2673,7 +2673,7 @@
       ],
       "architectural_brief": "Tuyến Hộ Thành Hào Nam (mặt nước -2.20m) chạy dọc chân Kỳ Đài, bờ kè đá Bắc Sông Hương, dải công viên ven sông có 2 trụ đá 'Khuynh Cái Hạ Mã'; chính tâm trục Thần đạo (x=0) là Phu Văn Lâu 2 tầng lầu gỗ sơn son mái Hoàng lưu ly (nơi niêm yết chiếu chỉ Vua) và Nghênh Lương Đình 1 gian 4 chái có bậc đá bước xuống bến ngự Sông Hương.",
       "detail_stage": "L7_UE5_HERO_INTERIOR_1880",
-      "version": 33,
+      "version": 34,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v33] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (183 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2726,7 +2726,7 @@
       "elevation_z": -2.5,
       "poly_budget": 200000,
       "glb_path": "T29_song_huong_thuyen_rong.glb",
-      "sha256": "763499907b32d462e61c4eb7bee45bf2efaf49221ce3edb922cb1a2d6fe855fd",
+      "sha256": "f21d69586f4335f71df55d2150c3c2bd697f6236613ea4ebe8ef5eaf4f2c97ed",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2758,7 +2758,7 @@
       ],
       "architectural_brief": "Mặt nước Sông Hương trong xanh rộng 280m (cao độ mặt nước -2.50m, vật liệu phản chiếu bầu trời Huế và hoàng hôn tím), bố trí đội Thuyền Rồng ngự dụng (instanced từ P12) đậu gần bến Nghênh Lương Đình và xuôi dòng nhẹ nhàng, xen vài đò ngang gỗ truyền thống.",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (120 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2783,7 +2783,7 @@
       "real_reference_count": 15,
       "interior_ready": false,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 196919
+      "scene_triangle_count": 196731
     },
     {
       "tile_id": "T30",
@@ -2813,7 +2813,7 @@
       "elevation_z": 0.0,
       "poly_budget": 180000,
       "glb_path": "T30_bo_nam_ngu_binh.glb",
-      "sha256": "7b5adae295518274c8f0da2fc86a25cf2383f6775d57fc8ab1be20af66d1474b",
+      "sha256": "3078ee88698a5d163c8ed4e2f36a9d2871e86c129d0ce02e8bad6c28fea7b93a",
       "audit": {
         "verified": true,
         "audited_at": "2026-11-26T13:25:36+00:00",
@@ -2845,7 +2845,7 @@
       ],
       "architectural_brief": "Bờ Nam Sông Hương phủ hàng cây phượng vĩ, bến đò cổ, làng xóm thấp tầng thế kỷ 19 và phông địa hình đồi thông Tiền Án hướng về Núi Ngự Bình (khối địa hình viễn cảnh mượt mà tạo đường chân trời phong thủy Huế nguyên bản).",
       "detail_stage": "L6_PHOTOREAL_AO_WEATHERED",
-      "version": 34,
+      "version": 35,
       "approved_stop": false,
       "orchestrator_note": "[v2_satellite_1to1 · v34] Đợt 2 UE5: 100% TEXCOORD_0 mét thực (138 khối) + 3D Cavity AO COLOR_0 + PBR 1K",
       "reference_photos": [
@@ -2875,7 +2875,7 @@
       "real_reference_count": 20,
       "interior_ready": false,
       "grid_epoch": "v2_satellite_1to1",
-      "scene_triangle_count": 177048
+      "scene_triangle_count": 176982
     }
   ],
   "grid_epoch": "v2_satellite_1to1"

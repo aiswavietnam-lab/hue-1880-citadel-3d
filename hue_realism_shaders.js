@@ -23,7 +23,8 @@ export const HUE_REALISM_MODES = {
   NONE: 0,
   MASONRY_WEATHERED: 1, // Đá Thanh, gạch vồ Vauban, vôi vữa cổ, sân gạch Bát Tràng, ngói liệt
   IMPERIAL_LACQUER_GLAZE: 2, // Gỗ lim, sơn son thếp vàng, ngói Hoàng/Thanh lưu ly, Pháp lam, đồng cổ
-  FOLIAGE_WIND: 3, // Tán cây cổ thụ, sen hồ, thảm cỏ đồi Ngự Bình
+  FOLIAGE_WIND: 3, // Tán cây cổ thụ, sen hồ
+  GRASS_BIOME: 5, // Thảm cỏ đồi Ngự Bình, bãi cỏ ngoại thành & nền quy hoạch hữu cơ UE5
 };
 
 const ARCHETYPE_TO_MODE = {
@@ -41,7 +42,7 @@ const ARCHETYPE_TO_MODE = {
   glazed_porcelain: HUE_REALISM_MODES.IMPERIAL_LACQUER_GLAZE,
   tree_bark: HUE_REALISM_MODES.MASONRY_WEATHERED,
   foliage_canopy: HUE_REALISM_MODES.FOLIAGE_WIND,
-  lush_grass: HUE_REALISM_MODES.MASONRY_WEATHERED,
+  lush_grass: HUE_REALISM_MODES.GRASS_BIOME,
 };
 
 export const hueRealismUniforms = {
@@ -146,20 +147,28 @@ vec3 hueSafeNorm(vec3 v, vec3 fallback) {
 `;
 
 function buildSurfaceWeatherGlsl(mode) {
-  const specularAaTail = /* glsl */ `
-    if (uUe5Quality > 0.55) {
-      vec3 dndu = dFdx(wn);
-      vec3 dndv = dFdy(wn);
-      float normVar = dot(dndu, dndu) + dot(dndv, dndv);
-      roughnessFactor = clamp(sqrt(max(roughnessFactor * roughnessFactor + min(normVar * 0.32, 0.16), 1e-4)), 0.06, 1.0);
-    }
+  // Đọc gradient dFdx/dFdy ở luồng thực thi không điều kiện (trước mọi nhánh if) để triệt tiêu cảnh báo HLSL X3595 trên ANGLE D3D11
+  const specularAaHead = /* glsl */ `
+    vec3 dndu = dFdx(wn);
+    vec3 dndv = dFdy(wn);
+    float specAaMask = step(0.55, uUe5Quality);
+    float normVar = (dot(dndu, dndu) + dot(dndv, dndv)) * specAaMask;
   `;
+  const buildSpecularAaTail = (minRoughExpr = "0.06", maxRoughExpr = "1.0") => /* glsl */ `
+    roughnessFactor = clamp(
+      mix(roughnessFactor, sqrt(max(roughnessFactor * roughnessFactor + min(normVar * 0.32, 0.16), 1e-4)), specAaMask),
+      ${minRoughExpr},
+      ${maxRoughExpr}
+    );
+  `;
+  const specularAaTail = buildSpecularAaTail();
 
   if (mode === HUE_REALISM_MODES.MASONRY_WEATHERED) {
     return /* glsl */ `
   #include <roughnessmap_fragment>
   {
     vec3 wn = hueSafeNorm(vHueWNorm, vec3(0.0, 1.0, 0.0));
+    ${specularAaHead}
     float absNy = abs(wn.y);
     float wallFactor = smoothstep(0.76, 0.32, absNy);
 
@@ -168,7 +177,7 @@ function buildSurfaceWeatherGlsl(mode) {
     float micro = hueValueNoise(vHueWPos.xz * 0.65 + vHueWPos.y * 0.85);
     float closeMask = 1.0 - smoothstep(6.0, 32.0, length(cameraPosition - vHueWPos));
     float fineGrain = (hueValueNoise(vHueWPos.xz * 6.5 + vHueWPos.y * 5.2) - 0.5) * 0.08 * closeMask * uUe5Quality;
-    float toneShift = mix(1.0, 0.90 + macro * 0.20 + fineGrain, 0.72 * uHueWeatherStrength);
+    float toneShift = mix(1.0, 0.935 + macro * 0.19 + fineGrain, 0.64 * uHueWeatherStrength);
     diffuseColor.rgb *= toneShift;
 
     // 2. Rêu phong ẩm chân tường thành, kè hào nước & bậc đá Thanh đặc trưng khí hậu Huế (0..1.65m tinh tế)
@@ -178,17 +187,17 @@ function buildSurfaceWeatherGlsl(mode) {
     float dampZone = clamp(nearGround + podiumBase, 0.0, 1.0);
     float mossNoise = hueFbm2(vec2(vHueWPos.x + vHueWPos.z * 0.87, vHueWPos.y * 1.9) * 0.75);
     float mossMask = smoothstep(0.49, 0.80, mossNoise) * dampZone * wallFactor * uHueWeatherStrength;
-    vec3 hueMossColor = vec3(0.115, 0.165, 0.085);
-    diffuseColor.rgb = mix(diffuseColor.rgb, hueMossColor, clamp(mossMask * 0.54, 0.0, 0.50));
-    diffuseColor.rgb *= mix(1.0, 0.76, dampZone * wallFactor * 0.42 * uHueWeatherStrength);
+    vec3 hueMossColor = vec3(0.132, 0.182, 0.096);
+    diffuseColor.rgb = mix(diffuseColor.rgb, hueMossColor, clamp(mossMask * 0.44, 0.0, 0.42));
+    diffuseColor.rgb *= mix(1.0, 0.85, dampZone * wallFactor * 0.36 * uHueWeatherStrength);
 
-    // 3. Vệt mưa nhiệt đới trầm cổ ngấm dọc tường gạch vồ Vauban & đài Ngọ Môn
+    // 3. Vệt mưa nhiệt đới trầm cổ ngấm dọc tường gạch vồ Vauban & đài Ngọ Môn (giữ sắc ấm rõ nét)
     float streakMacro = hueFbm2(vec2((vHueWPos.x + vHueWPos.z) * 0.36, vHueWPos.y * 0.09));
     float streakFine = hueValueNoise(vec2((vHueWPos.x - vHueWPos.z) * 1.15 + streakMacro * 0.6, vHueWPos.y * 0.18));
     float rainStreak = streakMacro * 0.68 + streakFine * 0.32;
     float streakHeight = smoothstep(0.35, 2.2, vHueWPos.y) * (0.72 + 0.28 * smoothstep(2.0, 7.5, vHueWPos.y));
-    float streakMask = smoothstep(0.48, 0.82, rainStreak) * wallFactor * streakHeight;
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.68, 0.67, 0.61), clamp(streakMask * 0.68 * uHueWeatherStrength, 0.0, 0.62));
+    float streakMask = smoothstep(0.51, 0.84, rainStreak) * wallFactor * streakHeight;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.77, 0.74, 0.68), clamp(streakMask * 0.56 * uHueWeatherStrength, 0.0, 0.50));
 
     // 4. Vũng nước đọng & độ bóng ướt vật lý trên mặt sân đá/gạch Bát Tràng khi mưa Huế
     float flatPaver = smoothstep(0.82, 0.96, absNy);
@@ -213,6 +222,7 @@ function buildSurfaceWeatherGlsl(mode) {
   #include <roughnessmap_fragment>
   {
     vec3 wn = hueSafeNorm(vHueWNorm, vec3(0.0, 1.0, 0.0));
+    ${specularAaHead}
     float woodGrainVar = hueFbm2(vec2((vHueWPos.x + vHueWPos.z) * 0.38, vHueWPos.y * 0.55));
     diffuseColor.rgb *= mix(1.0, 0.93 + woodGrainVar * 0.14, 0.55 * uHueWeatherStrength);
 
@@ -228,11 +238,72 @@ function buildSurfaceWeatherGlsl(mode) {
 `;
   }
 
+  if (mode === HUE_REALISM_MODES.GRASS_BIOME) {
+    const grassSpecularAaTail = buildSpecularAaTail("minGrassRough", "0.96");
+    return /* glsl */ `
+  #include <roughnessmap_fragment>
+  {
+    vec3 wn = hueSafeNorm(vHueWNorm, vec3(0.0, 1.0, 0.0));
+    ${specularAaHead}
+    float grassDist = length(cameraPosition - vHueWPos);
+    float hueDetailFade = 1.0 - smoothstep(10.0, 68.0, grassDist);
+    float midClumpFade = 1.0 - smoothstep(45.0, 260.0, grassDist) * 0.65;
+
+    // 1. Macro Biome Variation (3 tần số vô hướng bất chu kỳ xoay trục chéo, chống lặp ô từ trên cao)
+    vec2 grassP = vHueWPos.xz;
+    vec2 grassRotA = mat2(0.8387, -0.5446, 0.5446, 0.8387) * grassP;
+    vec2 grassRotB = mat2(0.6157, 0.7880, -0.7880, 0.6157) * grassP;
+    vec2 grassRotC = mat2(0.9205, -0.3907, 0.3907, 0.9205) * grassP;
+
+    float biomeMacroA = hueFbm2(grassP * 0.0042 + vec2(11.3, 4.7));
+    float biomeMacroB = hueFbm2(grassRotA * 0.0155 + vec2(27.9, 13.1));
+    float biomeMid = hueFbm2(grassRotB * 0.14 + vec2(5.2, 19.6));
+    float bladeMicro = hueValueNoise(grassRotC * 1.35 + vec2(biomeMid * 0.65, biomeMacroB * 0.45));
+
+    float midSmooth = mix(0.5, biomeMid, midClumpFade);
+    float microSmooth = mix(0.5, bladeMicro, hueDetailFade);
+
+    vec3 sunGrassTint = vec3(1.12, 1.16, 0.88);
+    vec3 shadeGrassTint = vec3(0.76, 0.88, 0.72);
+    vec3 dryEdgeTint = vec3(1.06, 0.98, 0.74);
+
+    float lushMix = smoothstep(0.26, 0.76, biomeMacroA * 0.58 + biomeMacroB * 0.42);
+    vec3 grassTint = mix(shadeGrassTint, sunGrassTint, lushMix);
+
+    float drySignal = biomeMacroB * 0.54 + (1.0 - biomeMacroA) * 0.28 + midSmooth * 0.18;
+    float dryEdgeMask = smoothstep(0.56, 0.82, drySignal);
+    grassTint = mix(grassTint, dryEdgeTint, dryEdgeMask * 0.66);
+
+    float midMicroVar = (midSmooth - 0.5) * 0.14 + (microSmooth - 0.5) * 0.18;
+    float grassWeatherWeight = clamp(0.45 + 0.45 * uHueWeatherStrength, 0.45, 0.95);
+    diffuseColor.rgb *= mix(vec3(1.0), grassTint * (1.0 + midMicroVar), grassWeatherWeight);
+
+    // 2. Độ nhám hữu cơ matte tự nhiên [0.85..0.96]; CHỈ sậm nhẹ & giảm nhẹ nhám khi trời mưa thật (uUe5Wetness > 0.05)
+    float mapRoughNorm = clamp((roughnessFactor - 0.50) / 0.50, 0.0, 1.0);
+    float organicRough = mix(
+      0.855,
+      0.955,
+      clamp(mapRoughNorm * 0.38 + (1.0 - lushMix) * 0.32 + midSmooth * 0.22 + (1.0 - dryEdgeMask) * 0.08, 0.0, 1.0)
+    );
+    organicRough = clamp(organicRough + (microSmooth - 0.5) * 0.025, 0.85, 0.96);
+
+    float activeRain = smoothstep(0.05, 0.85, clamp(uUe5Wetness, 0.0, 1.0));
+    diffuseColor.rgb *= mix(1.0, 0.83 - 0.05 * (1.0 - lushMix), activeRain);
+    float minGrassRough = mix(0.85, 0.66, activeRain);
+    roughnessFactor = clamp(organicRough - activeRain * (0.14 + 0.05 * (1.0 - dryEdgeMask)), minGrassRough, 0.96);
+
+    diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.0), vec3(0.98));
+    ${grassSpecularAaTail}
+  }
+`;
+  }
+
   // FOLIAGE_WIND: Biến thiên sắc lá non - lá già theo chiều cao tán cây
   return /* glsl */ `
   #include <roughnessmap_fragment>
   {
     vec3 wn = hueSafeNorm(vHueWNorm, vec3(0.0, 1.0, 0.0));
+    ${specularAaHead}
     float canopyGrad = smoothstep(0.8, 7.5, vHueWPos.y);
     float leafPatch = hueValueNoise(vHueWPos.xz * 0.28);
     vec3 sunLeafTint = diffuseColor.rgb * vec3(1.14, 1.16, 0.92);
@@ -247,6 +318,10 @@ function buildAoAndBounceGlsl(mode) {
   const clearcoatBlock =
     mode === HUE_REALISM_MODES.IMPERIAL_LACQUER_GLAZE
       ? /* glsl */ `
+    // Đặt dFdx/dFdy ngoài nhánh if để tránh warning X3595 trên ANGLE D3D11
+    vec3 ccDndu = dFdx(wnAo);
+    vec3 ccDndv = dFdy(wnAo);
+    float ccNormVar = dot(ccDndu, ccDndu) + dot(ccDndv, ccDndv);
     if (uUe5Quality > 0.6 && hueSunSafe.y > -0.04) {
       vec3 ccView = hueSafeNorm(cameraPosition - vHueWPos, vec3(0.0, 1.0, 0.0));
       vec3 ccSun = hueSunSafe;
@@ -255,9 +330,6 @@ function buildAoAndBounceGlsl(mode) {
       float ccNdv = clamp(dot(wnAo, ccView), 0.0, 1.0);
       float ccNdl = clamp(dot(wnAo, ccSun), 0.0, 1.0);
 
-      vec3 ccDndu = dFdx(wnAo);
-      vec3 ccDndv = dFdy(wnAo);
-      float ccNormVar = dot(ccDndu, ccDndu) + dot(ccDndv, ccDndv);
       float ccA2 = clamp(0.0085 + min(ccNormVar * 0.28, 0.075), 0.0085, 0.085);
       float ccDen = ccNdh * ccNdh * (ccA2 - 1.0) + 1.0;
       float ccD = min(ccA2 / max(3.14159265 * ccDen * ccDen, 1e-4), 10.5);
@@ -271,10 +343,15 @@ function buildAoAndBounceGlsl(mode) {
       float ccVis = ccGv * ccGl * mix(0.35, 1.0, ccGrazeSmooth);
 
       float skyVis = clamp(wnAo.y * 0.5 + 0.5, 0.15, 1.0) * combinedHueAo;
-      vec3 ccDirectSpec = hueSunColSafe * (ccD * ccF * ccNdl * ccVis * 0.24 * skyVis * clamp(uUe5Quality, 0.6, 1.35));
-      reflectedLight.directSpecular += min(max(ccDirectSpec, vec3(0.0)), vec3(2.4));
-      vec3 ccIndirectSpec = hueSkyColSafe * (ccF * ccGv * 0.12 * skyVis);
-      reflectedLight.indirectSpecular += min(max(ccIndirectSpec, vec3(0.0)), vec3(0.75));
+      float ccGoldMetal = smoothstep(0.55, 0.92, metalnessFactor);
+      float ccGoldFoil = smoothstep(0.84, 0.95, metalnessFactor);
+      float ccGrazingGold = pow(max(1.0 - ccNdv, 1e-4), 3.2) * ccGoldMetal;
+      vec3 ccGoldTint = mix(vec3(1.0), vec3(1.18, 0.94, 0.46), ccGoldFoil * 0.85 + ccGoldMetal * 0.35);
+
+      vec3 ccDirectSpec = hueSunColSafe * ccGoldTint * (ccD * ccF * ccNdl * ccVis * (0.24 + 0.14 * ccGrazingGold) * skyVis * clamp(uUe5Quality, 0.6, 1.35));
+      reflectedLight.directSpecular += min(max(ccDirectSpec, vec3(0.0)), vec3(2.6));
+      vec3 ccIndirectSpec = mix(hueSkyColSafe, hueSkyColSafe * 0.45 + hueSunColSafe * vec3(0.65, 0.48, 0.18), ccGoldMetal * 0.72) * (ccF * ccGv * (0.12 + 0.10 * ccGrazingGold) * skyVis);
+      reflectedLight.indirectSpecular += min(max(ccIndirectSpec, vec3(0.0)), vec3(0.85));
     }
 `
       : "";
@@ -387,6 +464,18 @@ export function attachHueRealismShader(material, archetypeKey) {
         fragSrc = fragSrc.replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>\n{\n${MASONRY_MICRO_NORMAL_GLSL}\n}`
+        );
+      } else if (mode === HUE_REALISM_MODES.GRASS_BIOME) {
+        fragSrc = fragSrc.replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+{
+  vec3 wnGrassN = hueSafeNorm(vHueWNorm, vec3(0.0, 1.0, 0.0));
+  float grassDistN = length(cameraPosition - vHueWPos);
+  float farGrassFlatN = smoothstep(28.0, 125.0, grassDistN);
+  vec3 geoGrassViewN = hueSafeNorm(mat3(viewMatrix) * wnGrassN, vec3(0.0, 0.0, 1.0));
+  normal = hueSafeNorm(mix(normal, geoGrassViewN, farGrassFlatN * 0.94), geoGrassViewN);
+}`
         );
       }
       shader.fragmentShader = fragSrc;

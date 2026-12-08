@@ -1056,6 +1056,10 @@ export class HueRenderCullingEngine {
     this._lastCsmProj14 = NaN;
     this._csmWalkStack = [];
     this._samplePoints = Array.from({ length: 13 }, () => new THREE.Vector3());
+    this._questGroup = null;
+    this._questSphere = new THREE.Sphere(new THREE.Vector3(), 2.6);
+    this._questBeaconPos = new THREE.Vector3();
+    this._hasQuestBeacon = false;
 
     this.stats = {
       csmActive: false,
@@ -1357,8 +1361,8 @@ export class HueRenderCullingEngine {
     const maxFar = isGroundMode
       ? Number(preset.shadowFarGta || 520)
       : Number(preset.shadowFarBird || 1350);
-    const targetShadowBias = preset.ue5 ? -0.00038 : -0.00042;
-    const targetNormalBias = preset.ue5 ? 0.038 : 0.042;
+    const targetShadowBias = preset.ue5 ? -0.00068 : -0.00062;
+    const targetNormalBias = preset.ue5 ? 0.046 : 0.048;
 
     if (!this.csm) {
       const sunDirToGround = this.sunLight.target.position
@@ -1655,12 +1659,134 @@ export class HueRenderCullingEngine {
     return pts;
   }
 
+  _updateQuestGroupVisibility(camPos, probePos, isGroundMode, smartCulling, isInteracting) {
+    if (!this._questGroup || !this._questGroup.parent) {
+      this._questGroup = this.scene?.getObjectByName("Hue1880QuestGroup") || null;
+    }
+    const qGrp = this._questGroup;
+    if (!qGrp || !qGrp.visible) return;
+
+    const children = qGrp.children;
+    if (!children || children.length === 0) return;
+
+    this._hasQuestBeacon = false;
+    for (let i = 0; i < children.length; i++) {
+      const c = children[i];
+      if (c && c.visible && c.children && c.children.length === 3 && c.children[0]?.isMesh && c.children[0].material?.isMeshBasicMaterial) {
+        this._questBeaconPos.copy(c.position);
+        this._hasQuestBeacon = true;
+        break;
+      }
+    }
+
+    const questVisDist = isGroundMode ? 125 : isInteracting ? 85 : 120;
+    const questVisDistSq = questVisDist * questVisDist;
+    const questActiveDistSq = 460 * 460;
+    const questShadowDistSq = isGroundMode ? 75 * 75 : 65 * 65;
+    const questDetailDistSq = 45 * 45;
+    const hasSeparateProbe = Boolean(probePos && probePos !== camPos);
+
+    for (let i = 0; i < children.length; i++) {
+      const npcRoot = children[i];
+      if (!npcRoot || !npcRoot.children || npcRoot.children.length !== 2) continue;
+      if (!npcRoot.children[0]?.isGroup || !npcRoot.children[1]?.isMesh) continue;
+
+      const ud = npcRoot.userData;
+      if (ud._qaHidden === undefined) {
+        ud._qaHidden = !npcRoot.visible && !ud._culledByEngine;
+      }
+      if (ud._qaHidden) continue;
+
+      if (!ud._questCached) {
+        ud._questCached = true;
+        const shadowMeshes = [];
+        const fineMeshes = [];
+        const markerMesh = npcRoot.children[1];
+        npcRoot.traverse((m) => {
+          if (!m || !m.isMesh) return;
+          if (m.castShadow) {
+            m.userData._baseCastShadow = true;
+            shadowMeshes.push(m);
+          }
+          if (m !== markerMesh && m.geometry) {
+            if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+            const rad = m.geometry.boundingSphere ? m.geometry.boundingSphere.radius : 1.0;
+            if (rad < 0.17) {
+              fineMeshes.push(m);
+            }
+          }
+        });
+        ud._shadowMeshes = shadowMeshes;
+        ud._fineMeshes = fineMeshes;
+      }
+
+      const px = npcRoot.position.x;
+      const py = npcRoot.position.y;
+      const pz = npcRoot.position.z;
+      const dx = camPos.x - px;
+      const dy = camPos.y - (py + 1.0);
+      const dz = camPos.z - pz;
+      const camDistSq = dx * dx + dy * dy + dz * dz;
+
+      let minDistSq = camDistSq;
+      if (hasSeparateProbe) {
+        const pdx = probePos.x - px;
+        const pdy = probePos.y - (py + 1.0);
+        const pdz = probePos.z - pz;
+        const pSq = pdx * pdx + pdy * pdy + pdz * pdz;
+        if (pSq < minDistSq) minDistSq = pSq;
+      }
+
+      let vis;
+      if (!smartCulling) {
+        vis = true;
+      } else {
+        const isBeaconNpc =
+          this._hasQuestBeacon &&
+          Math.abs(px - this._questBeaconPos.x) < 1.0 &&
+          Math.abs(pz - this._questBeaconPos.z) < 1.0;
+        const maxDistSq = isBeaconNpc ? questActiveDistSq : questVisDistSq;
+        if (minDistSq > maxDistSq) {
+          vis = false;
+        } else {
+          this._questSphere.center.set(px, py + 1.1, pz);
+          vis = this._frustum.intersectsSphere(this._questSphere);
+        }
+      }
+
+      if (npcRoot.visible !== vis) {
+        npcRoot.visible = vis;
+      }
+      ud._culledByEngine = !vis;
+
+      if (vis) {
+        const allowShadow = !smartCulling || camDistSq <= questShadowDistSq;
+        if (ud._lastQuestShadow !== allowShadow) {
+          ud._lastQuestShadow = allowShadow;
+          const sm = ud._shadowMeshes;
+          for (let j = 0; j < sm.length; j++) {
+            sm[j].castShadow = allowShadow;
+          }
+        }
+        const showFine = !smartCulling || camDistSq <= questDetailDistSq;
+        if (ud._lastQuestFine !== showFine) {
+          ud._lastQuestFine = showFine;
+          const fm = ud._fineMeshes;
+          for (let j = 0; j < fm.length; j++) {
+            fm[j].visible = showFine;
+          }
+        }
+      }
+    }
+  }
+
   updateVisibility({
     tileObjects,
     preset,
     cameraMode,
     smartCulling,
     indoorProbePos,
+    controlsTarget = null,
     nowMs = performance.now(),
     forceOcclusion = false,
     isInteracting = false,
@@ -1817,14 +1943,25 @@ export class HueRenderCullingEngine {
     let interiorVisibleCount = 0;
     let interiorHiddenCount = 0;
     let fineDetailHiddenCount = 0;
-    const shadowKeepDist = isGroundMode ? 320 : 620;
-    const fineDetailCutoff = isGroundMode ? 195 : 540;
-    const fullShadowCutoff = isGroundMode ? 215 : 520;
+    const shadowKeepDist = isGroundMode ? 240 : 520;
+    const minorShadowCutoff = isGroundMode ? 110 : 210;
+    const fineDetailCutoff = isGroundMode ? 185 : isInteracting ? 240 : 460;
 
     for (const entry of tileObjects.values()) {
       if (!entry.glbGroup) continue;
       const tid = entry.tile.tile_id;
-      const minSurfaceDist = Math.max(0, (entry.lastCamDist || 0) - entry.worldSphere.radius);
+      const camSurfaceDist = Math.max(0, (entry.lastCamDist || 0) - entry.worldSphere.radius);
+      let shadowSurfaceDist = camSurfaceDist;
+      if (controlsTarget && !isGroundMode) {
+        const targetDist = controlsTarget.distanceTo(entry.worldSphere.center);
+        const targetSurfaceDist = Math.max(0, targetDist - entry.worldSphere.radius);
+        if (targetSurfaceDist < shadowSurfaceDist) shadowSurfaceDist = targetSurfaceDist;
+      } else if (indoorProbePos && isGroundMode) {
+        const probeDist = indoorProbePos.distanceTo(entry.worldSphere.center);
+        const probeSurfaceDist = Math.max(0, probeDist - entry.worldSphere.radius);
+        if (probeSurfaceDist < shadowSurfaceDist) shadowSurfaceDist = probeSurfaceDist;
+      }
+      const minSurfaceDist = camSurfaceDist;
 
       let tileVisible;
       if (smartCulling) {
@@ -1833,7 +1970,7 @@ export class HueRenderCullingEngine {
           entry.isOccluded = false;
         } else if (!entry._inFrustum) {
           tileVisible =
-            rebuildingShadow && minSurfaceDist <= shadowKeepDist;
+            rebuildingShadow && shadowSurfaceDist <= shadowKeepDist;
         } else if (entry.isOccluded) {
           tileVisible = false;
           occludedCount++;
@@ -1842,14 +1979,14 @@ export class HueRenderCullingEngine {
         }
       } else {
         tileVisible = rebuildingShadow
-          ? minSurfaceDist <= Math.max(maxDist, shadowKeepDist)
+          ? shadowSurfaceDist <= Math.max(maxDist, shadowKeepDist)
           : entry._inFrustum;
       }
 
       entry.glbGroup.visible = tileVisible;
       if (tileVisible) visibleCount++;
 
-      // Distance LOD cho nhóm chi tiết điêu khắc nhỏ ngoại thất & đổ bóng vật phụ ở xa (giữ 100% mái/tường/cổng/cây)
+      // Distance LOD cho nhóm chi tiết điêu khắc nhỏ ngoại thất & Shadow-Caster Culling 3 tầng theo tầm nhìn
       if (tileVisible) {
         const fineList = entry.fineDetailMeshes;
         if (fineList && fineList.length > 0) {
@@ -1864,16 +2001,26 @@ export class HueRenderCullingEngine {
         }
         const extGrp = entry.exteriorGroup || entry.glbGroup.userData?.exteriorGroup;
         if (extGrp && extGrp.children.length > 0) {
-          const fullShadow = !smartCulling || minSurfaceDist <= fullShadowCutoff;
-          if (entry._lastFullShadow !== fullShadow) {
-            entry._lastFullShadow = fullShadow;
+          const shadowTier = !smartCulling
+            ? 2
+            : shadowSurfaceDist > shadowKeepDist
+              ? 0
+              : shadowSurfaceDist <= minorShadowCutoff
+                ? 2
+                : 1;
+          if (entry._lastShadowTier !== shadowTier) {
+            entry._lastShadowTier = shadowTier;
             const ch = extGrp.children;
             for (let i = 0; i < ch.length; i++) {
               const m = ch[i];
               if (m.userData && "_baseCastShadow" in m.userData) {
-                m.castShadow = fullShadow
-                  ? m.userData._baseCastShadow
-                  : Boolean(m.userData._isMajorCaster);
+                if (shadowTier === 0) {
+                  m.castShadow = false;
+                } else if (shadowTier === 2) {
+                  m.castShadow = m.userData._baseCastShadow;
+                } else {
+                  m.castShadow = Boolean(m.userData._baseCastShadow && m.userData._isMajorCaster);
+                }
               }
             }
           }
@@ -1905,6 +2052,8 @@ export class HueRenderCullingEngine {
         else interiorHiddenCount++;
       }
     }
+
+    this._updateQuestGroupVisibility(camPos, probePos, isGroundMode, smartCulling, isInteracting);
 
     this.stats.visibleTiles = visibleCount;
     this.stats.frustumCulledTiles = frustumCulledCount;

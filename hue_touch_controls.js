@@ -5,6 +5,8 @@ const _birdFwd = new THREE.Vector3();
 const _birdRight = new THREE.Vector3();
 const _birdMove = new THREE.Vector3();
 const _zoomOffset = new THREE.Vector3();
+const _inertiaOffset = new THREE.Vector3();
+const _inertiaSpherical = new THREE.Spherical();
 
 const MAP_TARGET_BOUNDS = {
   minX: -1750,
@@ -56,12 +58,35 @@ export function createHueTouchController({
   let dpadHoldY = 0;
   let multiTouchActive = false;
   let recentMultiTouchUntil = 0;
+  let activePinchDist = null;
+  let pendingPinchLog = 0;
+  let smoothedJoyX = 0;
+  let smoothedJoyY = 0;
+  let swipeTrackId = null;
+  let swipePrevX = 0;
+  let swipePrevY = 0;
+  let swipePrevTime = 0;
+  let swipeVelX = 0;
+  let swipeVelY = 0;
+  let lastSwipeAt = 0;
+  let touchInertiaVx = 0;
+  let touchInertiaVy = 0;
 
   // Cau hinh OrbitControls de keo ban do ngang tren mat phang Kinh Thanh (khong bay len troi)
   controls.screenSpacePanning = false;
   controls.panSpeed = 1.22;
   controls.rotateSpeed = 0.88;
   controls.zoomSpeed = 1.05;
+
+  function clearMotionInertia() {
+    pendingPinchLog = 0;
+    smoothedJoyX = 0;
+    smoothedJoyY = 0;
+    swipeVelX = 0;
+    swipeVelY = 0;
+    touchInertiaVx = 0;
+    touchInertiaVy = 0;
+  }
 
   function clampBirdTargetAndCamera() {
     if (state.cameraMode !== "bird") return;
@@ -148,6 +173,9 @@ export function createHueTouchController({
     dpadHoldX = 0;
     dpadHoldY = 0;
     zoomHoldDir = 0;
+    activePinchDist = null;
+    controls.enableZoom = true;
+    clearMotionInertia();
     touchControlState.joyX = 0;
     touchControlState.joyY = 0;
     const joyBase = document.getElementById("hue-joy-base");
@@ -375,6 +403,8 @@ export function createHueTouchController({
           controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
         }
         if (e.pointerType === "touch" || e.pointerType === "pen") {
+          touchInertiaVx = 0;
+          touchInertiaVy = 0;
           syncHudElements();
           onSyncHud?.();
         }
@@ -383,12 +413,40 @@ export function createHueTouchController({
     );
 
     canvas.addEventListener(
+      "wheel",
+      () => {
+        clearMotionInertia();
+      },
+      { passive: true }
+    );
+
+    canvas.addEventListener(
       "touchstart",
       (e) => {
         markTouchSeen(e);
+        touchInertiaVx = 0;
+        touchInertiaVy = 0;
         if (e.touches.length >= 2) {
           multiTouchActive = true;
-          recentMultiTouchUntil = performance.now() + 360;
+          recentMultiTouchUntil = Math.max(recentMultiTouchUntil, performance.now() + 360);
+          swipeTrackId = null;
+          swipeVelX = 0;
+          swipeVelY = 0;
+          if (state.cameraMode === "bird") {
+            controls.enableZoom = false;
+            const t0 = e.touches[0];
+            const t1 = e.touches[1];
+            activePinchDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          }
+        } else if (e.touches.length === 1 && state.cameraMode === "bird") {
+          const t = e.touches[0];
+          swipeTrackId = t.identifier;
+          swipePrevX = t.clientX;
+          swipePrevY = t.clientY;
+          swipePrevTime = performance.now();
+          swipeVelX = 0;
+          swipeVelY = 0;
+          lastSwipeAt = swipePrevTime;
         }
       },
       { passive: true }
@@ -397,23 +455,72 @@ export function createHueTouchController({
     canvas.addEventListener(
       "touchmove",
       (e) => {
+        const now = performance.now();
         if (e.touches.length >= 2) {
           multiTouchActive = true;
-          recentMultiTouchUntil = performance.now() + 360;
+          recentMultiTouchUntil = Math.max(recentMultiTouchUntil, now + 360);
+          swipeTrackId = null;
+          if (state.cameraMode === "bird") {
+            controls.enableZoom = false;
+            const t0 = e.touches[0];
+            const t1 = e.touches[1];
+            const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+            if (activePinchDist !== null && activePinchDist > 12 && dist > 12) {
+              const logDelta = THREE.MathUtils.clamp(Math.log(dist / activePinchDist), -0.18, 0.18);
+              pendingPinchLog -= logDelta * 1.08;
+            }
+            activePinchDist = dist;
+          }
+        } else if (e.touches.length === 1 && state.cameraMode === "bird" && swipeTrackId !== null) {
+          const t = e.touches[0];
+          if (t.identifier === swipeTrackId) {
+            const dtSec = (now - swipePrevTime) * 0.001;
+            if (dtSec > 0.002 && dtSec < 0.12) {
+              const vx = (t.clientX - swipePrevX) / dtSec;
+              const vy = (t.clientY - swipePrevY) / dtSec;
+              swipeVelX = swipeVelX * 0.45 + vx * 0.55;
+              swipeVelY = swipeVelY * 0.45 + vy * 0.55;
+              lastSwipeAt = now;
+            }
+            swipePrevX = t.clientX;
+            swipePrevY = t.clientY;
+            swipePrevTime = now;
+          }
         }
         if (e.cancelable) e.preventDefault();
       },
       { passive: false }
     );
 
-    canvas.addEventListener("touchend", (e) => {
+    const handleTouchRelease = (e) => {
+      const now = performance.now();
+      if (e.touches.length < 2) {
+        activePinchDist = null;
+        controls.enableZoom = true;
+      }
+      if (e.touches.length === 1 && multiTouchActive) {
+        recentMultiTouchUntil = Math.max(recentMultiTouchUntil, now + 340);
+      }
       if (e.touches.length === 0) {
         if (multiTouchActive) {
-          recentMultiTouchUntil = performance.now() + 260;
+          recentMultiTouchUntil = Math.max(recentMultiTouchUntil, now + 340);
+        } else if (
+          state.cameraMode === "bird" &&
+          swipeTrackId !== null &&
+          now - lastSwipeAt < 85 &&
+          Math.hypot(swipeVelX, swipeVelY) > 70
+        ) {
+          touchInertiaVx = THREE.MathUtils.clamp(swipeVelX, -1800, 1800);
+          touchInertiaVy = THREE.MathUtils.clamp(swipeVelY, -1800, 1800);
         }
         multiTouchActive = false;
+        swipeTrackId = null;
+        swipeVelX = 0;
+        swipeVelY = 0;
       }
-    });
+    };
+    canvas.addEventListener("touchend", handleTouchRelease);
+    canvas.addEventListener("touchcancel", handleTouchRelease);
   }
 
   function bindActionButtons() {
@@ -544,15 +651,105 @@ export function createHueTouchController({
     return true;
   }
 
-  function update(dt) {
+  function applyTouchInertiaStep(dt) {
     if (state.cameraMode !== "bird") return false;
-    let moved = false;
-    if (Math.hypot(touchControlState.joyX, touchControlState.joyY) > 0.04) {
-      moved = panBirdCameraByStick(touchControlState.joyX, touchControlState.joyY, dt) || moved;
+    const speedPx = Math.hypot(touchInertiaVx, touchInertiaVy);
+    if (speedPx <= 12) {
+      touchInertiaVx = 0;
+      touchInertiaVy = 0;
+      return false;
     }
+
+    const clampedDt = Math.min(Math.max(dt, 0.001), 0.08);
+    const dxPx = touchInertiaVx * clampedDt;
+    const dyPx = touchInertiaVy * clampedDt;
+    const viewH = Math.max(240, canvas?.clientHeight || window.innerHeight || 720);
+
+    if (birdGestureMode === "pan") {
+      const dist = camera.position.distanceTo(controls.target);
+      const halfSpan = dist * Math.tan(THREE.MathUtils.degToRad((camera.fov || 45) * 0.5));
+      const worldPerPx = (2 * halfSpan) / viewH;
+      const panScale = worldPerPx * 0.42 * (controls.panSpeed || 1.0);
+
+      _birdFwd.subVectors(controls.target, camera.position);
+      _birdFwd.y = 0;
+      if (_birdFwd.lengthSq() < 1e-6) _birdFwd.set(0, 0, -1);
+      else _birdFwd.normalize();
+      _birdRight.crossVectors(_birdFwd, UP_AXIS).normalize();
+
+      _birdMove.set(0, 0, 0);
+      _birdMove.addScaledVector(_birdRight, -dxPx * panScale);
+      _birdMove.addScaledVector(_birdFwd, dyPx * panScale);
+      camera.position.add(_birdMove);
+      controls.target.add(_birdMove);
+      clampBirdTargetAndCamera();
+    } else {
+      const rotScale = ((Math.PI * 2) / viewH) * 0.36 * (controls.rotateSpeed || 0.88);
+      _inertiaOffset.subVectors(camera.position, controls.target);
+      _inertiaSpherical.setFromVector3(_inertiaOffset);
+      _inertiaSpherical.theta -= dxPx * rotScale;
+      _inertiaSpherical.phi = THREE.MathUtils.clamp(
+        _inertiaSpherical.phi - dyPx * rotScale,
+        0.06,
+        (controls.maxPolarAngle || Math.PI * 0.488) - 0.01
+      );
+      _inertiaOffset.setFromSpherical(_inertiaSpherical);
+      camera.position.copy(controls.target).add(_inertiaOffset);
+      camera.lookAt(controls.target);
+    }
+
+    const decay = Math.exp(-8.5 * clampedDt);
+    touchInertiaVx *= decay;
+    touchInertiaVy *= decay;
+    if (Math.hypot(touchInertiaVx, touchInertiaVy) <= 12) {
+      touchInertiaVx = 0;
+      touchInertiaVy = 0;
+    }
+    return true;
+  }
+
+  function update(dt) {
+    if (state.cameraMode !== "bird") {
+      clearMotionInertia();
+      return false;
+    }
+    const clampedDt = Math.min(Math.max(dt, 0.001), 0.08);
+    let moved = false;
+
+    const rawMag = Math.min(1, Math.hypot(touchControlState.joyX, touchControlState.joyY));
+    if (rawMag > 0.04) {
+      const riseAlpha = 1 - Math.exp(-16 * clampedDt);
+      smoothedJoyX += (touchControlState.joyX - smoothedJoyX) * riseAlpha;
+      smoothedJoyY += (touchControlState.joyY - smoothedJoyY) * riseAlpha;
+    } else if (Math.hypot(smoothedJoyX, smoothedJoyY) > 0.015) {
+      const fallDecay = Math.exp(-10 * clampedDt);
+      smoothedJoyX *= fallDecay;
+      smoothedJoyY *= fallDecay;
+    } else {
+      smoothedJoyX = 0;
+      smoothedJoyY = 0;
+    }
+
+    if (Math.hypot(smoothedJoyX, smoothedJoyY) > 0.04) {
+      moved = panBirdCameraByStick(smoothedJoyX, smoothedJoyY, clampedDt) || moved;
+    }
+
+    if (Math.abs(pendingPinchLog) > 1e-4) {
+      const zoomAlpha = 1 - Math.exp(-16 * clampedDt);
+      const stepLog = pendingPinchLog * zoomAlpha;
+      pendingPinchLog -= stepLog;
+      if (Math.abs(pendingPinchLog) < 1e-4) pendingPinchLog = 0;
+      stepZoomByFactor(Math.exp(stepLog));
+      moved = true;
+    }
+
     if (zoomHoldDir !== 0) {
-      const rate = zoomHoldDir > 0 ? Math.pow(0.45, dt) : Math.pow(2.2, dt);
+      const rate = zoomHoldDir > 0 ? Math.pow(0.45, clampedDt) : Math.pow(2.2, clampedDt);
       stepZoomByFactor(rate);
+      moved = true;
+    }
+
+    if (applyTouchInertiaStep(clampedDt)) {
       moved = true;
     }
     return moved;

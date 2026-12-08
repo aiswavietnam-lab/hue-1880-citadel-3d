@@ -270,8 +270,12 @@ export class HuePostFX {
     this.ue5ScreenPass?.syncSceneState(state);
   }
 
-  setInteractiveMode(active) {
-    this.ue5ScreenPass?.setInteractiveMode(active);
+  setInteractiveMode(active, immediate = false) {
+    this.ue5ScreenPass?.setInteractiveMode(active, immediate);
+  }
+
+  getInteractMix() {
+    return this.ue5ScreenPass ? this.ue5ScreenPass.uniforms.uInteractMix.value : 0.0;
   }
 
   render() {

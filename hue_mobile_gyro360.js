@@ -95,6 +95,16 @@ export function createHueMobileGyro360Controller({
   let smoothedVelPitch = 0;
   let lastSensorTimestamp = 0;
   let lastCompassDeg = -999;
+  let filteredRawAlpha = null;
+  let filteredRawBeta = null;
+  let filteredRawGamma = null;
+
+  function shortestDegDiff(fromDeg, toDeg) {
+    let d = (toDeg - fromDeg) % 360;
+    if (d > 180) d -= 360;
+    if (d <= -180) d += 360;
+    return d;
+  }
 
   // Khôi phục cấu hình độ nhạy xoay 360° đã lưu
   try {
@@ -127,6 +137,9 @@ export function createHueMobileGyro360Controller({
     pendingDeltaPitch = 0;
     smoothedVelYaw = 0;
     smoothedVelPitch = 0;
+    filteredRawAlpha = null;
+    filteredRawBeta = null;
+    filteredRawGamma = null;
   }
 
   function ingestOrientationSample(alpha, beta, gamma, screenAngleDeg = null) {
@@ -161,7 +174,27 @@ export function createHueMobileGyro360Controller({
   function onDeviceOrientation(e) {
     if (!e) return;
     if (e.alpha === null && e.beta === null && e.gamma === null) return;
-    ingestOrientationSample(e.alpha, e.beta, e.gamma, null);
+    const rawA = e.alpha !== null ? Number(e.alpha) : 0;
+    const rawB = e.beta !== null ? Number(e.beta) : 0;
+    const rawG = e.gamma !== null ? Number(e.gamma) : 0;
+    if (!Number.isFinite(rawA) || !Number.isFinite(rawB) || !Number.isFinite(rawG)) return;
+
+    if (filteredRawAlpha === null || filteredRawBeta === null || filteredRawGamma === null) {
+      filteredRawAlpha = rawA;
+      filteredRawBeta = rawB;
+      filteredRawGamma = rawG;
+    } else {
+      const da = shortestDegDiff(filteredRawAlpha, rawA);
+      const db = shortestDegDiff(filteredRawBeta, rawB);
+      const dg = shortestDegDiff(filteredRawGamma, rawG);
+      const maxDeg = Math.max(Math.abs(da), Math.abs(db), Math.abs(dg));
+      // Lọc khử rung vi mô rất nhẹ cho dao động < 0.12° trên sự kiện cảm biến thực tế
+      const mix = maxDeg < 0.03 ? 0.08 : maxDeg < 0.12 ? 0.24 : maxDeg < 0.4 ? 0.75 : 1.0;
+      filteredRawAlpha += da * mix;
+      filteredRawBeta += db * mix;
+      filteredRawGamma += dg * mix;
+    }
+    ingestOrientationSample(filteredRawAlpha, filteredRawBeta, filteredRawGamma, null);
   }
 
   function ensureListenersBound() {

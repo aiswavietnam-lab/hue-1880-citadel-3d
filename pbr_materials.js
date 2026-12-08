@@ -212,6 +212,31 @@ const SURFACE_SPECS = {
   },
 };
 
+const QUANT_STEP_MASS = 16;
+const QUANT_STEP_ACCENT = 8;
+
+const MASS_ARCHETYPES = new Set([
+  "stone_masonry",
+  "clay_brick",
+  "terracotta_paver",
+  "granite_paver",
+  "lush_grass",
+  "foliage_canopy",
+  "dark_wood",
+  "fine_wood",
+  "heritage_stucco",
+  "clay_roof",
+  "tree_bark",
+]);
+
+const ACCENT_ARCHETYPES = new Set([
+  "glazed_roof",
+  "lacquered_wood",
+  "gilded_gold",
+  "glazed_porcelain",
+  "patina_bronze",
+]);
+
 export class HuePbrMaterialLibrary {
   bindAtmosphere(options) { this.atmosphere.bind(options); }
   setLanternAnchors(globes) { this.atmosphere.setAnchors(globes); }
@@ -230,10 +255,14 @@ export class HuePbrMaterialLibrary {
 
     this.textureCache = new Map();
     this.materialPool = new Map();
+    this.texturedMaterialPool = new Map();
     this.upgradedMaterials = [];
     this._upgradedMatSet = new WeakSet();
     this.envBucketCache = new Map();
     this.pendingTextures = 0;
+    this._probeCanvas = null;
+    this._probeCtx = null;
+    this._tmpSrgb = { r: 1, g: 1, b: 1 };
     if (typeof window !== "undefined") {
       window.__HUE_PBR__ = this;
     }
@@ -477,7 +506,7 @@ export class HuePbrMaterialLibrary {
     if (/son_son|sonson/.test(n)) {
       return "lacquered_wood";
     }
-    if (/go_lim|golim|van_lot|cua_buc_ban/.test(n)) {
+    if (/go_lim|golim|gulim|imperialwood|van_lot|cua_buc_ban/.test(n)) {
       return "fine_wood";
     }
     if (/thep_vang|thepvang|vang_hoang_gia|gam_vang/.test(n)) {
@@ -488,15 +517,6 @@ export class HuePbrMaterialLibrary {
     }
     if (/phap_lam|su_men|men_lam|men_trang|kham_sanh_su|kham_xa_cu|bup_sen_men/.test(n)) {
       return "glazed_porcelain";
-    }
-    if (/than_cay/.test(n)) {
-      return "tree_bark";
-    }
-    if (/la_cay|lacay|la_tung|la_phuong|la_lieu|la_mu_u|la_dai|cay_xanh|bonsai|hoa_/.test(n)) {
-      return "foliage_canopy";
-    }
-    if (/co_xanh|co_doi|reu_phong/.test(n)) {
-      return "lush_grass";
     }
     if (/gach_vo/.test(n)) {
       return "clay_brick";
@@ -509,6 +529,15 @@ export class HuePbrMaterialLibrary {
     }
     if (/da_thanh|dathanh/.test(n)) {
       return "stone_masonry";
+    }
+    if (/than_cay/.test(n)) {
+      return "tree_bark";
+    }
+    if (/co_xanh|co_doi|co_vuon|reu_phong/.test(n)) {
+      return "lush_grass";
+    }
+    if (/la_cay|lacay|la_tung|la_phuong|la_lieu|la_mu_u|la_dai|la_sen|cay_xanh|bonsai|hoa_|hoasen|hoaphuong|hoadai/.test(n)) {
+      return "foliage_canopy";
     }
     if (/tuong_voi|voi_vua|voi_trang|mach_vua|bach_tho/.test(n)) {
       return "heritage_stucco";
@@ -624,8 +653,119 @@ export class HuePbrMaterialLibrary {
     geometry.userData._pbrUvReady = true;
   }
 
-  _calibrateColor(srcColor, spec) {
-    const c = srcColor ? srcColor.clone() : new THREE.Color(0xffffff);
+  _resolveMissingTexBaseColor(srcColor, archetypeKey, matName = "") {
+    if (!srcColor) return srcColor;
+    srcColor.getRGB(this._tmpSrgb, THREE.SRGBColorSpace);
+    // Khi buffer ảnh nhúng trong GLB bị lỗi (như T21/T16/T17/T18/T24), baseColorFactor gốc thường là [1,1,1] trắng tinh;
+    // phục hồi về sắc độ chuẩn kiến trúc Huế để sân gạch/tường/sơn son không bị cháy trắng bệch.
+    if (this._tmpSrgb.r > 0.96 && this._tmpSrgb.g > 0.96 && this._tmpSrgb.b > 0.96) {
+      const n = String(matName || "").toLowerCase();
+      if (archetypeKey === "terracotta_paver") return new THREE.Color().setRGB(0.366, 0.147, 0.084);
+      if (archetypeKey === "clay_brick") return new THREE.Color().setRGB(0.275, 0.144, 0.093);
+      if (archetypeKey === "lacquered_wood") return new THREE.Color().setRGB(0.262, 0.012, 0.009);
+      if (archetypeKey === "fine_wood") return new THREE.Color().setRGB(0.085, 0.032, 0.018);
+      if (archetypeKey === "stone_masonry") return new THREE.Color().setRGB(0.205, 0.209, 0.188);
+      if (archetypeKey === "glazed_porcelain" && /phap_lam/.test(n) && !/men_trang|trang/.test(n)) {
+        return new THREE.Color().setRGB(0.016, 0.095, 0.195);
+      }
+      if (archetypeKey === "glazed_roof") {
+        if (/hoang_luu_ly|men_vang/.test(n)) return new THREE.Color().setRGB(0.658, 0.352, 0.009);
+        if (/thanh_luu_ly/.test(n)) return new THREE.Color().setRGB(0.014, 0.147, 0.107);
+      }
+    }
+    return srcColor;
+  }
+
+  _quantizeCalibratedColor(color, archetypeKey) {
+    const step = ACCENT_ARCHETYPES.has(archetypeKey)
+      ? QUANT_STEP_ACCENT
+      : MASS_ARCHETYPES.has(archetypeKey)
+        ? QUANT_STEP_MASS
+        : QUANT_STEP_MASS;
+    color.getRGB(this._tmpSrgb, THREE.SRGBColorSpace);
+    const qr = Math.min(255, Math.max(0, Math.round((this._tmpSrgb.r * 255) / step) * step));
+    const qg = Math.min(255, Math.max(0, Math.round((this._tmpSrgb.g * 255) / step) * step));
+    const qb = Math.min(255, Math.max(0, Math.round((this._tmpSrgb.b * 255) / step) * step));
+    const quantColor = new THREE.Color().setRGB(qr / 255, qg / 255, qb / 255, THREE.SRGBColorSpace);
+    const keyPart = `${qr}_${qg}_${qb}`;
+    return { quantColor, keyPart };
+  }
+
+  _probeTextureInfo(tex) {
+    const img = tex?.image;
+    if (!img || typeof document === "undefined") return null;
+    const w = img.naturalWidth || img.videoWidth || img.width || 0;
+    const h = img.naturalHeight || img.videoHeight || img.height || 0;
+    if (w <= 0 || h <= 0) return null;
+
+    try {
+      if (!this._probeCanvas) {
+        this._probeCanvas = document.createElement("canvas");
+        this._probeCanvas.width = 8;
+        this._probeCanvas.height = 8;
+        this._probeCtx = this._probeCanvas.getContext("2d", { willReadFrequently: true });
+      }
+      if (!this._probeCtx) return null;
+      this._probeCtx.clearRect(0, 0, 8, 8);
+      this._probeCtx.drawImage(img, 0, 0, 8, 8);
+      const data = this._probeCtx.getImageData(0, 0, 8, 8).data;
+      const n = 64;
+      let sumR = 0, sumG = 0, sumB = 0;
+      let sumR2 = 0, sumG2 = 0, sumB2 = 0;
+      let hash = 2166136261;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        sumR += r; sumG += g; sumB += b;
+        sumR2 += r * r; sumG2 += g * g; sumB2 += b * b;
+        hash = ((hash ^ (r >> 5)) * 16777619) >>> 0;
+        hash = ((hash ^ (g >> 5)) * 16777619) >>> 0;
+        hash = ((hash ^ (b >> 5)) * 16777619) >>> 0;
+      }
+      const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
+      const varR = Math.max(0, sumR2 / n - meanR * meanR);
+      const varG = Math.max(0, sumG2 / n - meanG * meanG);
+      const varB = Math.max(0, sumB2 / n - meanB * meanB);
+      const maxStd = Math.sqrt(Math.max(varR, varG, varB));
+      const rep = tex.repeat ? `${tex.repeat.x.toFixed(2)}x${tex.repeat.y.toFixed(2)}` : "1x1";
+      const off = tex.offset ? `${tex.offset.x.toFixed(2)},${tex.offset.y.toFixed(2)}` : "0,0";
+      const sig = `${w}x${h}|${hash.toString(16)}|${tex.flipY ? 1 : 0}|${tex.colorSpace || ""}|${rep}|${off}`;
+      return { w, h, meanR, meanG, meanB, maxStd, sig };
+    } catch {
+      return null;
+    }
+  }
+
+  _markMaterialShared(mat) {
+    if (!mat) return;
+    mat.userData = mat.userData || {};
+    mat.userData.shared = true;
+    for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap", "alphaMap"]) {
+      const t = mat[k];
+      if (t) {
+        t.userData = t.userData || {};
+        t.userData.shared = true;
+      }
+    }
+  }
+
+  _calibrateColor(srcColor, spec, archetypeKey = null, matName = "") {
+    const resolved = archetypeKey
+      ? this._resolveMissingTexBaseColor(srcColor, archetypeKey, matName)
+      : srcColor;
+    const c = resolved ? resolved.clone() : new THREE.Color(0xffffff);
+    const matLow = String(matName || "").toLowerCase();
+    if (archetypeKey === "lush_grass" && !/reu_phong/.test(matLow)) {
+      // Đồng bộ sắc cỏ các ô GLB (bao gồm Mat_v2_co_xanh_hue từng bị gán hệ sRGB quá sáng) với nền groundMat 0x546a40
+      const targetGrass = new THREE.Color(0.084, 0.140, 0.049);
+      const rawLum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      if (rawLum > 0.145 || /v2_co_xanh/.test(matLow)) {
+        c.copy(targetGrass);
+      } else {
+        c.multiplyScalar(spec.colorBoost || 0.92);
+        c.lerp(targetGrass, 0.72);
+      }
+      return c;
+    }
     c.multiplyScalar(spec.colorBoost || 1.15);
     const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
     const minLum = spec.minLum || 0.065;
@@ -658,12 +798,45 @@ export class HuePbrMaterialLibrary {
       return { material: mat, tileScaleM: null };
     }
 
-    // Vật liệu đã có sẵn texture gốc hợp lệ trong GLB (hoành phi Thái Hòa, Pháp lam có ảnh, cửa bức bàn, sân gạch/đá có ảnh)
-    if ((mat.map && mat.map.image) || (mat.normalMap && mat.normalMap.image)) {
+    const matNameLow = String(mat.name || "").toLowerCase();
+    const isArtPatternMat = /phap_lam|hoanh_phi|cua_|kham_sanh|su_men|men_lam/.test(matNameLow);
+    const texProbe = mat.map && mat.map.image ? this._probeTextureInfo(mat.map) : null;
+    const useProceduralFallback =
+      Boolean(texProbe && !isArtPatternMat && texProbe.maxStd < 15.0 && !(mat.normalMap && mat.normalMap.image)) &&
+      Boolean(archetypeKey && SURFACE_SPECS[archetypeKey]);
+
+    // Vật liệu có texture gốc riêng biệt có họa tiết thực (hoành phi Thái Hòa, Pháp lam, cửa bức bàn, gạch có hoa văn rõ)
+    if (!useProceduralFallback && ((mat.map && mat.map.image) || (mat.normalMap && mat.normalMap.image))) {
+      const spec = archetypeKey ? SURFACE_SPECS[archetypeKey] : null;
+      const texKeyColor = mat.color
+        ? this._quantizeCalibratedColor(mat.color, archetypeKey || "heritage_stucco").keyPart
+        : "fff";
+      const roughBin = Math.round((mat.roughness != null ? mat.roughness : spec?.roughness ?? 0.6) * 10);
+      const metalBin = Math.round((mat.metalness != null ? mat.metalness : spec?.metalness ?? 0.0) * 10);
+      const normSig = mat.normalMap && mat.normalMap.image ? (this._probeTextureInfo(mat.normalMap)?.sig || "n") : "";
+      const texPoolKey =
+        texProbe && archetypeKey && !mat.transparent
+          ? [
+              archetypeKey,
+              texProbe.sig,
+              normSig,
+              texKeyColor,
+              roughBin,
+              metalBin,
+              THREE.DoubleSide,
+            ].join("|")
+          : null;
+
+      if (texPoolKey && this.texturedMaterialPool.has(texPoolKey)) {
+        return {
+          material: this.texturedMaterialPool.get(texPoolKey),
+          tileScaleM: spec?.tileScaleM || null,
+        };
+      }
+
       if (archetypeKey) {
         // COLOR_0 nướng sẵn từ Blender đã được chuyển sang aHueOcc trong cloneNormalizedGeometry -> tắt vertexColors để không bị đen!
         mat.vertexColors = false;
-        const spec = SURFACE_SPECS[archetypeKey];
         if (spec) {
           if (!mat.normalMap && spec.normal && !isWater) {
             mat.normalMap = this.getTexture(spec.normal, false);
@@ -692,11 +865,16 @@ export class HuePbrMaterialLibrary {
       } else {
         mat.envMapIntensity = mat.envMapIntensity != null ? mat.envMapIntensity : 0.85;
       }
+      if (texPoolKey) {
+        mat.side = THREE.DoubleSide;
+        this._markMaterialShared(mat);
+        this.texturedMaterialPool.set(texPoolKey, mat);
+      }
       this._applyMaterialAniso(mat);
       this._trackMaterial(mat);
       this.atmosphere.attach(mat, false, null, archetypeKey === "stone_masonry");
       mat.needsUpdate = true;
-      return { material: mat, tileScaleM: SURFACE_SPECS[archetypeKey]?.tileScaleM || null };
+      return { material: mat, tileScaleM: spec?.tileScaleM || null };
     }
 
     if (!isWater && mat.transparent && (typeof mat.opacity !== "number" || mat.opacity < 0.96)) {
@@ -712,7 +890,19 @@ export class HuePbrMaterialLibrary {
     }
 
     const spec = SURFACE_SPECS[archetypeKey];
-    const calColor = this._calibrateColor(mat.color, spec);
+    let baseColor = mat.color ? mat.color.clone() : new THREE.Color(0xffffff);
+    if (useProceduralFallback && texProbe) {
+      const texMeanCol = new THREE.Color().setRGB(
+        texProbe.meanR / 255,
+        texProbe.meanG / 255,
+        texProbe.meanB / 255,
+        THREE.SRGBColorSpace
+      );
+      baseColor.multiply(texMeanCol);
+    }
+    const calColor = this._calibrateColor(baseColor, spec, archetypeKey, mat.name);
+    const { quantColor, keyPart } = this._quantizeCalibratedColor(calColor, archetypeKey);
+
     const forceSpecRough =
       archetypeKey === "glazed_roof" ||
       archetypeKey === "lacquered_wood" ||
@@ -720,23 +910,28 @@ export class HuePbrMaterialLibrary {
       archetypeKey === "glazed_porcelain" ||
       isWater;
 
-    const roughVal = forceSpecRough
+    const rawRoughVal = forceSpecRough
       ? spec.roughness
       : mat.roughness != null
         ? THREE.MathUtils.lerp(mat.roughness, spec.roughness, 0.72)
         : spec.roughness;
 
-    const metalVal =
+    const rawMetalVal =
       archetypeKey === "gilded_gold" || archetypeKey === "patina_bronze"
         ? Math.max(mat.metalness || 0, spec.metalness)
         : spec.metalness;
 
-    const sideVal = mat.side != null ? mat.side : THREE.FrontSide;
+    const roughBin = Math.round(rawRoughVal * 10);
+    const metalBin = Math.round(rawMetalVal * 10);
+    const roughVal = roughBin / 10;
+    const metalVal = metalBin / 10;
+    const sideVal = isWater ? (mat.side != null ? mat.side : THREE.FrontSide) : THREE.DoubleSide;
+
     const poolKey = [
       archetypeKey,
-      calColor.getHexString(),
-      Math.round(roughVal * 25),
-      Math.round(metalVal * 25),
+      keyPart,
+      roughBin,
+      metalBin,
       sideVal,
       isWater ? [mat.transparent, mat.opacity, mat.depthWrite, mat.alphaTest].join("/") : "",
     ].join("|");
@@ -755,7 +950,7 @@ export class HuePbrMaterialLibrary {
 
     const pbrMat = new THREE.MeshStandardMaterial({
       name: `${mat.name || archetypeKey}_PBR`,
-      color: calColor,
+      color: quantColor,
       map: albedoMap,
       normalMap,
       normalScale: new THREE.Vector2(

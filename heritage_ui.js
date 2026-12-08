@@ -117,6 +117,20 @@ const tour = $("heritage-tour");
 const drawer = $("hud-bottombar");
 const help = $("gta-topbar");
 const photoTools = $("heritage-photo-tools");
+const sidebar = $("hud-sidebar");
+const inspector = $("tile-inspector");
+const moveSettingsPanel = $("move-settings-panel");
+const BIRD_HINT_TEXT = "Kéo để xoay · Cuộn zoom theo trỏ · Nhấn đúp bay tới · WASD lướt bản đồ";
+let birdHint = $("heritage-bird-hint");
+if (!birdHint) {
+  birdHint = document.createElement("div");
+  birdHint.id = "heritage-bird-hint";
+  birdHint.className = "hud-panel bird-hint";
+  birdHint.setAttribute("role", "note");
+  birdHint.setAttribute("aria-hidden", "true");
+  birdHint.textContent = BIRD_HINT_TEXT;
+  document.body.append(birdHint);
+}
 let bridge, activeStop, nearby, cardOrigin, cardReturn;
 let flight = 0, hintTimer, toolsTimer, proximityTimer, capturePending = false;
 let lastMode;
@@ -142,7 +156,7 @@ function closeMenus() {
 }
 
 function closeDirectory() {
-  if (!$("hud-sidebar").classList.contains("collapsed")) $("btn-toggle-sidebar").click();
+  if (!sidebar.classList.contains("collapsed")) $("btn-toggle-sidebar").click();
 }
 
 function closeCard(restoreFocus = false, closeInspector = true) {
@@ -150,7 +164,7 @@ function closeCard(restoreFocus = false, closeInspector = true) {
   cardOrigin = null;
   card.hidden = true;
   document.body.classList.remove("heritage-card-open");
-  if (closeInspector && closingSelection && !$("tile-inspector").classList.contains("hidden")) $("btn-close-inspector").click();
+  if (closeInspector && closingSelection && !inspector.classList.contains("hidden")) $("btn-close-inspector").click();
   if (restoreFocus) {
     const target = cardReturn?.isConnected && cardReturn.getClientRects().length ? cardReturn : $("heritage-tour-toggle");
     target.focus({ preventScroll: true });
@@ -227,6 +241,7 @@ function selectTile(tileId, tile, place) {
 }
 
 function cancelFlight() {
+  if (!flight) return;
   cancelAnimationFrame(flight);
   flight = 0;
 }
@@ -282,7 +297,7 @@ function walkToHeritageGate(tileId) {
 
 function enterTour(stop) {
   if (!stop) return;
-  if (!$("tile-inspector").classList.contains("hidden")) $("btn-close-inspector").click();
+  if (!inspector.classList.contains("hidden")) $("btn-close-inspector").click();
   closeDirectory();
   setHelp(false);
   showStop(stop, "tour");
@@ -321,8 +336,14 @@ function setHelp(open) {
   togglePanel(help, "heritage-help-toggle", open);
 }
 
+function syncBirdHint() {
+  if (!birdHint) return;
+  const show = lastMode === "bird" && !compactScreen.matches && document.documentElement.dataset.qa !== "1";
+  birdHint.hidden = !show;
+}
+
 function syncMode() {
-  const mode = document.querySelector(".seg-btn.active")?.dataset.mode;
+  const mode = document.querySelector(".seg-btn[data-mode].active")?.dataset.mode;
   if (mode === lastMode) return;
   lastMode = mode;
   const ground = mode === "walk" || mode === "gta";
@@ -330,6 +351,7 @@ function syncMode() {
   if (cardOrigin === "near") closeCard();
   nearby = undefined;
   setHelp(ground);
+  syncBirdHint();
   if (ground) {
     closeMenus();
     help.dataset.intro = "";
@@ -357,7 +379,7 @@ function updateProximity() {
   if (nearest === nearby) return;
   // Dọn thẻ cũ kể cả khi một ngăn đang mở. Chỉ hoãn việc hiện thẻ mới.
   if (document.body.classList.contains("hud-hidden") || !drawer.hidden || !tour.hidden || !help.hidden ||
-      !$("move-settings-panel").classList.contains("hidden") || !$("hud-sidebar").classList.contains("collapsed") ||
+      !moveSettingsPanel.classList.contains("hidden") || !sidebar.classList.contains("collapsed") ||
       (!card.hidden && cardOrigin !== "near")) {
     nearby = undefined;
     return;
@@ -436,7 +458,7 @@ for (const [panel, id, closer] of [[tour, "heritage-tour-toggle", "heritage-tour
       closeCard();
       closeDirectory();
       setHelp(false);
-      if (!$("tile-inspector").classList.contains("hidden")) $("btn-close-inspector").click();
+      if (!inspector.classList.contains("hidden")) $("btn-close-inspector").click();
       togglePanel(panel, id, true);
       panel.querySelector("button")?.focus({ preventScroll: true });
     }
@@ -446,10 +468,13 @@ for (const [panel, id, closer] of [[tour, "heritage-tour-toggle", "heritage-tour
 bind("btn-toggle-sidebar", () => { closeMenus(); closeCard(); setHelp(false); });
 bind("heritage-close", () => closeCard(true));
 bind("heritage-read-more", () => setCardPresentation($("heritage-narrative").hidden));
-compactScreen.addEventListener("change", () => { if (!card.hidden) setCardPresentation(); });
+compactScreen.addEventListener("change", () => {
+  syncBirdHint();
+  if (!card.hidden) setCardPresentation();
+});
 bind("heritage-model", () => {
   closeCard(false, false);
-  $("tile-inspector").querySelector("summary")?.focus();
+  inspector.querySelector("summary")?.focus();
 });
 bind("heritage-next", () => enterTour(stops[stops.indexOf(activeStop) + 1]));
 bind("heritage-prev", () => enterTour(stops[stops.indexOf(activeStop) - 1]));
@@ -466,7 +491,7 @@ bind("heritage-help-toggle", () => {
   setHelp(open);
 });
 for (const id of ["btn-move-settings", "btn-gta-exit"]) bind(id, () => setHelp(false));
-for (const btn of document.querySelectorAll(".seg-btn")) btn.addEventListener("click", () => { closeMenus(); setTimeout(syncMode, 0); });
+for (const btn of document.querySelectorAll(".seg-btn[data-mode]")) btn.addEventListener("click", () => { closeMenus(); setTimeout(syncMode, 0); });
 for (const type of ["pointerdown", "wheel"]) canvas.addEventListener(type, cancelFlight, { passive: true });
 canvas.addEventListener("click", e => {
   if (!document.body.classList.contains("hud-hidden")) return;
@@ -511,20 +536,27 @@ for (const panel of [card, tour, drawer, photoTools, help, $("heritage-quest-she
     if (["Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.stopPropagation();
   });
 }
+const topbar = $("hud-topbar");
+let lastHeaderBottom = -1;
 new ResizeObserver(entries => {
-  const top = $("hud-topbar");
-  if (entries[0].contentRect.height) {
-    document.documentElement.style.setProperty("--header-bottom", Math.ceil(top.getBoundingClientRect().bottom + 8) + "px");
+  if (!entries[0].contentRect.height) return;
+  const nextBottom = Math.ceil(topbar.getBoundingClientRect().bottom + 8);
+  if (nextBottom !== lastHeaderBottom) {
+    lastHeaderBottom = nextBottom;
+    document.documentElement.style.setProperty("--header-bottom", nextBottom + "px");
   }
-}).observe($("hud-topbar"));
+}).observe(topbar);
 
+let lastHudHidden = document.body.classList.contains("hud-hidden");
 new MutationObserver(() => {
   const hidden = document.body.classList.contains("hud-hidden");
+  if (hidden === lastHudHidden) return;
+  lastHudHidden = hidden;
   $("heritage-photo-toggle").setAttribute("aria-pressed", String(hidden));
   if (!hidden) photoTools.hidden = true;
 }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
 const modeObserver = new MutationObserver(syncMode);
-for (const btn of document.querySelectorAll(".seg-btn")) modeObserver.observe(btn, { attributes: true, attributeFilter: ["class"] });
+for (const btn of document.querySelectorAll(".seg-btn[data-mode]")) modeObserver.observe(btn, { attributes: true, attributeFilter: ["class"] });
 if (document.documentElement.dataset.qa === "1") $("heritage-preloader").hidden = true;
 syncMode();
