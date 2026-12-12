@@ -528,6 +528,15 @@ export function computeArchitecturalVertexOcclusion(geom, isInterior = false, ex
 
   const occArr = new Float32Array(count);
   const hasBakedCol = Boolean(existingColorAttr && existingColorAttr.count === count);
+  const colIsInterleaved = hasBakedCol && Boolean(existingColorAttr.isInterleavedBufferAttribute);
+  const cArr = hasBakedCol && !colIsInterleaved ? existingColorAttr.array : null;
+  const cStride = hasBakedCol ? existingColorAttr.itemSize || 3 : 3;
+  const cScale =
+    cArr instanceof Uint8Array || cArr instanceof Uint8ClampedArray
+      ? 1 / 255
+      : cArr instanceof Uint16Array
+        ? 1 / 65535
+        : 1;
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
@@ -540,9 +549,17 @@ export function computeArchitecturalVertexOcclusion(geom, isInterior = false, ex
 
     // 1. Nếu Blender Task (L6) đã nướng sẵn Vertex AO/Dirt vào COLOR_0 -> kế thừa trực tiếp
     if (hasBakedCol) {
-      const cr = existingColorAttr.getX(i);
-      const cg = existingColorAttr.getY(i);
-      const cb = existingColorAttr.getZ(i);
+      let cr, cg, cb;
+      if (cArr) {
+        const ci = i * cStride;
+        cr = cArr[ci] * cScale;
+        cg = cArr[ci + 1] * cScale;
+        cb = cArr[ci + 2] * cScale;
+      } else {
+        cr = existingColorAttr.getX(i);
+        cg = existingColorAttr.getY(i);
+        cb = existingColorAttr.getZ(i);
+      }
       const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
       occ = Math.max(occ, THREE.MathUtils.clamp(1.0 - lum, 0.0, 0.58));
     }

@@ -41,6 +41,7 @@ const MIME_TYPES = {
 // Góc nhìn chuẩn hóa cố định (camPos & target) cho từng ô để đối chiếu BEFORE/AFTER 0.0px shift
 const TILE_QA_VIEWS = {
   T01: { mode: 'orbit', planX: 0, planY: -255, planZ: 0, yaw: 0.42, pitch: -0.28, dist: 58, hour: 9.5 },
+  T02: { mode: 'orbit', planX: 0, planY: -195, planZ: 0, yaw: 0.44, pitch: -0.24, dist: 50, hour: 9.5 },
   T03: { mode: 'orbit', planX: 0, planY: -74, planZ: 0, yaw: 0.52, pitch: -0.22, dist: 38, hour: 9.5 },
   T03_CLOSE: { mode: 'walk', planX: 11, planY: -86, planZ: 1.5, yaw: 0.42, hour: 9.5 },
   T04: { mode: 'orbit', planX: 0, planY: 0, planZ: 0, yaw: 0.45, pitch: -0.22, dist: 52, hour: 9.5 },
@@ -115,11 +116,29 @@ function savePngBufferAsJpgQ95(pngBuf, outJpgPath) {
     'std = max(ImageStat.Stat(rgb.resize((64, 64))).stddev)',
     'print(json.dumps({"size": list(rgb.size), "stddev": round(std, 2)}))',
   ].join('\n');
-  const out = execFileSync('python', ['-X', 'utf8', '-c', pyCode, outJpgPath], {
+  const pyExe = process.platform === 'win32' ? 'python' : 'python3';
+  const out = execFileSync(pyExe, ['-X', 'utf8', '-c', pyCode, outJpgPath], {
     input: pngBuf,
     encoding: 'utf-8',
   });
   return JSON.parse(out.trim());
+}
+
+function resolvePlaywrightPath() {
+  const candidates = [
+    process.env.PLAYWRIGHT_PATH,
+    PLAYWRIGHT_PATH,
+    '/opt/pyenv/versions/3.12.16/lib/python3.12/site-packages/playwright/driver/package/index.js',
+  ].filter(Boolean);
+  for (const c of candidates) {
+    try {
+      if (fs.existsSync(c)) return c;
+    } catch {}
+  }
+  try {
+    return require.resolve('playwright');
+  } catch {}
+  throw new Error('Không tìm thấy thư viện Playwright (hãy đặt PLAYWRIGHT_PATH)');
 }
 
 function attachMonitors(page, origin) {
@@ -188,20 +207,22 @@ async function main() {
     ? args['focus-tiles'].split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
     : [];
   const timeoutMs = Number(args['timeout-ms']) || 180000;
-  const { chromium } = require(PLAYWRIGHT_PATH);
+  const { chromium } = require(resolvePlaywrightPath());
   const chromeExe = [
-    process.env.ProgramFiles,
-    process.env['ProgramFiles(x86)'],
-    process.env.LOCALAPPDATA,
+    process.env.CHROME_PATH,
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    ...[process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
+      .filter(Boolean)
+      .map(r => path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe')),
   ]
     .filter(Boolean)
-    .map(r => path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe'))
     .find(fs.existsSync);
   assert.ok(chromeExe, 'Không tìm thấy Google Chrome');
 
   const { server, baseUrl } = await startStaticServer(REPO);
-  fs.mkdirSync(path.join(REPO, 'logs'), { recursive: true });
-  const tmpDir = fs.mkdtempSync(path.join(REPO, 'logs', 'pw-tmp-'));
+  const tmpDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hue-pw-tmp-'));
   let browser;
   const report = {
     startedAt: new Date().toISOString(),
@@ -212,22 +233,9 @@ async function main() {
     shots: [],
   };
 
+  let useSwiftShader = process.platform === 'linux';
   try {
-    try {
-      browser = await chromium.launch({
-        executablePath: chromeExe,
-        headless: true,
-        args: [
-          '--use-gl=angle',
-          '--use-angle=d3d11',
-          '--enable-webgl',
-          '--ignore-gpu-blocklist',
-        ],
-        downloadsPath: tmpDir,
-        timeout: timeoutMs,
-      });
-    } catch (gpuErr) {
-      console.warn('[WARN] GPU ANGLE d3d11 fallback to swiftshader:', gpuErr.message);
+    if (useSwiftShader) {
       browser = await chromium.launch({
         executablePath: chromeExe,
         headless: true,
@@ -237,10 +245,43 @@ async function main() {
           '--enable-webgl',
           '--enable-unsafe-swiftshader',
           '--ignore-gpu-blocklist',
+          '--disable-features=CDPScreenshotNewSurface',
         ],
         downloadsPath: tmpDir,
         timeout: timeoutMs,
       });
+    } else {
+      try {
+        browser = await chromium.launch({
+          executablePath: chromeExe,
+          headless: true,
+          args: [
+            '--use-gl=angle',
+            '--use-angle=d3d11',
+            '--enable-webgl',
+            '--ignore-gpu-blocklist',
+          ],
+          downloadsPath: tmpDir,
+          timeout: timeoutMs,
+        });
+      } catch (gpuErr) {
+        useSwiftShader = true;
+        console.warn('[WARN] GPU ANGLE d3d11 fallback to swiftshader:', gpuErr.message);
+        browser = await chromium.launch({
+          executablePath: chromeExe,
+          headless: true,
+          args: [
+            '--use-gl=angle',
+            '--use-angle=swiftshader',
+            '--enable-webgl',
+            '--enable-unsafe-swiftshader',
+            '--ignore-gpu-blocklist',
+            '--disable-features=CDPScreenshotNewSurface',
+          ],
+          downloadsPath: tmpDir,
+          timeout: timeoutMs,
+        });
+      }
     }
 
     // 1. Kiểm định /?qa=1 (1440x900)
@@ -273,12 +314,15 @@ async function main() {
 
     // 2. Kiểm định chế độ công khai UE5 (1600x900) + Walk forwardDot + Chụp ảnh đối chiếu 1-1
     {
+      const tStage2 = Date.now();
+      const sLog = (tag) => console.log(`  [${tag} +${((Date.now() - tStage2) / 1000).toFixed(1)}s]`);
       const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1, locale: 'vi-VN' });
       const page = await ctx.newPage();
       page.setDefaultTimeout(timeoutMs);
       const errs = attachMonitors(page, baseUrl);
       await page.goto(`${baseUrl}/?quality=ue5&preserve=1`, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
       await waitForViewerReady(page, timeoutMs);
+      sLog('STEP 2a ready');
 
       const ue5Stats = await page.evaluate(async () => {
         const v = window.__HUE_VIEWER__;
@@ -294,6 +338,7 @@ async function main() {
         }
         return { ...s, glErrors, contextLost: gl.isContextLost(), pbrPendingTextures: window.__HUE_PBR__?.pendingTextures ?? -1 };
       });
+      sLog('STEP 2b ue5Preset');
       assert.equal(ue5Stats.quality, 'ue5');
       assert.equal(ue5Stats.postProcessingActive, true, 'UE5 PostFX phải bật');
       assert.equal(ue5Stats.completedTiles, 30);
@@ -302,11 +347,40 @@ async function main() {
       assert.deepEqual(ue5Stats.glErrors, [], 'WebGL getError != 0');
       assert.equal(ue5Stats.contextLost, false);
 
+      // Đo FPS thực tế trung bình trên 3 khung (SwiftShader) hoặc 8 khung (GPU thật) ngay tại góc nhìn tổng quan trước khi chuyển walkCheck
+      const perfFrames = useSwiftShader ? 3 : 9;
+      const ue5Perf = await page.evaluate(async (frameTarget) => {
+        const times = [];
+        await new Promise((resolve) => {
+          let count = 0;
+          const step = (ts) => {
+            times.push(ts);
+            count += 1;
+            if (count >= frameTarget) resolve();
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+        const totalMs = times.length >= 2 ? times[times.length - 1] - times[0] : 0;
+        const avgFps = totalMs > 0 ? Number((((times.length - 1) * 1000) / totalMs).toFixed(2)) : 0;
+        const st = window.__HUE_VIEWER__.getStats();
+        return {
+          avgFps,
+          drawCalls: st.drawCalls,
+          triangles: st.triangles,
+          pbrMaterials: st.pbrMaterials,
+          nonCsmStdCount: st.nonCsmStdCount ?? null,
+        };
+      }, perfFrames);
+      report.checks.ue5Perf = ue5Perf;
+      sLog('STEP 2c ue5Perf');
+
       // Kiểm tra bước đi nhân vật forwardDot === 1.0 (cùng logic hue-qa-scenes.cjs)
       await page.evaluate(() => {
         const v = window.__HUE_VIEWER__;
-        v.setCameraMode('gta', { x: 0, y: -62, z: 0, yaw: 0 });
-        v.teleportGtaToPlan(0, -62, 0, 0);
+        v.pauseLoop(true);
+        v.setCameraMode('gta', { x: 0, y: -62, z: 0, yaw: 0 }, true);
+        v.teleportGtaToPlan(0, -62, 0, 0, true);
       });
       await page.locator('#webgl-canvas').focus();
       await page.keyboard.down('w');
@@ -333,67 +407,45 @@ async function main() {
       assert.ok(walkCheck.forwardDot >= 0.999, `forwardDot=${walkCheck.forwardDot} < 0.999`);
       assert.ok(walkCheck.charDot >= 0.999, `charDot=${walkCheck.charDot} < 0.999`);
       report.checks.walkCheck = walkCheck;
+      sLog('STEP 2d walkCheck');
 
-      // Đo FPS thực tế trung bình trên 8 khung trước khi dừng vòng lặp
-      const ue5Perf = await page.evaluate(async () => {
-        const times = [];
-        await new Promise((resolve) => {
-          let count = 0;
-          const step = (ts) => {
-            times.push(ts);
-            count += 1;
-            if (count >= 9) resolve();
-            else requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        });
-        const totalMs = times.length >= 2 ? times[times.length - 1] - times[0] : 0;
-        const avgFps = totalMs > 0 ? Number((((times.length - 1) * 1000) / totalMs).toFixed(2)) : 0;
-        const st = window.__HUE_VIEWER__.getStats();
-        return {
-          avgFps,
-          drawCalls: st.drawCalls,
-          triangles: st.triangles,
-          pbrMaterials: st.pbrMaterials,
-          nonCsmStdCount: st.nonCsmStdCount ?? null,
-        };
-      });
-      report.checks.ue5Perf = ue5Perf;
-
-      // Chụp ảnh đối chiếu 1-1 cho focusTiles (nếu có) hoặc tổng thể ở chế độ bird (focusTile cố định 0.0px shift)
+      // Chụp ảnh đối chiếu 1-1 cho focusTiles (nếu có) hoặc tổng thể ở chế độ bird (chỉ renderNow 1 lần/ảnh)
       const shotTargets = focusTiles.length ? focusTiles : ['T04'];
       await page.evaluate(() => {
         window.__HUE_VIEWER__.pauseLoop(true);
-        window.__HUE_VIEWER__.setHudVisible(false);
-        window.__HUE_VIEWER__.setCameraMode('bird');
+        window.__HUE_VIEWER__.setHudVisible(false, true);
+        window.__HUE_VIEWER__.setCameraMode('bird', null, true);
       });
       for (const tid of shotTargets) {
         const view = TILE_QA_VIEWS[tid];
-        const shotStats = await page.evaluate(({ view, tid }) => {
+        const shotData = await page.evaluate(({ view, tid }) => {
           const v = window.__HUE_VIEWER__;
-          v.setTimeOfDay(view?.hour ?? 9.5);
+          v.setTimeOfDay(view?.hour ?? 9.5, true);
           if (view?.mode === 'walk') {
             v.teleportHalfLifeToPlan(view.planX, view.planY, view.planZ ?? 0, view.yaw ?? 0);
           } else {
-            v.setCameraMode('bird');
-            v.focusTile(tid);
+            v.setCameraMode('bird', null, true);
+            v.focusTile(tid, true);
           }
-          v.setHudVisible(false);
+          v.setHudVisible(false, true);
           v.renderNow();
+          const c = document.getElementById('webgl-canvas');
           const st = v.getStats();
           return {
+            dataUrl: c.toDataURL('image/png'),
             drawCalls: st.drawCalls,
             triangles: st.triangles,
             pbrMaterials: st.pbrMaterials,
             nonCsmStdCount: st.nonCsmStdCount ?? null,
           };
         }, { view, tid });
-        await page.waitForTimeout(250);
-        const pngBuf = await page.locator('#webgl-canvas').screenshot({ type: 'png' });
+        const { dataUrl, ...shotStats } = shotData;
+        const pngBuf = Buffer.from(dataUrl.split(',')[1], 'base64');
         const outPath = path.join(args['shot-dir'], `${tid}_${args.tag}.jpg`);
         const imgStats = savePngBufferAsJpgQ95(pngBuf, outPath);
         assert.ok(imgStats.stddev > 4.0, `Ảnh ${tid} quá phẳng/đen (stddev=${imgStats.stddev})`);
         report.shots.push({ tileId: tid, path: outPath, ...imgStats, ...shotStats });
+        sLog(`STEP 2e shot ${tid}`);
       }
 
       assert.deepEqual(errs, [], 'Lỗi UE5 mode: ' + JSON.stringify(errs));

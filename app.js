@@ -129,7 +129,7 @@ const QUALITY_PRESETS = {
   },
   ue5: {
     label: "Unreal Engine 5 (Lumen)",
-    dprMax: 1.65,
+    dprMax: 1.5,
     shadows: true,
     csmCascades: 3,
     shadowSize: 2048,
@@ -272,7 +272,12 @@ const lanternGroup = new THREE.Group();
 scene.add(terrainGroup, gridOverlayGroup, humanScaleGroup, loadedTilesGroup, lanternGroup);
 gridOverlayGroup.visible = STATE.showGrid;
 humanScaleGroup.visible = STATE.showHumans;
-const warmTileShaders = createShaderWarmup(renderer, camera, scene);
+const warmTileShaders = createShaderWarmup(
+  renderer,
+  camera,
+  scene,
+  () => isPreloaderOpaque() || isPointerInteracting || wasInteractingFrame || activeGlbLoads > 0
+);
 
 // Lưu trạng thái theo từng ô
 const tileObjects = new Map(); // tile_id -> { tile, overlayGroup, boxMesh, edgeLine, boxH, labelEl, glbGroup, loadedSha, worldSphere, colliderMeshes }
@@ -309,7 +314,7 @@ function requestShadowUpdate(immediate = false) {
   if (shadowDebounceTimer) return;
   shadowDebounceTimer = setTimeout(() => {
     shadowDebounceTimer = null;
-    if (renderer.shadowMap.enabled) {
+    if (renderer.shadowMap.enabled && !wasInteractingFrame) {
       renderer.shadowMap.needsUpdate = true;
     }
   }, 240);
@@ -365,8 +370,11 @@ function preloadHueSkyTextures() {
         pendingSkyLoads = Math.max(0, pendingSkyLoads - 1);
         skyLoadedSet.add(id);
         loadedTex.needsUpdate = true;
-        if (typeof updateTimeOfDay === "function") {
-          updateTimeOfDay(STATE.hour);
+        if (typeof updateTimeOfDay === "function" && typeof getHueSkyBlendForHour === "function") {
+          const blend = getHueSkyBlendForHour(STATE.hour);
+          if (id === blend.idA || id === blend.idB) {
+            updateTimeOfDay(STATE.hour);
+          }
         }
         if (IS_QA_MODE) {
           renderer.render(scene, camera);
@@ -1309,12 +1317,16 @@ function cloneNormalizedGeometry(src, matrix, wantUv, flipWinding, isInterior = 
     g.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
   }
   const idxCount = src.index ? src.index.count : posSrc.count;
-  const idxArr = new Uint32Array(idxCount);
-  if (src.index) {
-    const s = src.index.array;
-    for (let i = 0; i < idxCount; i++) idxArr[i] = s[i];
+  let idxArr;
+  if (src.index && !src.index.isInterleavedBufferAttribute && src.index.array.length === idxCount) {
+    idxArr = new Uint32Array(src.index.array);
   } else {
-    for (let i = 0; i < idxCount; i++) idxArr[i] = i;
+    idxArr = new Uint32Array(idxCount);
+    if (src.index) {
+      for (let i = 0; i < idxCount; i++) idxArr[i] = src.index.getX(i);
+    } else {
+      for (let i = 0; i < idxCount; i++) idxArr[i] = i;
+    }
   }
   if (flipWinding) {
     for (let i = 0; i + 2 < idxCount; i += 3) {
@@ -1551,8 +1563,8 @@ function optimizeTileRoot(rawRoot, tile) {
   }
 
   optGroup.position.copy(tileWorldPos);
-  freezeStaticObject(optGroup);
   optGroup.updateMatrixWorld(true);
+  optGroup.traverse((o) => freezeStaticObject(o));
 
   const { occluderMesh, elevatedBox, indoorZones } = buildTileOccluderAndZones(
     tile,
@@ -1621,7 +1633,23 @@ const glbLoadQueue = [];
 const pendingTileCommits = [];
 let tileCommitScheduled = false;
 let activeGlbLoads = 0;
-const MAX_CONCURRENT_GLB = IS_QA_MODE ? 6 : 2;
+const MAX_CONCURRENT_GLB = IS_QA_MODE ? 6 : 4;
+let _streamSyncTimer = null;
+
+function scheduleStreamEnvironmentSync(immediate = false) {
+  if (immediate) {
+    clearTimeout(_streamSyncTimer);
+    _streamSyncTimer = null;
+    applyLanternPowerOnly();
+    requestShadowUpdate(true);
+    return;
+  }
+  if (_streamSyncTimer) return;
+  _streamSyncTimer = setTimeout(() => {
+    _streamSyncTimer = null;
+    applyLanternPowerOnly();
+  }, 220);
+}
 
 function updatePendingLoadsCount() {
   STATE.pendingLoads = glbLoadQueue.length + activeGlbLoads + pendingTileCommits.length;
@@ -1636,27 +1664,37 @@ function enqueueTileCommit(fn) {
 function scheduleTileCommit() {
   if (tileCommitScheduled || pendingTileCommits.length === 0) return;
   tileCommitScheduled = true;
-  if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) {
+  const opaque = isPreloaderOpaque();
+  if (!IS_QA_MODE && !opaque && (isPointerInteracting || wasInteractingFrame)) {
     setTimeout(() => {
       tileCommitScheduled = false;
       scheduleTileCommit();
     }, 80);
     return;
   }
-  requestAnimationFrame(() => {
+  const runCommitSlice = () => {
     tileCommitScheduled = false;
-    if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) {
+    const stillOpaque = isPreloaderOpaque();
+    if (!IS_QA_MODE && !stillOpaque && (isPointerInteracting || wasInteractingFrame)) {
       scheduleTileCommit();
       return;
     }
-    const fn = pendingTileCommits.shift();
-    if (fn) {
-      try { fn(); } finally { updatePendingLoadsCount(); }
+    const budgetMs = stillOpaque ? 80 : 28;
+    const sliceStart = performance.now();
+    let committed = 0;
+    while (pendingTileCommits.length > 0 && (committed === 0 || performance.now() - sliceStart < budgetMs)) {
+      const fn = pendingTileCommits.shift();
+      if (fn) {
+        try { fn(); } finally { updatePendingLoadsCount(); }
+      }
+      committed += 1;
+      if (!IS_QA_MODE && !stillOpaque && (isPointerInteracting || wasInteractingFrame)) break;
     }
     if (pendingTileCommits.length > 0) {
-      setTimeout(scheduleTileCommit, 32);
+      setTimeout(scheduleTileCommit, stillOpaque ? 0 : 8);
     }
-  });
+  };
+  setTimeout(runCommitSlice, opaque ? 0 : 4);
 }
 
 function enqueueTileGlb(entry, versionKey) {
@@ -1673,7 +1711,7 @@ function enqueueTileGlb(entry, versionKey) {
 const viewDirection = new THREE.Vector3();
 function pumpGlbQueue() {
   if (!glbLoadQueue.length) return;
-  if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) return;
+  if (!IS_QA_MODE && !isPreloaderOpaque() && (isPointerInteracting || wasInteractingFrame)) return;
   camera.getWorldDirection(viewDirection);
   for (const job of glbLoadQueue) {
     const { center, tile_id } = job.entry.tile;
@@ -1681,12 +1719,15 @@ function pumpGlbQueue() {
     const dy = job.entry.boxH - camera.position.y;
     const distance = Math.max(1, Math.hypot(dx, dy, dz));
     const alignment = (dx * viewDirection.x + dy * viewDirection.y + dz * viewDirection.z) / distance;
-    job.priority = distance * (1.35 - 0.55 * alignment);
-    if (/^T0[1-5]$/.test(tile_id)) job.priority -= 100000;
+    let tierOffset = 0;
+    if (tile_id === "T02" || tile_id === "T04" || tile_id === "T03") tierOffset = -300000;
+    else if (tile_id === "T01" || tile_id === "T05" || tile_id === "T06") tierOffset = -200000;
+    else if (/^T(0[7-9]|1[0-8])$/.test(tile_id)) tierOffset = -100000;
+    job.priority = tierOffset + distance * (1.35 - 0.55 * alignment);
   }
   glbLoadQueue.sort((a, b) => a.priority - b.priority);
   while (activeGlbLoads < MAX_CONCURRENT_GLB && glbLoadQueue.length > 0) {
-    if (!IS_QA_MODE && (isPointerInteracting || wasInteractingFrame)) break;
+    if (!IS_QA_MODE && !isPreloaderOpaque() && (isPointerInteracting || wasInteractingFrame)) break;
     const free = glbLoadQueue.findIndex(job => !job.entry.loadingVersion);
     if (free < 0) break;
     const [job] = glbLoadQueue.splice(free, 1);
@@ -1774,8 +1815,13 @@ async function loadTileGlbNow(entry, versionKey) {
         resnapPlayerToLoadedTileFloor(tile);
       }
       renderEngine.invalidateOcclusion();
-      applyLanternPowerOnly();
-      requestShadowUpdate(false);
+      const queueEmpty = glbLoadQueue.length === 0 && activeGlbLoads <= 1 && pendingTileCommits.length === 0;
+      const isFifthCore = loadedTilesGroup.children.length === 5;
+      if (IS_QA_MODE || isFifthCore || queueEmpty) {
+        scheduleStreamEnvironmentSync(true);
+      } else {
+        scheduleStreamEnvironmentSync(false);
+      }
     };
 
     if (IS_QA_MODE) {
@@ -1791,8 +1837,7 @@ async function loadTileGlbNow(entry, versionKey) {
     activeGlbLoads -= 1;
     updatePendingLoadsCount();
     updateHudProgress();
-    if (IS_QA_MODE) pumpGlbQueue();
-    else setTimeout(pumpGlbQueue, 65);
+    pumpGlbQueue();
   }
 }
 
@@ -4155,7 +4200,7 @@ renderer.domElement.addEventListener(
 // --- Raycast chọn ô trên 3D (chế độ Quy hoạch) ---
 const raycaster = new THREE.Raycaster();
 const pointerDown = { x: 0, y: 0, pointerType: "mouse", button: 0 };
-const INTERACT_SETTLE_MS = 240;
+const INTERACT_SETTLE_MS = 160;
 let isPointerInteracting = false;
 let lastInteractAt = -Infinity;
 let lastFlightInteractAt = -Infinity;
@@ -4372,6 +4417,18 @@ function flyToTile(tileId, instant = false) {
 
 // --- Culling Thông Minh: Frustum + Khoảng cách + Khuất tầm nhìn & Ẩn nội thất công trình khác ---
 const _indoorProbeVec = new THREE.Vector3();
+const _cullingOpts = {
+  tileObjects,
+  preset: null,
+  cameraMode: "bird",
+  smartCulling: true,
+  indoorProbePos: _indoorProbeVec,
+  controlsTarget: null,
+  loadedTileCount: 0,
+  nowMs: 0,
+  forceOcclusion: false,
+  isInteracting: false,
+};
 
 function updateTileCulling(forceOcclusion = false, isInteracting = false) {
   const preset = QUALITY_PRESETS[STATE.quality] || QUALITY_PRESETS.balanced;
@@ -4380,16 +4437,15 @@ function updateTileCulling(forceOcclusion = false, isInteracting = false) {
   } else {
     _indoorProbeVec.copy(camera.position);
   }
-  return renderEngine.updateVisibility({
-    tileObjects,
-    preset,
-    cameraMode: STATE.cameraMode,
-    smartCulling: STATE.smartCulling,
-    indoorProbePos: _indoorProbeVec,
-    nowMs: performance.now(),
-    forceOcclusion,
-    isInteracting,
-  });
+  _cullingOpts.preset = preset;
+  _cullingOpts.cameraMode = STATE.cameraMode;
+  _cullingOpts.smartCulling = STATE.smartCulling;
+  _cullingOpts.controlsTarget = controls.target;
+  _cullingOpts.loadedTileCount = loadedTilesGroup.children.length;
+  _cullingOpts.nowMs = performance.now();
+  _cullingOpts.forceOcclusion = forceOcclusion;
+  _cullingOpts.isInteracting = isInteracting;
+  return renderEngine.updateVisibility(_cullingOpts);
 }
 
 // --- Cập nhật HUD, Danh sách 30 Ô & Inspector ---
@@ -4494,10 +4550,9 @@ function updateLabelsAndCompass(force = false, isInteracting = false) {
     needle.setAttribute("transform", `rotate(${northRotationDeg.toFixed(1)} 32 32)`);
   }
 
-  const p = threeToPlan(camera.position);
   const coordEl = document.getElementById("cam-coords");
   if (coordEl) {
-    coordEl.textContent = `X ${Math.round(p.x)} · Y ${Math.round(p.y)} · H ${p.z.toFixed(1)}m`;
+    coordEl.textContent = `X ${Math.round(camera.position.x)} · Y ${Math.round(-camera.position.z)} · H ${camera.position.y.toFixed(1)}m`;
   }
 }
 
@@ -5118,7 +5173,7 @@ async function captureScenePng() {
   const prevInteract = wasInteractingFrame;
   wasInteractingFrame = false;
   document.body.classList.remove("is-interacting");
-  renderEngine.postFX?.setInteractiveMode(false);
+  renderEngine.postFX?.setInteractiveMode(false, true);
   resolutionGovernor.setInteracting(false);
   const gl = renderer.getContext();
   const limit = Math.min(2560, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -5133,7 +5188,7 @@ async function captureScenePng() {
   } finally {
     wasInteractingFrame = prevInteract;
     document.body.classList.toggle("is-interacting", prevInteract);
-    renderEngine.postFX?.setInteractiveMode(prevInteract);
+    renderEngine.postFX?.setInteractiveMode(prevInteract, !prevInteract);
     resolutionGovernor.setInteracting(prevInteract);
     renderer.setPixelRatio(previous);
     renderEngine.resizePostProcessing(width, height, previous);
@@ -5181,23 +5236,28 @@ window.__HUE_VIEWER__ = {
       drawCalls: renderer.info.render.calls,
     };
   },
-  setHudVisible: (visible) => {
+  setHudVisible: (visible, skipRender = false) => {
     document.body.classList.toggle("hud-hidden", !visible);
-    updateLabelsAndCompass(true);
-    updateTileCulling(true);
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    if (!skipRender) {
+      updateLabelsAndCompass(true);
+      updateTileCulling(true);
+      renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    }
   },
-  setTimeOfDay: (hour) => {
+  setTimeOfDay: (hour, skipRender = false) => {
     updateTimeOfDay(hour);
-    updateTileCulling(true);
-    ue5Engine.updateFrame(0.05, {
-      isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),
-      wetness: envPhysics ? envPhysics.wetness : 0,
-      isQaMode: IS_QA_MODE,
-      postFX: renderEngine.postFX,
-      fogColor: scene.fog.color,
-    });
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    if (!skipRender) {
+      updateTileCulling(true);
+      _ue5FrameOpts.isIndoor = Boolean(renderEngine.stats.activeIndoorTileId);
+      _ue5FrameOpts.wetness = envPhysics ? envPhysics.wetness : 0;
+      _ue5FrameOpts.isQaMode = IS_QA_MODE;
+      _ue5FrameOpts.postFX = renderEngine.postFX;
+      _ue5FrameOpts.fogColor = scene.fog.color;
+      _ue5FrameOpts.snap = true;
+      ue5Engine.updateFrame(0.05, _ue5FrameOpts);
+      _ue5FrameOpts.snap = false;
+      renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    }
   },
   setQualityPreset: async (key) => {
     applyQualityPreset(key, false);
@@ -5223,7 +5283,7 @@ window.__HUE_VIEWER__ = {
     renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
     return s;
   },
-  teleportGtaToPlan: (planX, planY, planZ = 0, yaw = 0) => {
+  teleportGtaToPlan: (planX, planY, planZ = 0, yaw = 0, skipRender = false) => {
     if (STATE.cameraMode !== "gta" && STATE.cameraMode !== "walk") {
       setCameraMode("gta", { x: planX, y: planY, z: planZ, yaw });
     } else {
@@ -5232,9 +5292,11 @@ window.__HUE_VIEWER__ = {
     heritageQuests.updateFrame(performance.now(), STATE.cameraMode, gtaState.pos, camera.position);
     renderEngine.invalidateOcclusion();
     const s = updateTileCulling(true);
-    updateLabelsAndCompass(true);
-    renderGtaRadar(false, false, 0);
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    if (!skipRender) {
+      updateLabelsAndCompass(true);
+      renderGtaRadar(false, false, 0);
+      renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    }
     return s;
   },
   teleportPlayerToPlan: (x, y, z = 0, yaw = 0) =>
@@ -5392,12 +5454,14 @@ window.__HUE_VIEWER__ = {
     applyMoveSettingsPatch(patch, false);
     return { ...moveSettings };
   },
-  setCameraMode: (mode, startPlan = null) => {
+  setCameraMode: (mode, startPlan = null, skipRender = false) => {
     setCameraMode(mode, startPlan);
     if (mode === "gta" || mode === "walk") updatePlayerSimulation(0.016);
-    updateLabelsAndCompass(true);
-    updateTileCulling(true);
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    if (!skipRender) {
+      updateLabelsAndCompass(true);
+      updateTileCulling(true);
+      renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    }
   },
   setCameraPreset: (preset) => {
     if (preset === "timelapse") {
@@ -5437,15 +5501,17 @@ window.__HUE_VIEWER__ = {
     updateTileCulling(true);
     renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
   },
-  focusTile: (tileId) => {
+  focusTile: (tileId, skipRender = false) => {
     selectTile(tileId);
     flyToTile(tileId, true);
     syncSceneCsmIfNeeded(true);
     syncSunShadowAnchor(controls.target.x, controls.target.z, true);
     renderEngine.onCameraProjectionChanged();
     renderEngine.invalidateOcclusion();
-    updateTileCulling(true);
-    renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    if (!skipRender) {
+      updateTileCulling(true);
+      renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true);
+    }
   },
   reloadManifest: () => loadPipelineState(false),
   setWeather: (mode) => {
@@ -5559,18 +5625,26 @@ window.__HUE_VIEWER__ = {
   renderNow: () => {
     wasInteractingFrame = false;
     document.body.classList.remove("is-interacting");
-    renderEngine.postFX?.setInteractiveMode(false);
+    renderEngine.postFX?.setInteractiveMode(false, true);
     resolutionGovernor.setInteracting(false);
+    const settledDpr = IS_QA_MODE
+      ? 1
+      : resolutionGovernor.ratio((QUALITY_PRESETS[STATE.quality] || QUALITY_PRESETS.balanced).dprMax);
+    if (Math.abs(renderer.getPixelRatio() - settledDpr) >= 0.02) {
+      renderer.setPixelRatio(settledDpr);
+      renderEngine.resizePostProcessing(innerWidth, innerHeight, settledDpr);
+    }
     syncSceneCsmIfNeeded(true);
     updateTileCulling(true, false);
     updateLabelsAndCompass(true, false);
-    ue5Engine.updateFrame(0.016, {
-      isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),
-      wetness: envPhysics ? envPhysics.wetness : 0,
-      isQaMode: IS_QA_MODE,
-      postFX: renderEngine.postFX,
-      fogColor: scene.fog.color,
-    });
+    _ue5FrameOpts.isIndoor = Boolean(renderEngine.stats.activeIndoorTileId);
+    _ue5FrameOpts.wetness = envPhysics ? envPhysics.wetness : 0;
+    _ue5FrameOpts.isQaMode = IS_QA_MODE;
+    _ue5FrameOpts.postFX = renderEngine.postFX;
+    _ue5FrameOpts.fogColor = scene.fog.color;
+    _ue5FrameOpts.snap = true;
+    ue5Engine.updateFrame(0.016, _ue5FrameOpts);
+    _ue5FrameOpts.snap = false;
     renderEngine.renderSceneFrame(performance.now(), IS_QA_MODE, true, false);
   },
   pauseLoop: (paused) => {
@@ -5578,36 +5652,47 @@ window.__HUE_VIEWER__ = {
   },
   getSelectedTileId: () => STATE.selectedTileId,
   showToast: (msg) => showToast(msg),
-  getStats: () => ({
-    ready: STATE.ready,
-    totalTiles: STATE.gridManifest ? STATE.gridManifest.tiles.length : 0,
-    completedTiles: STATE.gridManifest
-      ? STATE.gridManifest.tiles.filter((t) => t.status === "completed").length
-      : 0,
-    hour: STATE.hour,
-    weather: STATE.weather,
-    showNpcs: STATE.showNpcs,
-    npcTotal: courtNpcSystem ? courtNpcSystem.npcs.length : 0,
-    npcVisible: courtNpcSystem ? courtNpcSystem.visibleNpcCount : 0,
-    nearestNpcGreeting: courtNpcSystem ? courtNpcSystem.nearestGreeting : null,
-    cameraMode: STATE.cameraMode,
-    quality: STATE.quality,
-    smartCulling: STATE.smartCulling,
-    rawNodes: STATE.totalRawNodes,
-    optNodes: STATE.totalOptNodes,
-    drawCalls: renderer.info.render.calls,
-    triangles: renderer.info.render.triangles,
-    pbrMaterials: huePbr.upgradedMaterials.length,
-    pbrPendingTextures: huePbr.pendingTextures,
-    loadedTiles: Array.from(tileObjects.values()).filter(entry => entry.glbGroup).length,
-    pendingLoads: STATE.pendingLoads,
-    pixelRatio: renderer.getPixelRatio(),
-    toneMapping: renderer.toneMapping,
-    exposure: Number(renderer.toneMappingExposure.toFixed(3)),
-    envIntensity: Number((scene.environmentIntensity ?? 0).toFixed(3)),
-    rendererMemory: { ...renderer.info.memory, programs: renderer.info.programs.length },
-    ...renderEngine.stats,
-  }),
+  getStats: () => {
+    let loadedTiles = 0;
+    for (const entry of tileObjects.values()) {
+      if (entry.glbGroup) loadedTiles += 1;
+    }
+    let completedTiles = 0;
+    if (STATE.gridManifest && Array.isArray(STATE.gridManifest.tiles)) {
+      const tiles = STATE.gridManifest.tiles;
+      for (let i = 0; i < tiles.length; i++) {
+        if (tiles[i].status === "completed") completedTiles += 1;
+      }
+    }
+    return {
+      ready: STATE.ready,
+      totalTiles: STATE.gridManifest ? STATE.gridManifest.tiles.length : 0,
+      completedTiles,
+      hour: STATE.hour,
+      weather: STATE.weather,
+      showNpcs: STATE.showNpcs,
+      npcTotal: courtNpcSystem ? courtNpcSystem.npcs.length : 0,
+      npcVisible: courtNpcSystem ? courtNpcSystem.visibleNpcCount : 0,
+      nearestNpcGreeting: courtNpcSystem ? courtNpcSystem.nearestGreeting : null,
+      cameraMode: STATE.cameraMode,
+      quality: STATE.quality,
+      smartCulling: STATE.smartCulling,
+      rawNodes: STATE.totalRawNodes,
+      optNodes: STATE.totalOptNodes,
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      pbrMaterials: huePbr.upgradedMaterials.length,
+      pbrPendingTextures: huePbr.pendingTextures,
+      loadedTiles,
+      pendingLoads: STATE.pendingLoads,
+      pixelRatio: renderer.getPixelRatio(),
+      toneMapping: renderer.toneMapping,
+      exposure: Number(renderer.toneMappingExposure.toFixed(3)),
+      envIntensity: Number((scene.environmentIntensity ?? 0).toFixed(3)),
+      rendererMemory: { ...renderer.info.memory, programs: renderer.info.programs.length },
+      ...renderEngine.stats,
+    };
+  },
 };
 
 // --- Bộ đo FPS, Draw Calls & Trạng thái Tự ẩn khuất cảnh ---
@@ -5637,12 +5722,69 @@ function updateFpsHud(now) {
   fpsWindowStart = now;
 }
 
-// --- Vòng lặp render siêu gọn ---
+// --- Vòng lặp render siêu gọn & 0-GC ---
+const BOOT_STARTED_AT = performance.now();
+let _preloaderDismissed = false;
+let _wasPreloaderOpaque = true;
+function isPreloaderOpaque() {
+  if (_preloaderDismissed || IS_QA_MODE || document.body.classList.contains("hud-hidden")) {
+    return false;
+  }
+  const el = document.getElementById("heritage-preloader");
+  if (!el || el.hidden || el.classList.contains("leaving")) {
+    _preloaderDismissed = true;
+    return false;
+  }
+  if (performance.now() - BOOT_STARTED_AT > 35000) {
+    _preloaderDismissed = true;
+    return false;
+  }
+  return true;
+}
+
+const _envUpdateOpts = { isQaMode: IS_QA_MODE };
+const _npcUpdateOpts = { cameraMode: "bird", playerPos: null, maxCullDist: 1000, isQaMode: IS_QA_MODE };
+const _ue5FrameOpts = { isIndoor: false, wetness: 0, isQaMode: IS_QA_MODE, postFX: null, fogColor: null, snap: false };
+const _audioFrameOpts = {
+  camera,
+  controls,
+  cameraMode: "bird",
+  hour: 9.5,
+  currentTile: null,
+  activeIndoorTileId: null,
+  player: null,
+  nowMs: 0,
+};
+
+let _lastRenderCostMs = 0;
+let _lastFrameWallMs = 16.7;
+let _streamCoolUntil = -Infinity;
+let _renderedLastTick = false;
 let lastTime = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
-  if (STATE.loopPaused) { lastTime = now; return; }
-  const elapsedMs = now - lastTime;
+  if (STATE.loopPaused) {
+    lastTime = now;
+    _renderedLastTick = false;
+    return;
+  }
+  const preloaderOpaque = isPreloaderOpaque();
+  if (preloaderOpaque) {
+    _wasPreloaderOpaque = true;
+    lastTime = now;
+    _renderedLastTick = false;
+    return;
+  }
+  const justRevealed = _wasPreloaderOpaque;
+  _wasPreloaderOpaque = false;
+
+  const elapsedMs = justRevealed ? 16.7 : now - lastTime;
+  if (_renderedLastTick && !justRevealed) {
+    _lastFrameWallMs = elapsedMs;
+    if (STATE.pendingLoads > 0 && (_lastFrameWallMs > 120 || _lastRenderCostMs > 80)) {
+      _streamCoolUntil = now + Math.min(2500, Math.max(800, _lastFrameWallMs * 0.5));
+    }
+  }
   const dt = Math.min(elapsedMs / 1000, 0.08);
   lastTime = now;
 
@@ -5659,6 +5801,18 @@ function animate(now) {
     !IS_QA_MODE &&
     (isPointerInteracting || isFlightActive || isPlayerMoving || isBirdKeyMoving || now - lastInteractAt < INTERACT_SETTLE_MS);
 
+  if (
+    !IS_QA_MODE &&
+    !justRevealed &&
+    !isInteracting &&
+    STATE.pendingLoads > 0 &&
+    (_lastFrameWallMs > 120 || _lastRenderCostMs > 80) &&
+    now < _streamCoolUntil
+  ) {
+    _renderedLastTick = false;
+    return;
+  }
+
   const canGovScale =
     !IS_QA_MODE &&
     (STATE.quality === "balanced" ||
@@ -5670,7 +5824,7 @@ function animate(now) {
   if (isInteracting !== wasInteractingFrame) {
     wasInteractingFrame = isInteracting;
     document.body.classList.toggle("is-interacting", isInteracting);
-    renderEngine.postFX?.setInteractiveMode(isInteracting);
+    renderEngine.postFX?.setInteractiveMode(isInteracting, !isInteracting);
     resolutionGovernor.setInteracting(isInteracting);
     if (!isInteracting) {
       scheduleTileCommit();
@@ -5686,7 +5840,7 @@ function animate(now) {
     }
   }
 
-  if (!dprUpdated && canGovScale && !isInteracting && resolutionGovernor.sample(elapsedMs)) {
+  if (!dprUpdated && !justRevealed && canGovScale && !isInteracting && resolutionGovernor.sample(elapsedMs)) {
     const dpr = resolutionGovernor.ratio(QUALITY_PRESETS[STATE.quality].dprMax);
     renderer.setPixelRatio(dpr);
     renderEngine.resizePostProcessing(innerWidth, innerHeight, dpr);
@@ -5726,47 +5880,52 @@ function animate(now) {
   }
 
   if (simStepDt > 0) {
-    if (envPhysics) envPhysics.update(simStepDt, { isQaMode: IS_QA_MODE });
+    if (envPhysics) {
+      _envUpdateOpts.isQaMode = IS_QA_MODE;
+      envPhysics.update(simStepDt, _envUpdateOpts);
+    }
     if (courtNpcSystem) {
-      courtNpcSystem.update(simStepDt, {
-        cameraMode: STATE.cameraMode,
-        playerPos: gtaState.pos,
-        maxCullDist: isGroundMode ? activePreset.gtaCullDist : activePreset.birdCullDist,
-        isQaMode: IS_QA_MODE,
-      });
+      _npcUpdateOpts.cameraMode = STATE.cameraMode;
+      _npcUpdateOpts.playerPos = gtaState.pos;
+      _npcUpdateOpts.maxCullDist = isGroundMode ? activePreset.gtaCullDist : activePreset.birdCullDist;
+      _npcUpdateOpts.isQaMode = IS_QA_MODE;
+      courtNpcSystem.update(simStepDt, _npcUpdateOpts);
     }
   }
 
   heritageQuests.updateFrame(now, STATE.cameraMode, gtaState.pos, camera.position);
   updateDynamicNearPlane(camera, controls.target, STATE.cameraMode, IS_QA_MODE, () => {
-    renderEngine.onCameraProjectionChanged();
+    renderEngine.onCameraProjectionChanged(isInteracting);
   });
-  updateTileCulling(false, isInteracting);
-  ue5Engine.updateFrame(dt, {
-    isIndoor: Boolean(renderEngine.stats.activeIndoorTileId),
-    wetness: envPhysics ? envPhysics.wetness : 0,
-    isQaMode: IS_QA_MODE,
-    postFX: renderEngine.postFX,
-    fogColor: scene.fog.color,
-  });
+  updateTileCulling(justRevealed, isInteracting);
+  _ue5FrameOpts.isIndoor = Boolean(renderEngine.stats.activeIndoorTileId);
+  _ue5FrameOpts.wetness = envPhysics ? envPhysics.wetness : 0;
+  _ue5FrameOpts.isQaMode = IS_QA_MODE;
+  _ue5FrameOpts.postFX = renderEngine.postFX;
+  _ue5FrameOpts.fogColor = scene.fog.color;
+  _ue5FrameOpts.snap = justRevealed;
+  ue5Engine.updateFrame(dt, _ue5FrameOpts);
+  _ue5FrameOpts.snap = false;
   renderEngine.updateCsmAndShadowTrigger(now, IS_QA_MODE, requestShadowUpdate, isInteracting);
-  updateLabelsAndCompass(false, isInteracting);
-  renderEngine.renderSceneFrame(now, IS_QA_MODE, false, isInteracting);
+  updateLabelsAndCompass(justRevealed, isInteracting);
+  const _rt0 = performance.now();
+  renderEngine.renderSceneFrame(now, IS_QA_MODE, justRevealed, isInteracting);
+  _lastRenderCostMs = performance.now() - _rt0;
+  _renderedLastTick = true;
 
   const curAudioTile = getCurrentTileAt(
     isGroundMode ? gtaState.pos.x : controls.target.x,
     isGroundMode ? gtaState.pos.z : controls.target.z
   );
-  courtAudio.updateFrame({
-    camera,
-    controls,
-    cameraMode: STATE.cameraMode,
-    hour: STATE.hour,
-    currentTile: curAudioTile,
-    activeIndoorTileId: renderEngine.stats.activeIndoorTileId,
-    player: isGroundMode ? gtaState : null,
-    nowMs: now,
-  });
+  _audioFrameOpts.camera = camera;
+  _audioFrameOpts.controls = controls;
+  _audioFrameOpts.cameraMode = STATE.cameraMode;
+  _audioFrameOpts.hour = STATE.hour;
+  _audioFrameOpts.currentTile = curAudioTile;
+  _audioFrameOpts.activeIndoorTileId = renderEngine.stats.activeIndoorTileId;
+  _audioFrameOpts.player = isGroundMode ? gtaState : null;
+  _audioFrameOpts.nowMs = now;
+  courtAudio.updateFrame(_audioFrameOpts);
 
   updateFpsHud(now);
 }
@@ -5781,6 +5940,19 @@ buildImperialLanternNetwork();
 buildGtaCharacter();
 applyGtaOutfit(0);
 applyGtaCamPreset(0, false);
+
+for (const staticRoot of [terrainGroup, humanScaleGroup, lanternGroup]) {
+  staticRoot.updateMatrixWorld(true);
+  staticRoot.traverse((obj) => freezeStaticObject(obj));
+}
+loadedTilesGroup.matrixAutoUpdate = false;
+loadedTilesGroup.updateMatrix();
+gridOverlayGroup.matrixAutoUpdate = false;
+gridOverlayGroup.updateMatrix();
+hemiLight.matrixAutoUpdate = false;
+hemiLight.updateMatrix();
+ambientFill.matrixAutoUpdate = false;
+ambientFill.updateMatrix();
 
 envPhysics = new HueEnvironmentPhysicsEngine({ scene, camera, huePbr });
 envPhysics.setQuality(STATE.quality);

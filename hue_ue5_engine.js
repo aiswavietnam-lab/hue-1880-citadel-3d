@@ -76,50 +76,50 @@ export const UE5_PRESET_CONFIG = {
     ssrStrength: 0.0,
     godRayStrength: 0.19,
     casSharpness: 0.44,
-    vignette: 0.16,
-    saturation: 1.12,
-    contrast: 1.05,
-    bloomStrength: 0.15,
+    vignette: 0.15,
+    saturation: 1.13,
+    contrast: 1.045,
+    bloomStrength: 0.14,
     bloomRadius: 0.38,
-    bloomThreshold: 0.96,
+    bloomThreshold: 0.98,
     fogScatter: 0.09,
-    lumenBounce: 0.32,
+    lumenBounce: 0.36,
     useAgx: true,
   },
   cinematic: {
     tier: 2,
     shaderQuality: 1.12,
-    aoStrength: 1.10,
+    aoStrength: 1.06,
     sscsStrength: 0.72,
-    ssrStrength: 0.68,
-    godRayStrength: 0.26,
+    ssrStrength: 0.66,
+    godRayStrength: 0.24,
     casSharpness: 0.56,
-    vignette: 0.22,
+    vignette: 0.20,
     saturation: 1.16,
-    contrast: 1.07,
-    bloomStrength: 0.17,
+    contrast: 1.06,
+    bloomStrength: 0.16,
     bloomRadius: 0.44,
-    bloomThreshold: 0.95,
+    bloomThreshold: 0.97,
     fogScatter: 0.12,
-    lumenBounce: 0.44,
+    lumenBounce: 0.48,
     useAgx: true,
   },
   ue5: {
     tier: 3,
     shaderQuality: 1.32,
-    aoStrength: 1.42,
-    sscsStrength: 0.92,
-    ssrStrength: 0.90,
-    godRayStrength: 0.34,
-    casSharpness: 0.48,
-    vignette: 0.24,
-    saturation: 1.18,
-    contrast: 1.09,
-    bloomStrength: 0.18,
-    bloomRadius: 0.52,
-    bloomThreshold: 0.94,
-    fogScatter: 0.16,
-    lumenBounce: 0.56,
+    aoStrength: 1.32,
+    sscsStrength: 0.88,
+    ssrStrength: 0.84,
+    godRayStrength: 0.30,
+    casSharpness: 0.50,
+    vignette: 0.21,
+    saturation: 1.16,
+    contrast: 1.07,
+    bloomStrength: 0.16,
+    bloomRadius: 0.48,
+    bloomThreshold: 0.96,
+    fogScatter: 0.14,
+    lumenBounce: 0.62,
     useAgx: true,
   },
 };
@@ -189,9 +189,9 @@ export function buildUe5LumenEnvScene({
 
   // 2. Đĩa bán cầu dưới mô phỏng ánh sáng dội Lumen từ Sân Gạch Bát Tràng, Đá Thanh & Đèn Lồng Hoàng Cung
   const bounceFloorGeo = new THREE.SphereGeometry(31.5, 24, 12, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48);
-  const courtyardBase = new THREE.Color(0x8e563c)
+  const courtyardBase = new THREE.Color(0x9a5c3a)
     .lerp(sunCol || new THREE.Color(0xfff0d0), 0.35 * dayFactor + 0.25 * goldenFactor)
-    .multiplyScalar(THREE.MathUtils.lerp(0.22, 0.92, dayFactor));
+    .multiplyScalar(THREE.MathUtils.lerp(0.24, 0.94, dayFactor));
   if (nightFactor > 0.05) {
     courtyardBase.add(new THREE.Color(0xff9436).multiplyScalar(0.32 * nightFactor));
   }
@@ -220,7 +220,7 @@ export function buildUe5LumenEnvScene({
   // 4. Các tấm phản xạ mái Hoàng Lưu Ly & tường Sơn Son tạo блик vàng/đỏ cung đình trong IBL
   if (dayFactor > 0.08 || nightFactor > 0.2) {
     const cardGeo = new THREE.PlaneGeometry(16, 7);
-    const goldBounce = new THREE.Color(0xdca62c).multiplyScalar(0.55 * dayFactor + 0.22 * nightFactor);
+    const goldBounce = new THREE.Color(0xe6b032).multiplyScalar(0.62 * dayFactor + 0.24 * nightFactor);
     const cardMat = new THREE.MeshBasicMaterial({ color: goldBounce, side: THREE.DoubleSide });
     for (let k = 0; k < 4; k++) {
       const ang = (k * Math.PI) / 2 + Math.PI * 0.25;
@@ -246,7 +246,7 @@ export function buildUe5LumenEnvScene({
 
     const sunGeo = new THREE.SphereGeometry(2.15, 12, 10);
     const sunMat = new THREE.MeshBasicMaterial({
-      color: sunCol.clone().multiplyScalar(THREE.MathUtils.lerp(4.8, 10.5, dayFactor)),
+      color: sunCol.clone().multiplyScalar(THREE.MathUtils.lerp(4.2, 8.6, dayFactor)),
     });
     const sunMesh = new THREE.Mesh(sunGeo, sunMat);
     sunMesh.position.copy(sunDir).multiplyScalar(26.5);
@@ -473,7 +473,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
       float distAtten = max(nearToMid, midFloor);
       float aoInteractGain = mix(1.0, 0.86, interactEase);
       float rawOcc = ue5Sat((occSum / sampleDiv) * uParams.x * distAtten * aoInteractGain);
-      float visibility = 1.0 - rawOcc * 0.72;
+      float visibility = max(0.24, 1.0 - rawOcc * 0.66);
 
       // Bảo toàn tỉ lệ sắc độ trên giá trị HDR > 1.0 (chống clip màu)
       float maxCh = max(max(col.r, col.g), max(col.b, 0.08));
@@ -484,8 +484,8 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
       // Bổ sung ánh dội ấm Lumen từ sân gạch vào các khe góc kiến trúc & gầm mái Trùng thiềm
       float bounceZone = (1.0 - visibility) * visibility * (1.0 - smoothstep(1.5, 20.0, P_world.y));
       vec3 bounceLum = min(
-        estAlbedo * max(uGroundBounce, vec3(0.0)) * (bounceZone * max(uLumenBounce, 0.0) * 0.44 * aoInteractGain),
-        vec3(0.45)
+        estAlbedo * max(uGroundBounce, vec3(0.0)) * (bounceZone * max(uLumenBounce, 0.0) * 0.50 * aoInteractGain),
+        vec3(0.48)
       );
       col += bounceLum;
     }
@@ -493,7 +493,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
     // 4. UE5 Screen-Space Contact Shadows (SSCS — bóng tiếp xúc vi mô dưới chân cột, con tiện lan can, bờ mái, bậc đá, NPC)
     vec3 sunDirW = ue5SafeNormalize(uSunDirWorld, vec3(0.0, 1.0, 0.0));
     vec3 sunDirV = ue5SafeNormalize(uSunDirView, vec3(0.0, 1.0, 0.0));
-    if (uQualityTier >= 1.5 && uParams.y > 0.01 && distZ < 178.0 && uEnvState.y > 1.5) {
+    if (uQualityTier >= 1.5 && uParams.y > 0.01 && distZ < 178.0 && uEnvState.y > 1.5 && uInteractMix < 0.65) {
       float sunFacing = dot(N_world, sunDirW);
       if (sunFacing > -0.05) {
         float sscsLen = clamp(0.48 + distZ * 0.0055, 0.48, 2.2);
@@ -538,7 +538,7 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
     }
 
     // 5. UE5 Screen-Space Reflections (SSR trên Hồ Thái Dịch, Hồ Tịnh Tâm, Hào Kim Thủy, Sông Hương & Ngói Lưu Ly / Sân ướt)
-    if (uQualityTier >= 1.8 && uParams.z > 0.05 && distZ < 360.0 && N_world.y > 0.62) {
+    if (uQualityTier >= 1.8 && uParams.z > 0.05 && distZ < 360.0 && N_world.y > 0.62 && uInteractMix < 0.65) {
       bool isWaterDir = N_world.y > 0.88;
       bool isLakeOrRiver = isWaterDir && (
         abs(P_world.y - 0.05) < 0.20 ||
@@ -637,15 +637,15 @@ const FRAG_UE5_LUMEN_SCREEN = /* glsl */ `
 
           if (hitWeight > 0.01) {
             vec3 ssrRaw = ue5SafeHdr(texture2D(tDiffuse, hitUv).rgb, 8.0);
-            // Bảo toàn tuyến tính dải [0..1] và nén mềm dải HDR > 1.0 để phản chiếu đèn/nắng trên nước lung linh không nổ fireflies
+            // Bảo toàn tuyến tính dải [0..1] và nén mềm dải HDR > 1.0 để phản chiếu đèn/nắng trên nước dịu mượt không nổ fireflies
             vec3 ssrExcess = max(ssrRaw - vec3(1.0), vec3(0.0));
-            vec3 ssrCol = min(ssrRaw, vec3(1.0)) + ssrExcess / (vec3(1.0) + ssrExcess * 0.35);
+            vec3 ssrCol = min(ssrRaw, vec3(1.0)) + ssrExcess / (vec3(1.0) + ssrExcess * 0.55);
             float ndv = ue5Sat(dot(N_view, V_view));
             float ssrMix = 0.0;
             if (isLakeOrRiver) {
-              float f0 = 0.032;
+              float f0 = 0.028;
               float fresnel = f0 + (1.0 - f0) * pow(max(1.0 - ndv, 1e-4), 4.4);
-              ssrMix = ue5Sat(hitWeight * fresnel * 0.70 * uParams.z);
+              ssrMix = ue5Sat(hitWeight * fresnel * 0.58 * uParams.z);
             } else {
               float wetRamp = ue5Sat(uEnvState.x) * smoothstep(0.08, 0.24, uEnvState.x);
               float flatFactor = smoothstep(0.62, 0.90, N_world.y);
@@ -691,6 +691,7 @@ const FRAG_UE5_CAS_FXAA = /* glsl */ `
   uniform float uVignette;
   uniform float uSaturation;
   uniform float uContrast;
+  uniform vec3 uWarmGrade;
 
   float ue5Luma(vec3 rgb) {
     return dot(rgb, vec3(0.299, 0.587, 0.114));
@@ -766,15 +767,17 @@ const FRAG_UE5_CAS_FXAA = /* glsl */ `
       outCol = mix(outCol, casCol, clamp(uCasSharpness, 0.0, 1.0));
     }
 
-    // 3. Chỉnh màu Điện ảnh AgX Punchy / UE5 Filmic Shadow-Toe + Highlight Roll-off (giữ vùng tối sâu không bệt đen & mái vàng không cháy trắng)
+    // 3. Chỉnh màu Điện ảnh AgX Punchy / UE5 Filmic Shadow-Toe + Highlight Roll-off (giữ gỗ lim & đá thanh có chiều sâu, mái hoàng lưu ly không cháy trắng)
     float lum = dot(outCol, vec3(0.2126, 0.7152, 0.0722));
     outCol = mix(vec3(lum), outCol, uSaturation);
+    float midMask = smoothstep(0.08, 0.35, lum) * (1.0 - smoothstep(0.68, 0.95, lum));
+    outCol *= mix(vec3(1.0), uWarmGrade, midMask);
     if (abs(uContrast - 1.0) > 0.002) {
       vec3 xCol = clamp(outCol, 0.0, 1.0);
       float cAmt = clamp((uContrast - 1.0) * 3.2, -0.25, 0.65);
-      vec3 toeCol = xCol - cAmt * 0.58 * xCol * (1.0 - xCol) * (1.0 - smoothstep(0.0, 0.48, xCol));
-      vec3 midCol = toeCol + cAmt * 0.32 * toeCol * (1.0 - toeCol) * smoothstep(0.28, 0.68, toeCol) * (1.0 - smoothstep(0.68, 0.98, toeCol));
-      outCol = midCol - cAmt * 0.42 * midCol * (1.0 - midCol) * smoothstep(0.66, 0.92, midCol);
+      vec3 toeCol = xCol - cAmt * 0.36 * xCol * (1.0 - xCol) * (1.0 - smoothstep(0.0, 0.45, xCol));
+      vec3 midCol = toeCol + cAmt * 0.34 * toeCol * (1.0 - toeCol) * smoothstep(0.26, 0.68, toeCol) * (1.0 - smoothstep(0.68, 0.98, toeCol));
+      outCol = midCol - cAmt * 0.52 * midCol * (1.0 - midCol) * smoothstep(0.64, 0.92, midCol);
     }
 
     // 4. Thu tối góc ống kính quang học nhẹ (Optical Lens Vignette) & Khử bậc thang màu (Dithering)
@@ -979,6 +982,7 @@ export class UE5CasFxaaPass extends ShaderPass {
         uVignette: { value: cfg.vignette },
         uSaturation: { value: cfg.saturation },
         uContrast: { value: cfg.contrast },
+        uWarmGrade: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
       },
       vertexShader: VERT_SCREEN_QUAD,
       fragmentShader: FRAG_UE5_CAS_FXAA,
@@ -993,6 +997,19 @@ export class UE5CasFxaaPass extends ShaderPass {
     this.uniforms.uVignette.value = cfg.vignette;
     this.uniforms.uSaturation.value = cfg.saturation;
     this.uniforms.uContrast.value = cfg.contrast;
+  }
+
+  syncAtmosphere(sunElevDeg = 35, lanternPower = 0) {
+    const elev = Number.isFinite(sunElevDeg) ? sunElevDeg : 35;
+    const lantern = THREE.MathUtils.clamp(Number(lanternPower) || 0, 0, 1);
+    const dayVis = THREE.MathUtils.smoothstep(elev, -2.0, 4.0);
+    const goldenFactor = THREE.MathUtils.clamp(1.0 - Math.abs(elev - 14.0) / 18.0, 0, 1) * dayVis;
+    const noonWarm = THREE.MathUtils.smoothstep(elev, 32.0, 68.0);
+    this.uniforms.uWarmGrade.value.set(
+      1.0 + 0.032 * goldenFactor + 0.016 * noonWarm + 0.045 * lantern,
+      1.0 + 0.008 * goldenFactor + 0.004 * noonWarm + 0.012 * lantern,
+      1.0 - 0.024 * goldenFactor - 0.010 * noonWarm - 0.036 * lantern
+    );
   }
 
   setSize(width, height) {
@@ -1011,6 +1028,16 @@ export class HueUE5LightingEngine {
     this.currentExposure = 1.05;
     this.targetExposure = 1.05;
     this.simTime = 0;
+    this._tmpBounce = new THREE.Color();
+    this._tmpLantern = new THREE.Color();
+    this._syncStateObj = {
+      sunElevDeg: 35,
+      fogColor: null,
+      timeSec: 0,
+      dt: 0.016,
+      isQaMode: false,
+      snap: false,
+    };
   }
 
   applyPreset(key, isQaMode = false) {
@@ -1059,13 +1086,14 @@ export class HueUE5LightingEngine {
         ? THREE.MathUtils.lerp(0.86, 1.12, THREE.MathUtils.clamp(cfg.lumenBounce / 0.56, 0, 1))
         : 1.0;
     const dayK = THREE.MathUtils.smoothstep(this.sunElevDeg, -3, 42);
-    const bounce = new THREE.Color(0xb86a46); // Gạch Bát Tràng ấm chủ đạo
+    const bounce = this._tmpBounce.setHex(0xc26e44); // Gạch Bát Tràng & gỗ lim ấm chủ đạo
     if (sunCol) bounce.lerp(sunCol, 0.36 * dayK);
     if (horCol) bounce.lerp(horCol, 0.18);
     const weatherDim = weather === "rain" ? 0.58 : weather === "mist" ? 0.78 : 1.0;
     bounce.multiplyScalar(THREE.MathUtils.lerp(0.16, 1.08, dayK) * weatherDim * bounceGain);
     if (lanternPower > 0.05) {
-      bounce.add(new THREE.Color(0xff9638).multiplyScalar(0.38 * lanternPower));
+      this._tmpLantern.setHex(0xff9638).multiplyScalar(0.38 * lanternPower);
+      bounce.add(this._tmpLantern);
     }
     ue5Uniforms.uUe5GroundBounce.value.copy(bounce);
     this._recomputeTargetExposure();
@@ -1073,8 +1101,8 @@ export class HueUE5LightingEngine {
 
   _recomputeTargetExposure() {
     const daylight = THREE.MathUtils.smoothstep(this.sunElevDeg, -4, 58);
-    // Phơi sáng tự nhiên: sáng dịu vào bình minh/hoàng hôn & ban đêm, kiềm vùng chói giữa trưa giữ sắc ngói vàng, mở khẩu khi vào nội điện
-    let baseExp = THREE.MathUtils.lerp(1.16, 0.96, daylight);
+    // Phơi sáng tự nhiên: dịu sâu bình minh/hoàng hôn & ban đêm, kiềm vùng chói giữa trưa giữ sắc ngói vàng, mở khẩu khi vào nội điện
+    let baseExp = THREE.MathUtils.lerp(1.15, 0.92, daylight);
     if (this.weather === "rain") baseExp += 0.10;
     else if (this.weather === "mist") baseExp += 0.05;
     if (this.isIndoor) baseExp += 0.17;
@@ -1098,15 +1126,18 @@ export class HueUE5LightingEngine {
       this.currentExposure += (this.targetExposure - this.currentExposure) * adaptRate;
       this.renderer.toneMappingExposure = this.currentExposure;
     }
-    if (postFX && typeof postFX.syncUe5State === "function") {
-      postFX.syncUe5State({
-        sunElevDeg: this.sunElevDeg,
-        fogColor,
-        timeSec: this.simTime,
-        dt: step,
-        isQaMode,
-        snap,
-      });
+    if (postFX) {
+      if (typeof postFX.syncUe5State === "function") {
+        const s = this._syncStateObj;
+        s.sunElevDeg = this.sunElevDeg;
+        s.fogColor = fogColor;
+        s.timeSec = this.simTime;
+        s.dt = step;
+        s.isQaMode = isQaMode;
+        s.snap = snap;
+        postFX.syncUe5State(s);
+      }
+      postFX.syncCasWarmth?.(this.sunElevDeg, ue5Uniforms.uUe5LanternPower.value);
     }
   }
 }

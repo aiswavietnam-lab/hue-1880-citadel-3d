@@ -183,6 +183,10 @@ export class HuePostFX {
     const hdrTarget = createComposerRenderTarget(initWidth, initHeight, useHalfFloat);
     this.isHdr = useHalfFloat;
     this.bufferType = useHalfFloat ? HalfFloatType : UnsignedByteType;
+    this.cssWidth = Math.max(1, size.x);
+    this.cssHeight = Math.max(1, size.y);
+    this.pixelRatio = dpr;
+    this.interactiveMode = Boolean(this.interactiveMode);
     this.width = undefined;
     this.height = undefined;
 
@@ -196,8 +200,8 @@ export class HuePostFX {
     const composer = this.composer;
     const cfg = UE5_PRESET_CONFIG[this.presetKey];
 
-    // Dùng kích thước vật lý nguyên để DPR phân số chỉ tái cấp phát một lần.
-    composer.setPixelRatio(1);
+    // Tránh khóa setPixelRatio(1) gây tái cấp phát dư; _applySize tự làm tròn nguyên theo CSS × DPR.
+    composer._pixelRatio = 1;
     composer.renderTarget1.depthBuffer = false;
     composer.renderTarget2.depthTexture = new DepthTexture(1, 1, UnsignedIntType);
 
@@ -232,7 +236,7 @@ export class HuePostFX {
     this.casFxaa = new UE5CasFxaaPass(this.presetKey);
     composer.addPass(this.casFxaa);
 
-    this.resize(size.x, size.y, dpr);
+    this._applySize(size.x, size.y, dpr);
   }
 
   setPreset(presetKey) {
@@ -249,15 +253,35 @@ export class HuePostFX {
     }
   }
 
-  resize(width, height, dpr) {
-    const w = Math.max(1, Math.floor(width * dpr));
-    const h = Math.max(1, Math.floor(height * dpr));
+  _applySize(width, height, dpr) {
+    if (!this.composer) return;
+    const cssW = Math.max(1, Number(width) || this.cssWidth || 1);
+    const cssH = Math.max(1, Number(height) || this.cssHeight || 1);
+    const safeDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : (this.pixelRatio || 1);
+    this.cssWidth = cssW;
+    this.cssHeight = cssH;
+    this.pixelRatio = safeDpr;
+    const w = Math.max(1, Math.floor(cssW * safeDpr));
+    const h = Math.max(1, Math.floor(cssH * safeDpr));
     if (this.width === w && this.height === h) return;
+    this.composer._pixelRatio = 1;
     this.composer.setSize(w, h);
     this.ue5ScreenPass?.setSize(w, h);
     this.casFxaa?.setSize(w, h);
     this.width = w;
     this.height = h;
+  }
+
+  resize(width, height, dpr) {
+    this._applySize(width, height, dpr);
+  }
+
+  setPixelRatio(dpr) {
+    this._applySize(this.cssWidth || 1, this.cssHeight || 1, dpr);
+  }
+
+  getPixelRatio() {
+    return this.pixelRatio || 1;
   }
 
   setSunElevation(degrees) {
@@ -266,12 +290,17 @@ export class HuePostFX {
     }
   }
 
+  syncCasWarmth(sunElevDeg, lanternPower) {
+    this.casFxaa?.syncAtmosphere?.(sunElevDeg, lanternPower);
+  }
+
   syncUe5State(state) {
     this.ue5ScreenPass?.syncSceneState(state);
   }
 
   setInteractiveMode(active, immediate = false) {
-    this.ue5ScreenPass?.setInteractiveMode(active, immediate);
+    this.interactiveMode = Boolean(active);
+    this.ue5ScreenPass?.setInteractiveMode(this.interactiveMode, immediate);
   }
 
   getInteractMix() {

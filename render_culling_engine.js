@@ -12,13 +12,20 @@ const NON_OCCLUDER_MAT_RE =
 const NON_OCCLUDER_NODE_RE =
   /(courtyard|quang_?truong|san_|co_?xanh|nuoc_|water|song_?huong|thuyen|cay_|bonsai|tree|foliage|den_?tru_?da|ky_?lan|vac_?dong|moc_?nguoi|human)/;
 
+const _normTagCache = new Map();
 function normalizeTag(value) {
-  return String(value || "")
+  const raw = String(value || "");
+  let cached = _normTagCache.get(raw);
+  if (cached !== undefined) return cached;
+  cached = raw
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .toLowerCase();
+  if (_normTagCache.size >= 4096) _normTagCache.clear();
+  _normTagCache.set(raw, cached);
+  return cached;
 }
 
 export function classifyMeshInterior(mesh, rawRoot) {
@@ -202,15 +209,45 @@ export function buildTileOccluderAndZones(
     const indexAttr = mesh.geometry.getIndex();
     const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(posAttr.count / 3);
     const step = triCount > 8000 ? Math.ceil(triCount / 4500) : 1;
+    const oe = mesh.matrixWorld.elements;
+    const oAffine = oe[3] === 0 && oe[7] === 0 && oe[11] === 0 && oe[15] === 1;
+    const oPosArr = !posAttr.isInterleavedBufferAttribute && oAffine ? posAttr.array : null;
+    const oPosStride = posAttr.itemSize || 3;
+    const oIdxArr = indexAttr && !indexAttr.isInterleavedBufferAttribute ? indexAttr.array : null;
 
     for (let t = 0; t < triCount; t += step) {
-      const i0 = indexAttr ? indexAttr.getX(t * 3) : t * 3;
-      const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
-      const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+      const t3 = t * 3;
+      const i0 = oIdxArr ? oIdxArr[t3] : indexAttr ? indexAttr.getX(t3) : t3;
+      const i1 = oIdxArr ? oIdxArr[t3 + 1] : indexAttr ? indexAttr.getX(t3 + 1) : t3 + 1;
+      const i2 = oIdxArr ? oIdxArr[t3 + 2] : indexAttr ? indexAttr.getX(t3 + 2) : t3 + 2;
 
-      v0.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
-      v1.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
-      v2.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+      if (oPosArr) {
+        const p0 = i0 * oPosStride;
+        const x0 = oPosArr[p0], y0 = oPosArr[p0 + 1], z0 = oPosArr[p0 + 2];
+        v0.set(
+          oe[0] * x0 + oe[4] * y0 + oe[8] * z0 + oe[12],
+          oe[1] * x0 + oe[5] * y0 + oe[9] * z0 + oe[13],
+          oe[2] * x0 + oe[6] * y0 + oe[10] * z0 + oe[14]
+        );
+        const p1 = i1 * oPosStride;
+        const x1 = oPosArr[p1], y1 = oPosArr[p1 + 1], z1 = oPosArr[p1 + 2];
+        v1.set(
+          oe[0] * x1 + oe[4] * y1 + oe[8] * z1 + oe[12],
+          oe[1] * x1 + oe[5] * y1 + oe[9] * z1 + oe[13],
+          oe[2] * x1 + oe[6] * y1 + oe[10] * z1 + oe[14]
+        );
+        const p2 = i2 * oPosStride;
+        const x2 = oPosArr[p2], y2 = oPosArr[p2 + 1], z2 = oPosArr[p2 + 2];
+        v2.set(
+          oe[0] * x2 + oe[4] * y2 + oe[8] * z2 + oe[12],
+          oe[1] * x2 + oe[5] * y2 + oe[9] * z2 + oe[13],
+          oe[2] * x2 + oe[6] * y2 + oe[10] * z2 + oe[14]
+        );
+      } else {
+        v0.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
+        v1.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
+        v2.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+      }
 
       const tMaxY = Math.max(v0.y, v1.y, v2.y);
       const tMinY = Math.min(v0.y, v1.y, v2.y);
@@ -329,6 +366,7 @@ export function buildTileOccluderAndZones(
       occluderMesh.userData.tileId = tile.tile_id;
       if (tileWorldPos) occluderMesh.position.copy(tileWorldPos);
       occluderMesh.updateMatrixWorld(true);
+      occluderMesh.matrixAutoUpdate = false;
     }
   } else {
     for (const g of occluderBoxGeos) g.dispose();
@@ -808,10 +846,29 @@ export function buildTileSpatialCollider(tile, tileWorldPos, rawRoot) {
   const wy = tileWorldPos ? tileWorldPos.y : 0;
   const wz = tileWorldPos ? tileWorldPos.z : 0;
 
-  const rawVerts = [];
-  const rawNorms = [];
-  const rawMinY = [];
-  const rawMaxY = [];
+  let triCap = 4096;
+  let triCountOut = 0;
+  let rawVerts = new Float32Array(triCap * 9);
+  let rawNorms = new Float32Array(triCap * 3);
+  let rawMinY = new Float32Array(triCap);
+  let rawMaxY = new Float32Array(triCap);
+
+  const ensureTriCap = () => {
+    if (triCountOut < triCap) return;
+    triCap *= 2;
+    const nextVerts = new Float32Array(triCap * 9);
+    nextVerts.set(rawVerts);
+    rawVerts = nextVerts;
+    const nextNorms = new Float32Array(triCap * 3);
+    nextNorms.set(rawNorms);
+    rawNorms = nextNorms;
+    const nextMinY = new Float32Array(triCap);
+    nextMinY.set(rawMinY);
+    rawMinY = nextMinY;
+    const nextMaxY = new Float32Array(triCap);
+    nextMaxY.set(rawMaxY);
+    rawMaxY = nextMaxY;
+  };
 
   let boundsMinX = Infinity;
   let boundsMaxX = -Infinity;
@@ -832,10 +889,25 @@ export function buildTileSpatialCollider(tile, tileWorldPos, rawRoot) {
     if (len < 1e-6) return;
     const inv = 1.0 / len;
 
-    rawVerts.push(ax, ay, az, bx, by, bz, cx, cy, cz);
-    rawNorms.push(nx * inv, ny * inv, nz * inv);
-    rawMinY.push(Math.min(ay, by, cy));
-    rawMaxY.push(Math.max(ay, by, cy));
+    ensureTriCap();
+    const vBase = triCountOut * 9;
+    rawVerts[vBase] = ax;
+    rawVerts[vBase + 1] = ay;
+    rawVerts[vBase + 2] = az;
+    rawVerts[vBase + 3] = bx;
+    rawVerts[vBase + 4] = by;
+    rawVerts[vBase + 5] = bz;
+    rawVerts[vBase + 6] = cx;
+    rawVerts[vBase + 7] = cy;
+    rawVerts[vBase + 8] = cz;
+
+    const nBase = triCountOut * 3;
+    rawNorms[nBase] = nx * inv;
+    rawNorms[nBase + 1] = ny * inv;
+    rawNorms[nBase + 2] = nz * inv;
+    rawMinY[triCountOut] = Math.min(ay, by, cy);
+    rawMaxY[triCountOut] = Math.max(ay, by, cy);
+    triCountOut += 1;
 
     const tMinX = Math.min(ax, bx, cx);
     const tMaxX = Math.max(ax, bx, cx);
@@ -908,27 +980,70 @@ export function buildTileSpatialCollider(tile, tileWorldPos, rawRoot) {
     if (!mustKeep && triCount > 35000 && wMinY > 3.2) return;
 
     const mw = mesh.matrixWorld;
+    const e = mw.elements;
+    const isAffine = e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1;
+    const pArr = !posAttr.isInterleavedBufferAttribute && isAffine ? posAttr.array : null;
+    const pStride = posAttr.itemSize || 3;
+    const iArr = idxAttr && !idxAttr.isInterleavedBufferAttribute ? idxAttr.array : null;
     const flipWinding = mw.determinant() < 0;
-    for (let i = 0; i < triCount; i++) {
-      const i0 = idxAttr ? idxAttr.getX(i * 3) : i * 3;
-      const i1Raw = idxAttr ? idxAttr.getX(i * 3 + 1) : i * 3 + 1;
-      const i2Raw = idxAttr ? idxAttr.getX(i * 3 + 2) : i * 3 + 2;
-      const i1 = flipWinding ? i2Raw : i1Raw;
-      const i2 = flipWinding ? i1Raw : i2Raw;
-      vA.fromBufferAttribute(posAttr, i0).applyMatrix4(mw);
-      vB.fromBufferAttribute(posAttr, i1).applyMatrix4(mw);
-      vC.fromBufferAttribute(posAttr, i2).applyMatrix4(mw);
 
-      const ay = vA.y + wy;
-      const by = vB.y + wy;
-      const cy = vC.y + wy;
-      if (Math.min(ay, by, cy) > 18.0 || Math.max(ay, by, cy) < -3.2) continue;
+    if (pArr) {
+      const m0 = e[0], m1 = e[1], m2 = e[2];
+      const m4 = e[4], m5 = e[5], m6 = e[6];
+      const m8 = e[8], m9 = e[9], m10 = e[10];
+      const m12 = e[12] + wx, m13 = e[13] + wy, m14 = e[14] + wz;
+      for (let i = 0; i < triCount; i++) {
+        const t3 = i * 3;
+        const i0 = iArr ? iArr[t3] : idxAttr ? idxAttr.getX(t3) : t3;
+        const i1Raw = iArr ? iArr[t3 + 1] : idxAttr ? idxAttr.getX(t3 + 1) : t3 + 1;
+        const i2Raw = iArr ? iArr[t3 + 2] : idxAttr ? idxAttr.getX(t3 + 2) : t3 + 2;
+        const i1 = flipWinding ? i2Raw : i1Raw;
+        const i2 = flipWinding ? i1Raw : i2Raw;
 
-      pushTri(vA.x + wx, ay, vA.z + wz, vB.x + wx, by, vB.z + wz, vC.x + wx, cy, vC.z + wz);
+        const o0 = i0 * pStride;
+        const lx0 = pArr[o0], ly0 = pArr[o0 + 1], lz0 = pArr[o0 + 2];
+        const ax = m0 * lx0 + m4 * ly0 + m8 * lz0 + m12;
+        const ay = m1 * lx0 + m5 * ly0 + m9 * lz0 + m13;
+        const az = m2 * lx0 + m6 * ly0 + m10 * lz0 + m14;
+
+        const o1 = i1 * pStride;
+        const lx1 = pArr[o1], ly1 = pArr[o1 + 1], lz1 = pArr[o1 + 2];
+        const bx = m0 * lx1 + m4 * ly1 + m8 * lz1 + m12;
+        const by = m1 * lx1 + m5 * ly1 + m9 * lz1 + m13;
+        const bz = m2 * lx1 + m6 * ly1 + m10 * lz1 + m14;
+
+        const o2 = i2 * pStride;
+        const lx2 = pArr[o2], ly2 = pArr[o2 + 1], lz2 = pArr[o2 + 2];
+        const cx = m0 * lx2 + m4 * ly2 + m8 * lz2 + m12;
+        const cy = m1 * lx2 + m5 * ly2 + m9 * lz2 + m13;
+        const cz = m2 * lx2 + m6 * ly2 + m10 * lz2 + m14;
+
+        if (Math.min(ay, by, cy) > 18.0 || Math.max(ay, by, cy) < -3.2) continue;
+        pushTri(ax, ay, az, bx, by, bz, cx, cy, cz);
+      }
+    } else {
+      for (let i = 0; i < triCount; i++) {
+        const t3 = i * 3;
+        const i0 = iArr ? iArr[t3] : idxAttr ? idxAttr.getX(t3) : t3;
+        const i1Raw = iArr ? iArr[t3 + 1] : idxAttr ? idxAttr.getX(t3 + 1) : t3 + 1;
+        const i2Raw = iArr ? iArr[t3 + 2] : idxAttr ? idxAttr.getX(t3 + 2) : t3 + 2;
+        const i1 = flipWinding ? i2Raw : i1Raw;
+        const i2 = flipWinding ? i1Raw : i2Raw;
+        vA.fromBufferAttribute(posAttr, i0).applyMatrix4(mw);
+        vB.fromBufferAttribute(posAttr, i1).applyMatrix4(mw);
+        vC.fromBufferAttribute(posAttr, i2).applyMatrix4(mw);
+
+        const ay = vA.y + wy;
+        const by = vB.y + wy;
+        const cy = vC.y + wy;
+        if (Math.min(ay, by, cy) > 18.0 || Math.max(ay, by, cy) < -3.2) continue;
+
+        pushTri(vA.x + wx, ay, vA.z + wz, vB.x + wx, by, vB.z + wz, vC.x + wx, cy, vC.z + wz);
+      }
     }
   });
 
-  const triCount = rawMinY.length;
+  const triCount = triCountOut;
   if (triCount === 0) return null;
 
   const minX = boundsMinX - 0.5;
@@ -940,10 +1055,10 @@ export function buildTileSpatialCollider(tile, tileWorldPos, rawRoot) {
   const rows = Math.max(1, Math.ceil((maxZ - minZ) / cellSize));
   const numCells = cols * rows;
 
-  const verts = new Float32Array(rawVerts);
-  const norms = new Float32Array(rawNorms);
-  const minY = new Float32Array(rawMinY);
-  const maxY = new Float32Array(rawMaxY);
+  const verts = rawVerts.slice(0, triCount * 9);
+  const norms = rawNorms.slice(0, triCount * 3);
+  const minY = rawMinY.slice(0, triCount);
+  const maxY = rawMaxY.slice(0, triCount);
   const cellCounts = new Uint32Array(numCells);
 
   for (let t = 0; t < triCount; t++) {
@@ -1038,6 +1153,19 @@ export class HueRenderCullingEngine {
     this._projMatrix = new THREE.Matrix4();
     this._camDir = new THREE.Vector3();
     this._rayDir = new THREE.Vector3();
+    this._tmpSunDir = new THREE.Vector3();
+    this._frustumCandidates = [];
+    this._activeOccluders = [];
+    this._occluderList = [];
+    this._visCamPos = new THREE.Vector3(1e9, 1e9, 1e9);
+    this._visCamDir = new THREE.Vector3(0, 0, 1);
+    this._visProbePos = new THREE.Vector3(1e9, 1e9, 1e9);
+    this._visTargetPos = new THREE.Vector3(1e9, 1e9, 1e9);
+    this._visProj0 = NaN;
+    this._visProj5 = NaN;
+    this._visProj10 = NaN;
+    this._visStateKey = "";
+    this._visDirty = true;
     this._lastOccludeCamPos = new THREE.Vector3(1e9, 1e9, 1e9);
     this._lastOccludeCamDir = new THREE.Vector3(0, 0, 1);
     this._lastOccludeTime = -1;
@@ -1046,6 +1174,7 @@ export class HueRenderCullingEngine {
     this._lastShadowSunDir = new THREE.Vector3(0, -1, 0);
     this._lastShadowRefreshAt = -1;
     this._csmPendingSettle = false;
+    this._csmFrustumsDirty = false;
     this._lastCsmMaterialAuditAt = -1;
     this._lastCsmSceneSig = -1;
     this._lastCsmNear = -1;
@@ -1446,7 +1575,7 @@ export class HueRenderCullingEngine {
 
   syncSunLightState(color, intensity) {
     if (this.csm) {
-      const dir = this.sunLight.target.position.clone().sub(this.sunLight.position);
+      const dir = this._tmpSunDir.subVectors(this.sunLight.target.position, this.sunLight.position);
       if (dir.lengthSq() > 1e-5) {
         if (dir.y > -0.08) dir.y = -0.08;
         dir.normalize();
@@ -1470,19 +1599,25 @@ export class HueRenderCullingEngine {
     this.camera.getWorldDirection(this._camDir);
     const camDistMoved = this.camera.position.distanceTo(this._lastShadowCamPos);
     const camMoved = camDistMoved > 1.8;
-    const camMovedFar = camDistMoved > 32.0;
+    const camMovedFar = camDistMoved > 240.0;
     const camRotated = this._camDir.dot(this._lastShadowCamDir) < 0.9985;
     const sunMoved = this.csm.lightDirection.distanceTo(this._lastShadowSunDir) > 0.008;
 
     if (isInteracting && !isQaMode) {
-      if (!sunMoved && (!camMovedFar || nowMs - this._lastShadowRefreshAt < 320)) {
+      if (!sunMoved && (!camMovedFar || nowMs - this._lastShadowRefreshAt < 1200)) {
         if (camMoved || camRotated) this._csmPendingSettle = true;
         return;
       }
     }
 
-    if (camMoved || camRotated || sunMoved || (!isInteracting && this._csmPendingSettle)) {
-      if (isQaMode || (!isInteracting && this._csmPendingSettle) || nowMs - this._lastShadowRefreshAt >= 85) {
+    const settleFlush = !isInteracting && (this._csmPendingSettle || this._csmFrustumsDirty);
+    if (camMoved || camRotated || sunMoved || settleFlush) {
+      if (isQaMode || settleFlush || nowMs - this._lastShadowRefreshAt >= 85) {
+        if (this._csmFrustumsDirty) {
+          this.csm.updateFrustums();
+          this._recordCsmProjectionState();
+          this._csmFrustumsDirty = false;
+        }
         this.csm.update();
         this._lastShadowCamPos.copy(this.camera.position);
         this._lastShadowCamDir.copy(this._camDir);
@@ -1490,17 +1625,24 @@ export class HueRenderCullingEngine {
         this._lastShadowRefreshAt = nowMs;
         this._csmPendingSettle = false;
         if (typeof onRequestShadow === "function") {
-          onRequestShadow(isQaMode);
+          onRequestShadow(isQaMode || settleFlush);
         }
       }
     }
   }
 
-  onCameraProjectionChanged() {
+  onCameraProjectionChanged(deferShadow = false) {
+    this._visDirty = true;
     if (this.csm && this.stats.csmActive) {
+      if (deferShadow) {
+        this._csmFrustumsDirty = true;
+        this._csmPendingSettle = true;
+        return;
+      }
       this.csm.updateFrustums();
       this._recordCsmProjectionState();
       this.csm.update();
+      this._csmFrustumsDirty = false;
       if (this.renderer.shadowMap.enabled) {
         this.renderer.shadowMap.needsUpdate = true;
       }
@@ -1628,6 +1770,7 @@ export class HueRenderCullingEngine {
 
   invalidateOcclusion() {
     this._lastOccludeTime = -1;
+    this._visDirty = true;
   }
 
   _fillSamplePointsForEntry(entry) {
@@ -1787,6 +1930,7 @@ export class HueRenderCullingEngine {
     smartCulling,
     indoorProbePos,
     controlsTarget = null,
+    loadedTileCount = -1,
     nowMs = performance.now(),
     forceOcclusion = false,
     isInteracting = false,
@@ -1801,14 +1945,45 @@ export class HueRenderCullingEngine {
 
     this.camera.updateMatrixWorld();
     this.camera.getWorldDirection(this._camDir);
+    const camPos = this.camera.position;
+    const probePos = indoorProbePos || camPos;
+    const tgtPos = controlsTarget || camPos;
+    const pe = this.camera.projectionMatrix.elements;
+    const loadedSig = loadedTileCount >= 0 ? loadedTileCount : tileObjects.size;
+    const questSig = this._hasQuestBeacon
+      ? `${Math.round(this._questBeaconPos.x * 10)},${Math.round(this._questBeaconPos.z * 10)}`
+      : "0";
+    const stateKey = `${cameraMode}|${maxDist}|${interiorCutoff}|${smartCulling ? 1 : 0}|${rebuildingShadow ? 1 : 0}|${loadedSig}|${questSig}`;
+
+    const camChanged =
+      camPos.distanceToSquared(this._visCamPos) > 0.01 ||
+      this._camDir.dot(this._visCamDir) < 0.9999 ||
+      probePos.distanceToSquared(this._visProbePos) > 0.01 ||
+      tgtPos.distanceToSquared(this._visTargetPos) > 0.01 ||
+      Math.abs(pe[0] - this._visProj0) > 1e-6 ||
+      Math.abs(pe[5] - this._visProj5) > 1e-6 ||
+      Math.abs(pe[10] - this._visProj10) > 1e-6 ||
+      stateKey !== this._visStateKey;
+
+    if (!forceOcclusion && !this._visDirty && !this._occludePending && !camChanged) {
+      return this.stats;
+    }
+
+    this._visCamPos.copy(camPos);
+    this._visCamDir.copy(this._camDir);
+    this._visProbePos.copy(probePos);
+    this._visTargetPos.copy(tgtPos);
+    this._visProj0 = pe[0];
+    this._visProj5 = pe[5];
+    this._visProj10 = pe[10];
+    this._visStateKey = stateKey;
+    this._visDirty = false;
+
     this._projMatrix.multiplyMatrices(
       this.camera.projectionMatrix,
       this.camera.matrixWorldInverse
     );
     this._frustum.setFromProjectionMatrix(this._projMatrix);
-
-    const camPos = this.camera.position;
-    const probePos = indoorProbePos || camPos;
 
     // 1. Detect if user/player is inside any building's interior volume
     let activeIndoorTileId = null;
@@ -1830,8 +2005,10 @@ export class HueRenderCullingEngine {
     }
 
     // 2. First pass: Frustum + Distance classification
-    const frustumCandidates = [];
-    const activeOccluders = [];
+    const frustumCandidates = this._frustumCandidates;
+    frustumCandidates.length = 0;
+    const activeOccluders = this._activeOccluders;
+    activeOccluders.length = 0;
     let frustumCulledCount = 0;
 
     for (const entry of tileObjects.values()) {
@@ -1857,19 +2034,20 @@ export class HueRenderCullingEngine {
     const camMoved = camPos.distanceTo(this._lastOccludeCamPos) > 0.65;
     const camTurned = this._camDir.dot(this._lastOccludeCamDir) < 0.9988;
     const occludeIntervalMs = isInteracting ? 220 : 70;
+    const needsOccUpdate =
+      forceOcclusion || this._lastOccludeTime < 0 || camMoved || camTurned || this._occludePending;
+    const occTimerReady =
+      forceOcclusion || this._lastOccludeTime < 0 || nowMs - this._lastOccludeTime >= occludeIntervalMs;
     const shouldRecomputeOcclusion =
-      smartCulling &&
-      activeOccluders.length > 0 &&
-      (forceOcclusion ||
-        this._lastOccludeTime < 0 ||
-        ((camMoved || camTurned) && nowMs - this._lastOccludeTime >= occludeIntervalMs) ||
-        nowMs - this._lastOccludeTime >= 240);
+      smartCulling && activeOccluders.length > 0 && needsOccUpdate && occTimerReady;
 
     if (!smartCulling) {
+      this._occludePending = false;
       for (const entry of tileObjects.values()) {
         entry.isOccluded = false;
       }
     } else if (shouldRecomputeOcclusion) {
+      this._occludePending = false;
       this._lastOccludeCamPos.copy(camPos);
       this._lastOccludeCamDir.copy(this._camDir);
       this._lastOccludeTime = nowMs;
@@ -1886,7 +2064,8 @@ export class HueRenderCullingEngine {
           continue;
         }
 
-        const occluderList = [];
+        const occluderList = this._occluderList;
+        occluderList.length = 0;
         for (const occEntry of activeOccluders) {
           if (occEntry.tile.tile_id === entry.tile.tile_id) continue;
           const occMinDist = Math.max(
@@ -1935,6 +2114,8 @@ export class HueRenderCullingEngine {
         }
         entry.isOccluded = occluded;
       }
+    } else if (smartCulling && activeOccluders.length > 0 && needsOccUpdate) {
+      this._occludePending = true;
     }
 
     // 4. Apply final visibility for tiles + exterior + interior context culling + Multi-tier Sub-mesh Distance LOD

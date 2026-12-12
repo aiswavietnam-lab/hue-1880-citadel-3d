@@ -694,45 +694,61 @@ export class HuePbrMaterialLibrary {
   _probeTextureInfo(tex) {
     const img = tex?.image;
     if (!img || typeof document === "undefined") return null;
-    const w = img.naturalWidth || img.videoWidth || img.width || 0;
-    const h = img.naturalHeight || img.videoHeight || img.height || 0;
-    if (w <= 0 || h <= 0) return null;
-
-    try {
-      if (!this._probeCanvas) {
-        this._probeCanvas = document.createElement("canvas");
-        this._probeCanvas.width = 8;
-        this._probeCanvas.height = 8;
-        this._probeCtx = this._probeCanvas.getContext("2d", { willReadFrequently: true });
-      }
-      if (!this._probeCtx) return null;
-      this._probeCtx.clearRect(0, 0, 8, 8);
-      this._probeCtx.drawImage(img, 0, 0, 8, 8);
-      const data = this._probeCtx.getImageData(0, 0, 8, 8).data;
-      const n = 64;
-      let sumR = 0, sumG = 0, sumB = 0;
-      let sumR2 = 0, sumG2 = 0, sumB2 = 0;
-      let hash = 2166136261;
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i], g = data[i + 1], b = data[i + 2];
-        sumR += r; sumG += g; sumB += b;
-        sumR2 += r * r; sumG2 += g * g; sumB2 += b * b;
-        hash = ((hash ^ (r >> 5)) * 16777619) >>> 0;
-        hash = ((hash ^ (g >> 5)) * 16777619) >>> 0;
-        hash = ((hash ^ (b >> 5)) * 16777619) >>> 0;
-      }
-      const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
-      const varR = Math.max(0, sumR2 / n - meanR * meanR);
-      const varG = Math.max(0, sumG2 / n - meanG * meanG);
-      const varB = Math.max(0, sumB2 / n - meanB * meanB);
-      const maxStd = Math.sqrt(Math.max(varR, varG, varB));
-      const rep = tex.repeat ? `${tex.repeat.x.toFixed(2)}x${tex.repeat.y.toFixed(2)}` : "1x1";
-      const off = tex.offset ? `${tex.offset.x.toFixed(2)},${tex.offset.y.toFixed(2)}` : "0,0";
-      const sig = `${w}x${h}|${hash.toString(16)}|${tex.flipY ? 1 : 0}|${tex.colorSpace || ""}|${rep}|${off}`;
-      return { w, h, meanR, meanG, meanB, maxStd, sig };
-    } catch {
-      return null;
+    if (!this._imageProbeCache) {
+      this._imageProbeCache = new WeakMap();
     }
+    let imgStats = this._imageProbeCache.get(img);
+    if (!imgStats) {
+      const w = img.naturalWidth || img.videoWidth || img.width || 0;
+      const h = img.naturalHeight || img.videoHeight || img.height || 0;
+      if (w <= 0 || h <= 0) return null;
+
+      try {
+        if (!this._probeCanvas) {
+          this._probeCanvas = document.createElement("canvas");
+          this._probeCanvas.width = 8;
+          this._probeCanvas.height = 8;
+          this._probeCtx = this._probeCanvas.getContext("2d", { willReadFrequently: true });
+        }
+        if (!this._probeCtx) return null;
+        this._probeCtx.clearRect(0, 0, 8, 8);
+        this._probeCtx.drawImage(img, 0, 0, 8, 8);
+        const data = this._probeCtx.getImageData(0, 0, 8, 8).data;
+        const n = 64;
+        let sumR = 0, sumG = 0, sumB = 0;
+        let sumR2 = 0, sumG2 = 0, sumB2 = 0;
+        let hash = 2166136261;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          sumR += r; sumG += g; sumB += b;
+          sumR2 += r * r; sumG2 += g * g; sumB2 += b * b;
+          hash = ((hash ^ (r >> 5)) * 16777619) >>> 0;
+          hash = ((hash ^ (g >> 5)) * 16777619) >>> 0;
+          hash = ((hash ^ (b >> 5)) * 16777619) >>> 0;
+        }
+        const meanR = sumR / n, meanG = sumG / n, meanB = sumB / n;
+        const varR = Math.max(0, sumR2 / n - meanR * meanR);
+        const varG = Math.max(0, sumG2 / n - meanG * meanG);
+        const varB = Math.max(0, sumB2 / n - meanB * meanB);
+        const maxStd = Math.sqrt(Math.max(varR, varG, varB));
+        imgStats = { w, h, meanR, meanG, meanB, maxStd, imgSig: `${w}x${h}|${hash.toString(16)}` };
+        this._imageProbeCache.set(img, imgStats);
+      } catch {
+        return null;
+      }
+    }
+    const rep = tex.repeat ? `${tex.repeat.x.toFixed(2)}x${tex.repeat.y.toFixed(2)}` : "1x1";
+    const off = tex.offset ? `${tex.offset.x.toFixed(2)},${tex.offset.y.toFixed(2)}` : "0,0";
+    const sig = `${imgStats.imgSig}|${tex.flipY ? 1 : 0}|${tex.colorSpace || ""}|${rep}|${off}`;
+    return {
+      w: imgStats.w,
+      h: imgStats.h,
+      meanR: imgStats.meanR,
+      meanG: imgStats.meanG,
+      meanB: imgStats.meanB,
+      maxStd: imgStats.maxStd,
+      sig,
+    };
   }
 
   _markMaterialShared(mat) {

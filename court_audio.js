@@ -97,6 +97,10 @@ export class HueCourtAudioController {
 
     this.dom = {};
     this.onCloseOtherMenus = () => {};
+    this._tmpCamPos = { x: 0, y: 0, z: 0 };
+    this._tmpForward = { x: 0, y: 0, z: -1 };
+    this._tmpRight = { x: 1, y: 0, z: 0 };
+    this._tmpTargetPos = { x: 0, y: 0, z: 0 };
     if (typeof window !== "undefined") {
       window.__HUE_AUDIO__ = this;
     }
@@ -1112,24 +1116,39 @@ export class HueCourtAudioController {
     if (!camera) return;
     this.currentHour = Number(hour) || 9.5;
 
-    const camPos = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
-    const forward = { x: 0, y: 0, z: -1 };
+    const camPos = this._tmpCamPos;
+    camPos.x = camera.position.x;
+    camPos.y = camera.position.y;
+    camPos.z = camera.position.z;
+    const forward = this._tmpForward;
     const e = camera.matrixWorld.elements;
     // MatrixWorld column 2 is -forward in Three.js
     const fx = -e[8];
     const fz = -e[10];
     const fLen = Math.hypot(fx, fz) || 1;
     forward.x = fx / fLen;
+    forward.y = 0;
     forward.z = fz / fLen;
-    const rightVec = { x: -forward.z, y: 0, z: forward.x };
+    const rightVec = this._tmpRight;
+    rightVec.x = -forward.z;
+    rightVec.y = 0;
+    rightVec.z = forward.x;
 
     const isGround = cameraMode === "walk" || cameraMode === "gta";
-    const targetPos =
-      isGround && player
-        ? { x: player.pos.x, y: player.pos.y, z: player.pos.z }
-        : controls?.target
-          ? { x: controls.target.x, y: controls.target.y, z: controls.target.z }
-          : { x: camPos.x + forward.x * 20, y: Math.max(0, camPos.y - 10), z: camPos.z + forward.z * 20 };
+    const targetPos = this._tmpTargetPos;
+    if (isGround && player) {
+      targetPos.x = player.pos.x;
+      targetPos.y = player.pos.y;
+      targetPos.z = player.pos.z;
+    } else if (controls?.target) {
+      targetPos.x = controls.target.x;
+      targetPos.y = controls.target.y;
+      targetPos.z = controls.target.z;
+    } else {
+      targetPos.x = camPos.x + forward.x * 20;
+      targetPos.y = Math.max(0, camPos.y - 10);
+      targetPos.z = camPos.z + forward.z * 20;
+    }
 
     // Giới hạn tần suất phối âm không gian ~20Hz để cực nhẹ CPU
     let waterProx = (this.telemetry.waterProximityPct || 0) / 100;

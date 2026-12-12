@@ -579,6 +579,99 @@
       "seal_name": "Ngũ Phụng Chung Cổ Ấn"
     },
     {
+      "id": "QZ01_115",
+      "tile_id": "T01",
+      "title": "Chức năng niêm yết chiếu chỉ và bảng vàng tại Phu Văn Lâu",
+      "location_label": "Khu vực Phu Văn Lâu phía nam Kỳ Đài bên bờ sông Hương năm 1880",
+      "npc_name": "Hành tẩu Nội Các Đặng Huy Trứ",
+      "npc_outfit": "scholar_jade",
+      "npc_plan": [
+        0.0,
+        -410.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        0.0,
+        -418.0,
+        0.0
+      ],
+      "voice_id": "voice_V01_115",
+      "objective_short": "Xác minh công năng chính của tòa Phu Văn Lâu trên trục chính mặt nam Kinh thành năm 1880.",
+      "dialogue": "Đứng tại Phu Văn Lâu vào sáng sớm năm Tự Đức thứ ba mươi ba nhìn thẳng về Kỳ Đài, ngươi sẽ thấy vị trí công trình này nằm ngay giữa không gian giao tiếp giữa triều đình và dân chúng Kinh đô. Theo Đại Nam Thực Lục, tòa nhà hai tầng thoáng đãng này được xây dựng năm 1819 để phục vụ nhiệm vụ trọng yếu nào?",
+      "question": "Theo ghi chép trong Đại Nam Thực Lục và Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, Phu Văn Lâu nằm phía nam Kỳ Đài có công năng chính là gì?",
+      "choices": [
+        "Nơi niêm yết những chỉ dụ, chiếu sắc quan trọng của Hoàng đế và treo bảng vàng kết quả các kỳ thi Hội, thi Đình để sĩ tử và trăm họ kính xem.",
+        "Nơi dùng làm kho chứa muối, gỗ lim và cột buồm của thủy quân triều Nguyễn.",
+        "Nơi giam giữ tội nhân chờ ngày xét xử của Bộ Hình."
+      ],
+      "correct_index": 0,
+      "hint": "Tên gọi Phu Văn mang nghĩa truyền bá văn đức và chiếu chỉ của triều đình ra trước sĩ tử và nhân dân.",
+      "historical_note": "Phu Văn Lâu được xây dựng năm Gia Long thứ mười tám (1819) ngay trên trục chính phía nam Kỳ Đài và bên bờ bắc sông Hương. Suốt các triều vua Nguyễn đến năm 1880, đây là nơi niêm yết các chiếu chỉ, dụ sắc trọng đại của nhà vua cũng như yết bảng vàng công bố danh sách các vị đỗ đạt trong các kỳ thi Hội, thi Đình.",
+      "seal_name": "Ấn Phu Văn Chiếu Dụ"
+    },
+    {
+      "id": "QZ01_116",
+      "tile_id": "T02",
+      "title": "Quy chế phân luồng năm cửa đi qua thân đài Ngọ Môn",
+      "location_label": "Mặt nam năm vòm cửa xuyên thân đài Ngọ Môn, Hoàng thành Huế năm 1880",
+      "npc_name": "Lang trung Bộ Lễ Phan Đình Bình",
+      "npc_outfit": "official_blue",
+      "npc_plan": [
+        0.0,
+        -410.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        0.0,
+        -418.0,
+        0.0
+      ],
+      "voice_id": "voice_V01_116",
+      "objective_short": "Phân biệt đối tượng được phép đi qua từng cửa trong năm lối đi của đài Ngọ Môn năm 1880.",
+      "dialogue": "Xuyên qua khối nền đài chữ U của Ngọ Môn năm 1880 có tất cả năm lối cửa kiên cố đóng bằng gỗ lim gắn đinh đồng. Tuy nhiên, triều đình quy định phép tắc tôn ti cực kỳ chặt chẽ: không phải ai cũng được đi vào cửa giữa. Ngươi hãy trình bày đúng quy định phân luồng năm cửa Ngọ Môn theo Hội Điển.",
+      "question": "Theo quy chế lễ nghi cung đình trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, năm lối cửa xuyên qua thân đài Ngọ Môn được phân định cho các đối tượng nào?",
+      "choices": [
+        "Cửa chính giữa dành riêng cho Hoàng đế, hai cửa Tả Hữu Giáp Môn dành cho quan văn quan võ, còn hai cửa Tả Hữu Dịch Môn nơi hai cánh đài dành cho binh lính và voi ngựa tùy tùng.",
+        "Cả năm cửa đều mở tự do cho mọi người dân và thương nhân ra vào buôn bán hằng ngày.",
+        "Hai cửa ngoài cùng ở hai cánh đài dành riêng cho Hoàng đế, còn cửa chính giữa dành cho quân lính kéo pháo."
+      ],
+      "correct_index": 0,
+      "hint": "Trật tự đi vào Hoàng thành giảm dần từ trung tâm ra hai bên cánh: Hoàng đế ở giữa, văn võ bá quan hai cửa kế bên, binh lính và voi ngựa ở hai cửa Dịch Môn ngoài cùng.",
+      "historical_note": "Đài Ngọ Môn được xây dựng năm Minh Mạng thứ mười bốn (1833) với năm lối cửa thể hiện rõ nghi lễ quân thần. Cửa giữa (Ngọ Môn) luôn đóng kín và chỉ mở khi Hoàng đế ngự qua; hai cửa kế bên là Tả Giáp Môn và Hữu Giáp Môn dành cho quan văn và quan võ; hai cửa uốn cong trong hai cánh đài là Tả Dịch Môn và Hữu Dịch Môn dành cho binh lính, voi ngựa hộ giá năm 1880.",
+      "seal_name": "Ấn Ngũ Môn Phân Vị"
+    },
+    {
+      "id": "QZ01_117",
+      "tile_id": "T03",
+      "title": "Hệ thống bậc thềm đá chạm rồng và lối đi Đan Trì Điện Thái Hòa",
+      "location_label": "Bậc thềm đá thanh chính giữa dẫn từ sân Đại Triều Nghi lên Điện Thái Hòa năm 1880",
+      "npc_name": "Thị lang Bộ Công Trương Văn Đệ",
+      "npc_outfit": "minister_purple",
+      "npc_plan": [
+        0.0,
+        -410.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        0.0,
+        -418.0,
+        0.0
+      ],
+      "voice_id": "voice_V01_117",
+      "objective_short": "Xác định quy định đi lại trên các lối bậc thềm đá dẫn lên nền Điện Thái Hòa năm 1880.",
+      "dialogue": "Từ tầng trên sân Đại Triều Nghi nhìn lên nền Điện Thái Hòa năm 1880, ngươi thấy có lối bậc thềm đá thanh chính giữa chạm đôi rồng mây uy nghi và các lối bậc phụ hai bên. Theo điển lệ triều Nguyễn, các đại thần khi được triệu lên chính điện tấu sự phải bước lên theo lối nào?",
+      "question": "Theo điển lệ thiết triều tại Điện Thái Hòa ghi trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, lối bậc thềm đá chính giữa có đôi thành bậc chạm rồng được quy định sử dụng như thế nào?",
+      "choices": [
+        "Dành riêng cho Hoàng đế và long giá đi qua; các hoàng thân và đại thần văn võ khi lên điện phải đi theo các lối bậc thềm hai bên tả hữu.",
+        "Dành riêng cho các quan võ mang binh khí, còn Hoàng đế đi theo lối phụ phía tây.",
+        "Là lối đi chung cho toàn bộ nhạc công và người khiêng kiệu của bá quan."
+      ],
+      "correct_index": 0,
+      "hint": "Trục giữa chính điện chạm hình rồng năm móng là đường ngự đạo dành riêng cho thiên tử, tuyệt đối không để thần hạ giẫm bước lên.",
+      "historical_note": "Tại Điện Thái Hòa năm 1880, trục trung tâm từ cầu Trung Đạo qua sân Đại Triều Nghi lên lối bậc thềm chính giữa chạm rồng là đường ngự đạo dành riêng cho Hoàng đế. Hoàng thân quốc thích và bá quan văn võ chỉ được phép bước lên nền chính điện bằng các bậc thềm phụ ở hai bên tả hữu theo đúng phẩm cấp lễ nghi.",
+      "seal_name": "Ấn Long Giai Ngự Đạo"
+    },
+    {
       "id": "QZ01_12",
       "tile_id": "T03",
       "title": "Ý nghĩa đôi Kỳ Lân đồng và Phường Môn pháp lam trước Điện Thái Hòa",
@@ -1262,231 +1355,189 @@
     },
     {
       "id": "QZ02_01",
-      "chapter": 14,
-      "quest_type": "dawn_court",
-      "required_hour_range": [
-        5.0,
-        10.5
-      ],
-      "title": "Bình minh T04: Đại Lễ Vạn Thọ Thánh Tiết và Chúc Thọ Hoàng Đế tại Điện Thái Hòa",
       "tile_id": "T04",
-      "location_label": "Gian chính trung Chính doanh và thềm Đệ nhất Bái đình Điện Thái Hòa",
-      "npc_name": "Lễ bộ Thượng thư Đốc biện Khánh tiết",
-      "npc_outfit": "minister_purple",
+      "title": "Lưỡng Long Triều Nhật Trên Bờ Nóc Điện Thái Hòa",
+      "location_label": "Sân Trước Nhìn Lên Bờ Nóc Điện Thái Hòa",
+      "npc_name": "Chủ sự Ty Mộc Nê Bộ Công Hoàng Văn Dĩnh",
+      "npc_outfit": "scholar_jade",
       "npc_plan": [
-        -4.0,
-        -16.0,
+        0.0,
+        0.0,
         0.0
       ],
       "player_teleport_plan": [
-        -4.0,
-        -22.0,
+        0.0,
+        -8.0,
         0.0
       ],
       "voice_id": "voice_V02_01",
-      "ceremony_sfx": "nha_nhac_thai_hoa",
-      "seal_name": "Ấn Thái Hòa Vạn Thọ",
-      "objective_short": "Tìm hiểu nghi thức dâng biểu Khánh hạ và ban ân điển trong Đại lễ Vạn Thọ của Hoàng đế tại Điện Thái Hòa năm 1880.",
-      "dialogue": "Trong ngày Đại lễ Vạn Thọ mừng thánh thọ của Hoàng đế Tự Đức năm thứ ba mươi ba (1880), toàn bộ Điện Thái Hòa và sân Đại Triều Nghi được trang hoàng cờ quạt Đại giá Lỗ bộ lộng lẫy. Các bậc Thân vương, Hoàng thân cùng văn võ bá quan từ các tỉnh đạo đều tề tựu về kinh sư, dâng hòm biểu chúc mừng trên Hoàng án và đồng thanh chúc Hoàng đế thánh thọ vô cương giữa tiếng Nhã nhạc vang dội.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lễ - Khánh hạ) năm 1880, danh xưng 'Tiết Vạn Thọ' cử hành đại lễ tại Điện Thái Hòa được dùng để chỉ ngày khánh tiết trọng đại nào của vương triều Nguyễn?",
+      "objective_short": "Khảo sát nghệ thuật đắp nổi khảm sành sứ hình tượng Lưỡng Long Triều Nhật trên đỉnh bờ nóc Điện Thái Hòa.",
+      "dialogue": "Ngươi hãy đứng giữa sân chầu năm Tự Đức thứ ba mươi ba, tức năm 1880, ngước nhìn lên đỉnh bờ nóc cao nhất của Điện Thái Hòa. Giữa nền trời xanh thẳm nổi bật đôi rồng uốn lượn chầu vào quả cầu lửa rực rỡ gọi là Lưỡng Long Triều Nhật, được nghệ nhân Ty Mộc Nê đắp vữa vôi mật mía rồi khảm kín mảnh sành sứ ngũ sắc. Hình tượng ấy không chỉ tô điểm vẻ tráng lệ mà còn chứa đựng triết lý vương đạo sâu xa.",
+      "question": "Theo quy chuẩn mỹ thuật kiến trúc cung đình nhà Nguyễn đến năm 1880, hình tượng Lưỡng Long Triều Nhật đắp nổi khảm sành sứ trên đỉnh bờ nóc Điện Thái Hòa biểu trưng cho ý nghĩa cốt lõi nào?",
       "choices": [
-        "Ngày lễ mừng sinh nhật của Hoàng đế đương triều (đặc biệt những năm chẵn chục tuổi gọi là Đại khánh tiết Vạn Thọ với nghi thức ban chiếu ân xá và gia ân toàn quốc)",
-        "Ngày lễ mở đầu vụ gặt lúa chiêm của nông dân các huyện ngoại thành",
-        "Ngày lễ tổng kết sổ sách thu chi tiền đồng của các xưởng đúc tiền"
+        "Biểu trưng cho uy quyền tối thượng của Hoàng đế, sự hòa hợp âm dương ngũ hành và ước vọng mưa thuận gió hòa cho muôn dân Đại Nam.",
+        "Chỉ là dấu hiệu báo hướng gió cho thuyền buôn ngoài cửa biển Thuận An.",
+        "Là biểu tượng riêng của phường thợ gốm không liên quan đến lễ chế triều đình."
       ],
       "correct_index": 0,
-      "hint": "Lời chúc 'Vạn thọ vô cương' dành riêng cho bậc Thiên tử; Tiết Vạn Thọ chính là lễ mừng sinh nhật của Hoàng đế.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lễ - Nghi chú tiết Vạn Thọ) và Đại Nam Thực Lục, lễ sinh nhật của Hoàng đế được gọi là Tiết Vạn Thọ (sinh nhật Hoàng thái hậu gọi là Tiết Thánh Thọ, Hoàng hậu hoặc Hoàng quý phi gọi là Tiết Thiên Thu). Trong ngày Tiết Vạn Thọ, Hoàng đế ngự Ngai vàng tại Điện Thái Hòa nhận biểu chúc mừng của hoàng thân và trăm quan, đồng thời ban hành ân chiếu thưởng tứ cho quan quân và bô lão trong cả nước."
+      "hint": "Hình tượng đôi rồng chầu mặt trời hay ngọc báu tượng trưng cho vương quyền tối cao, sự điều hòa âm dương và mưa thuận gió hòa.",
+      "historical_note": "Trên bờ nóc mái Điện Thái Hòa (tái thiết năm 1833 và bảo dưỡng định kỳ đến năm 1880), đề tài Lưỡng Long Triều Nhật đắp nề ngõa kết hợp kỹ thuật khảm sành sứ óng ánh dưới nắng Huế là đỉnh cao nghệ thuật trang trí cung đình Nguyễn, biểu thị quyền uy thiên tử và khát vọng thái bình thịnh trị.",
+      "seal_name": "Ấn Lưỡng Long Triều Nhật"
     },
     {
       "id": "QZ02_02",
-      "chapter": 14,
-      "quest_type": "artifact_inspect",
-      "required_hour_range": [
-        6.0,
-        18.0
-      ],
-      "title": "Khảo cứu T04: Bức Trướng Gấm Thêu và Thảm Chiếu Cạp Điều Trải Nền Điện Thái Hòa",
       "tile_id": "T04",
-      "location_label": "Gian chính trung Chính điện Thái Hòa trước bệ Ngai vàng ba tầng",
-      "npc_name": "Nội vụ phủ Chưởng sự",
+      "title": "Lễ Truyền Lô Xướng Danh Tân Khoa Tiến Sĩ Năm 1880",
+      "location_label": "Thượng Đan Trì, Điện Thái Hòa",
+      "npc_name": "Hồng Lô Tự Khanh Nguyễn Văn Chấn",
       "npc_outfit": "official_blue",
       "npc_plan": [
-        6.0,
-        -3.0,
-        3.1416
+        0.0,
+        0.0,
+        0.0
       ],
       "player_teleport_plan": [
-        6.0,
-        -9.0,
+        0.0,
+        -8.0,
         0.0
       ],
       "voice_id": "voice_V02_02",
-      "ceremony_sfx": "chieng_ngomon",
-      "seal_name": "Ấn Thái Hòa Cẩm Chiếu",
-      "objective_short": "Quan sát cách trải chiếu hoa cạp điều và treo màn gấm thêu rồng quanh không gian Ngai vàng Điện Thái Hòa năm 1880.",
-      "dialogue": "Quý khách đang đứng tại gian trung tâm Chính doanh Điện Thái Hòa năm 1880. Phía trên mặt nền lát gạch vuông Bát Tràng quanh tam cấp Long bệ, các thuộc viên Nội vụ phủ đã trải những tấm chiếu cạp điều dệt hoa văn mịn màng cùng thảm len thêu rồng, phía sau Ngai vàng và hai bên gian trung tâm còn treo rèm trướng bằng gấm vàng thêu kim tuyến chắn gió lùa.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Nội vụ phủ và Bộ Lễ) năm 1880, việc trải chiếu hoa cạp điều và thảm gấm trên mặt sàn gạch Bát Tràng bên trong Điện Thái Hòa khi thiết lễ Đại triều tuân theo quy định phân cấp nào?",
+      "objective_short": "Kiểm tra nghi thức xướng danh Tân khoa Tiến sĩ khoa Canh Thìn 1880 và rước Bảng Vàng tại Điện Thái Hòa.",
+      "dialogue": "Năm Tự Đức thứ ba mươi ba, tức năm Canh Thìn 1880, là năm đại tỷ mở khoa Thi Hội và Thi Đình tuyển chọn nhân tài cho đất nước. Sáng nay trên tầng sân Thượng Đan Trì trước Điện Thái Hòa, Hồng Lô Tự chúng ta phối hợp cùng Bộ Lễ chuẩn bị cử hành Lễ Truyền Lô long trọng để xướng vang danh tính các vị Tân khoa Tiến sĩ vừa được Hoàng đế chấm đỗ.",
+      "question": "Theo điển lệ khoa cử trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, nghi thức trọng tâm của Lễ Truyền Lô tổ chức tại Điện Thái Hòa sau kỳ Thi Đình diễn ra như thế nào?",
       "choices": [
-        "Khu vực chính trung quanh bệ Ngai vàng trải thảm gấm vàng và chiếu long phụng thượng hạng dành riêng cho Hoàng đế, còn vị trí đứng chầu và bái lạy của hoàng thân, đại thần ở các gian bên trải chiếu cạp điều hoặc chiếu hoa theo đúng phẩm cấp",
-        "Trải rơm khô và lá chuối tươi khắp mặt sàn chính điện cho tất cả mọi người",
-        "Không bao giờ được trải bất kỳ tấm chiếu hay thảm nào trên mặt gạch trong ngày lễ"
+        "Các sĩ tử tự đến nhà riêng của quan khảo thí xem kết quả mà không cần làm lễ tại chính điện.",
+        "Quan Hồng Lô Tự đứng nơi thềm điện xướng vang họ tên, thứ bậc từng vị Tân khoa Tiến sĩ theo Bảng Vàng để các tân khoa bái tạ thiên ân, sau đó rước bảng ra treo công khai tại Phu Văn Lâu.",
+        "Chỉ ghi tên người đỗ vào sổ mật cất kín trong kho và không công bố cho dân chúng biết."
       ],
-      "correct_index": 0,
-      "hint": "Mọi vật dụng trần thiết trong Điện Thái Hòa từ màu sắc vải gấm đến đường viền chiếu cói đều phân biệt rạch ròi giữa bậc Thiên tử và hàng thần tử.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Nội vụ phủ - Trần thiết cung điện), trước mỗi kỳ lễ Đại triều tại Điện Thái Hòa, Nội vụ phủ phối hợp với Bộ Lễ thực hiện nghi thức trần thiết nội điện: khu vực Ngai vàng và lối Ngự đạo chính trung được trải thảm gấm thêu rồng và chiếu hoa cạp vàng; các gian bên trong Tiền điện nơi Hoàng thân và Tứ trụ đại thần đứng chầu được trải chiếu cạp điều (viền vải đỏ) dệt thủ công tinh xảo từ các làng nghề danh tiếng."
+      "correct_index": 1,
+      "hint": "Quan Hồng Lô Tự xướng danh từng Tân khoa Tiến sĩ tại chính điện để làm lễ bái tạ, rồi rước Bảng Vàng ra niêm yết trang trọng ở Phu Văn Lâu.",
+      "historical_note": "Khoa thi Canh Thìn năm Tự Đức thứ ba mươi ba (năm 1880) là kỳ Thi Hội và Thi Đình lớn ghi rõ trong Đại Nam Thực Lục. Theo Khâm Định Đại Nam Hội Điển Sự Lệ, sau khi Hoàng đế phê duyệt Bảng Vàng, Lễ Truyền Lô được cử hành trang nghiêm tại Điện Thái Hòa trước khi rước bảng ra treo tại Phu Văn Lâu và ban mũ áo, yến tiệc vinh quy.",
+      "seal_name": "Ấn Hồng Lô Truyền Lô"
     },
     {
       "id": "QZ02_03",
-      "chapter": 15,
-      "quest_type": "artifact_inspect",
-      "required_hour_range": [
-        6.0,
-        18.0
-      ],
-      "title": "Khảo cứu T05: Hệ Thống Rãnh Thoát Nước Đá Thanh và Sân Gạch Bát Tràng Sân Bái Mạng",
       "tile_id": "T05",
-      "location_label": "Hệ thống cống ngầm và rãnh đá Thanh quanh chu vi Sân Bái Mạng sau Đại Cung Môn",
-      "npc_name": "Công bộ Lang trung Giám tu Thủy đạo",
-      "npc_outfit": "scholar_jade",
+      "title": "Giao Nhận Hòm Gấm Lụa Nội Vụ Phủ Qua Đại Cung Môn",
+      "location_label": "Cửa Đại Cung Môn",
+      "npc_name": "Lang trung Nội Vụ Phủ Đinh Công Quỳnh",
+      "npc_outfit": "official_blue",
       "npc_plan": [
-        -14.0,
-        72.0,
+        0.0,
+        0.0,
         0.0
       ],
       "player_teleport_plan": [
-        -14.0,
-        66.0,
+        0.0,
+        -8.0,
         0.0
       ],
       "voice_id": "voice_V02_03",
-      "ceremony_sfx": "chieng_ngomon",
-      "seal_name": "Ấn Bái Mạng Thủy Đạo",
-      "objective_short": "Khảo sát độ dốc thoát nước mặt sân và hệ rãnh đá Thanh dẫn nước mưa từ sân Bái Mạng ra hồ Ngoại Kim Thủy năm 1880.",
-      "dialogue": "Quý khách hãy nhìn xuống các đường rãnh ghép bằng đá Thanh đục rỗng chạy dọc dưới chân thềm Đại Cung Môn, Tả Vu, Hữu Vu và Trường lang bao quanh sân Bái Mạng năm 1880. Dù kinh đô Huế thường có những trận mưa thu đông kéo dài nhiều ngày, mặt sân Bái Mạng rộng lớn nơi bá quan đứng chầu vẫn không bao giờ bị ứ đọng nước nhờ kỹ thuật thiết kế thủy đạo ngầm tài tình của Bộ Công.",
-      "question": "Theo khảo cứu kỹ thuật kiến trúc Hoàng cung Huế và Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Công) năm 1880, hệ thống tiêu thoát nước mưa tại sân Bái Mạng giữa Đại Cung Môn và Điện Cần Chánh được thiết kế hoạt động như thế nào?",
+      "objective_short": "Đối chiếu phiếu ký hiệu tấm lụa và niêm phong hòm gấm của Nội Vụ Phủ theo Sổ Tiến Phụng tại Đại Cung Môn.",
+      "dialogue": "Sáng nay năm 1880, ta áp tải các hòm gỗ sơn kín chứa những tấm gấm đoạn thêu rồng mây và lụa màu thượng hạng từ kho Nội Vụ Phủ tiến qua cửa Đại Cung Môn để dâng lên Tử Cấm Thành chuẩn bị may ngự phục theo mùa. Mỗi tấm gấm đều có phiếu ghi rõ kích thước, sắc màu và tên thợ dệt để đối chiếu chặt chẽ với Thị Vệ và Nội Giám trực cổng.",
+      "question": "Theo quy chế xuất nhập vật phẩm ngự dụng trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, khi Nội Vụ Phủ chuyển hòm gấm lụa qua cửa Đại Cung Môn vào Tử Cấm Thành, thủ tục đối chiếu nào là bắt buộc?",
       "choices": [
-        "Mặt sân lát gạch Bát Tràng được tạo độ dốc thoai thoải từ trục dũng đạo chính giữa sang hai biên Đông Tây, thu nước vào rãnh đá Thanh chạy quanh chân thềm rồi dẫn qua cống ngầm dưới tường Tử Cấm Thành thoát ra hệ thống hồ Kim Thủy",
-        "Đào một cái giếng sâu ngay chính giữa đường Ngự đạo để nước mưa tự rút xuống",
-        "Mỗi khi trời mưa phải huy động một ngàn binh lính dùng gàu múc nước đổ qua mái ngói"
+        "Khiêng thẳng hòm vào nội điện mà không cần mở sổ kiểm kê hay kiểm tra niêm phong.",
+        "Cắt nhỏ mỗi tấm gấm ra làm nhiều mảnh ngay ngoài sân trước khi mang vào.",
+        "Kiểm tra nguyên vẹn dấu niêm phong hòm gỗ, đối chiếu số lượng, chất liệu và phiếu ký hiệu từng tấm gấm lụa khớp đúng với Sổ Tiến Phụng rồi ký xác nhận bàn giao."
       ],
-      "correct_index": 0,
-      "hint": "Trục đường Ngự đạo ở chính giữa sân luôn được nâng cao ráo nhất, nước mưa chảy dạt sang hai bên rãnh đá Thanh rồi qua cống ngầm đổ ra hồ.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Công) và khảo sát kỹ thuật hạ tầng Tử Cấm Thành Huế, sân Bái Mạng cùng các sân chầu đều được xử lý cốt nền cực kỳ khoa học: trục đường đá Thanh chính giữa (Ngự đạo) có cao độ lớn nhất, mặt sân gạch nghiêng nhẹ về hai phía Đông Tây dẫn nước mưa từ mái ngói Trích thủy chảy vào hệ rãnh bó đá Thanh và cống gạch ngầm kiên cố, thoát trực tiếp ra hệ thống hồ Thái Dịch và Kim Thủy bên ngoài."
+      "correct_index": 2,
+      "hint": "Mọi hòm gấm lụa tiến cung đều phải kiểm tra niêm phong, đối chiếu từng phiếu ký hiệu khớp với Sổ Tiến Phụng và ký nhận rành mạch.",
+      "historical_note": "Nội Vụ Phủ là cơ quan quản lý kho báu, gấm vóc và phẩm vật ngự dụng của triều Nguyễn đến năm 1880. Theo Khâm Định Đại Nam Hội Điển Sự Lệ, mỗi đợt tiến dâng gấm lụa qua cửa Đại Cung Môn đều gắn thẻ ký hiệu kích thước, màu sắc và ghi chép rõ trong Sổ Tiến Phụng để phòng ngừa thất thoát hoặc tráo đổi hàng kém chất lượng.",
+      "seal_name": "Ấn Nội Vụ Tiến Phụng"
     },
     {
       "id": "QZ02_04",
-      "chapter": 15,
-      "quest_type": "dawn_court",
-      "required_hour_range": [
-        5.5,
-        11.5
-      ],
-      "title": "Bình minh T05: Ban Võ Tướng Ngũ Quân Đô Thống Phủ Chỉnh Đốn Phẩm Phục tại Hữu Vu",
       "tile_id": "T05",
-      "location_label": "Gian chính giữa tòa Hữu Vu phía Tây sân Bái Mạng",
-      "npc_name": "Trung quân Đô thống phủ Đô thống",
-      "npc_outfit": "guard_red",
+      "title": "Hiệu Khám Bản In Mộc Bản Quốc Sử Quán Tại Hữu Vu",
+      "location_label": "Hiên Sáng Hữu Vu, Sân Đại Cung Môn",
+      "npc_name": "Biên tu Quốc Sử Quán Phan Đình Hậu",
+      "npc_outfit": "scholar_jade",
       "npc_plan": [
-        -23.0,
-        85.0,
-        3.1416
+        0.0,
+        0.0,
+        0.0
       ],
       "player_teleport_plan": [
-        -23.0,
-        79.0,
+        0.0,
+        -8.0,
         0.0
       ],
       "voice_id": "voice_V02_04",
-      "ceremony_sfx": "dai_hong_chung",
-      "seal_name": "Ấn Hữu Vu Ngũ Quân",
-      "objective_short": "Tìm hiểu cơ cấu các vị võ tướng đứng đầu Ngũ quân Đô thống phủ hội tập tại tòa Hữu Vu trước giờ Thường triều năm 1880.",
-      "dialogue": "Trong buổi sáng thiết Thường triều năm Tự Đức thứ ba mươi ba (1880), nếu tòa Tả Vu ở phía Đông là nơi hội tập của các quan văn Lục bộ và Nội các, thì tại tòa Hữu Vu ở phía Tây sân Bái Mạng này là nơi tề tựu của các bậc đại tướng đứng đầu quân đội triều Nguyễn. Bản chức cùng các vị Đô thống, Thống chế đang chỉnh đốn áo bào thêu hình Kỳ lân và Sư tử trước khi bước ra sân chầu.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Binh - Quân chế) năm 1880, cơ quan quân sự tối cao thống lĩnh quân đội triều đình ở kinh sư mà các vị đại tướng đứng đầu thường hội tập tại nhà Hữu Vu trước khi vào chầu Điện Cần Chánh được tổ chức thành năm phủ nào?",
+      "objective_short": "Kiểm tra nét khắc, lỗi chính tả và quy tắc tránh chữ húy trên bản in thử mộc bản Quốc Sử Quán tại Hữu Vu.",
+      "dialogue": "Dưới ánh sáng tự nhiên thoáng đãng của hiên Hữu Vu năm 1880, các quan Biên tu Quốc Sử Quán chúng ta đang tập trung hiệu khám lần cuối những tờ in thử từ bộ mộc bản mới khắc xong trước khi đóng bìa gấm vàng dâng Hoàng đế Tự Đức ngự lãm. Khắc gỗ in sách sử quốc gia đòi hỏi sự chính xác tuyệt đối, bởi chỉ cần sai một nét chữ hay phạm chữ húy hoàng tộc là cả ván khắc phải sửa lại ngay.",
+      "question": "Theo lệ san khắc và hiệu khám điển tịch của Quốc Sử Quán ghi trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, sai sót nghiêm trọng nào buộc quan hiệu khám phải lập tức đánh dấu yêu cầu đục sửa trên ván mộc bản?",
       "choices": [
-        "Ngũ quân Đô thống phủ gồm Trung quân, Tiền quân, Hậu quân, Tả quân và Hữu quân Đô thống phủ (đứng đầu mỗi phủ là chức Đô thống hàm Chính nhất phẩm võ giai và Thống chế hàm Tòng nhất phẩm)",
-        "Chỉ có một đội dân binh tuần phiên duy nhất do lý trưởng thôn xã chỉ huy",
-        "Gồm năm đội thuyền buôn chuyên chở lúa gạo thuê cho thương nhân nước ngoài"
+        "Chữ khắc thiếu nét, sai chính tả, nhòe mực hoặc viết phạm các chữ húy tôn kính của hoàng tộc mà chưa đổi nét hay thay chữ theo đúng lệ kỵ húy.",
+        "Giấy in có mùi thơm tự nhiên của gỗ thị và gỗ lê dùng làm ván khắc.",
+        "Bản in dùng mực tàu đen đậm rõ nét trên giấy dó thượng hạng."
       ],
       "correct_index": 0,
-      "hint": "Hệ thống quân đội chủ lực của triều Nguyễn chia làm 5 đạo quân lớn theo năm phương vị: Trung, Tiền, Hậu, Tả, Hữu.",
-      "historical_note": "Theo Đại Nam Thực Lục và Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Binh), quân đội chính quy của triều Nguyễn được biên chế xoay quanh Ngũ quân Đô thống phủ gồm: Trung quân, Tiền quân, Hậu quân, Tả quân và Hữu quân. Đứng đầu mỗi phủ là vị Đô thống (Chính nhất phẩm võ giai) và Thống chế (Tòng nhất phẩm). Trong các buổi Thường triều tại Điện Cần Chánh năm 1880, các vị tướng lĩnh Ngũ quân tập kết tại nhà Hữu Vu (phía Tây sân Bái Mạng) theo đúng nguyên tắc Tả văn - Hữu võ."
+      "hint": "Quan hiệu khám phải soát kỹ từng nét chữ tránh sai lỗi chính tả và đặc biệt bảo đảm tuân thủ nghiêm ngặt quy định tránh chữ húy hoàng tộc.",
+      "historical_note": "Quốc Sử Quán triều Nguyễn đến năm 1880 biên soạn và san khắc nhiều bộ sử lớn như Đại Nam Thực Lục và Khâm Định Việt Sử Thông Giám Cương Mục. Trước khi đóng thành sách tiến trình dâng vua, các bản in thử từ mộc bản gỗ thị, gỗ lê đều phải qua nhiều vòng hiệu khám nghiêm ngặt về chính tả, nét khắc và phép kỵ húy.",
+      "seal_name": "Ấn Sử Quán Hiệu Khám"
     },
     {
       "id": "QZ02_05",
-      "chapter": 16,
-      "quest_type": "dawn_court",
-      "required_hour_range": [
-        5.5,
-        12.0
-      ],
-      "title": "Bình minh T06: Nghi Thức Phục Mạng Của Khâm Sai Đại Thần tại Điện Cần Chánh",
       "tile_id": "T06",
-      "location_label": "Gian chính trung Tiền doanh Điện Cần Chánh trước Sập ngự",
-      "npc_name": "Khâm sai Đại thần kiêm Binh bộ Thượng thư",
+      "title": "Dâng Sổ Hà Đê Tu Bổ Đê Điều Tại Điện Cần Chánh",
+      "location_label": "Gian Tây, Điện Cần Chánh",
+      "npc_name": "Hữu Tham tri Bộ Công Vũ Văn Trạch",
       "npc_outfit": "minister_purple",
       "npc_plan": [
-        3.0,
-        128.0,
-        3.1416
+        0.0,
+        0.0,
+        0.0
       ],
       "player_teleport_plan": [
-        3.0,
-        122.0,
+        0.0,
+        -8.0,
         0.0
       ],
       "voice_id": "voice_V02_05",
-      "ceremony_sfx": "nha_nhac_thai_hoa",
-      "seal_name": "Ấn Cần Chánh Phục Mạng",
-      "objective_short": "Tìm hiểu nghi lễ Khâm sai đại thần đi kinh lý hoặc công cán hoàn thành nhiệm vụ trở về kinh đô vào Điện Cần Chánh phục mạng và nộp trả cờ tiết, ấn tín.",
-      "dialogue": "Trong buổi chầu sáng nay năm Tự Đức thứ ba mươi ba (1880) tại Điện Cần Chánh, bản chức vừa hoàn thành đợt kinh lý thanh tra quân vụ và đê chính tại các tỉnh Bắc Kỳ trở về kinh sư. Ngay khi vừa tới Huế, bản chức phải lập tức vào Điện Cần Chánh hành lễ Phục mạng trước Hoàng đế, dâng tập sớ tấu trình toàn bộ kết quả công vụ và giao nộp lại ấn Khâm sai cùng cờ tiết.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lại và Bộ Lễ) năm 1880, khi một vị Khâm sai đại thần hoàn thành sứ mệnh đặc phái của Hoàng đế trở về kinh đô, nghi thức bắt buộc phải thực hiện tại Điện Cần Chánh là gì?",
+      "objective_short": "Kiểm tra tiến độ đắp đê, khơi kênh và chế độ cấp lương gạo cho dân phu trong Sổ Hà Đê trình Hoàng đế.",
+      "dialogue": "Trong buổi thường triều tại Điện Cần Chánh năm 1880, Bộ Công chúng ta phối hợp cùng các quan Hà Đê Sứ đệ trình Hoàng đế Tự Đức tập Sổ Hà Đê báo cáo công tác gia cố đê sông Hồng, sông Mã và nạo vét kênh mương thủy lợi trước mùa mưa lũ. Nhà vua luôn căn dặn phải dự tính kỹ khối lượng đất đá và chi trả đầy đủ tiền gạo cho dân phu để công trình bền vững, lòng dân yên ổn.",
+      "question": "Theo quy chế Trị Thủy và Hà Đê trong Đại Nam Thực Lục năm 1880, khi Bộ Công trình Sổ Hà Đê tại Điện Cần Chánh xin huy động dân phu đắp đê và khơi kênh, triều đình quy định chế độ đãi ngộ và nghiệm thu như thế nào?",
       "choices": [
-        "Phải vào Điện Cần Chánh làm lễ Phục mạng (báo cáo kết quả thi hành mệnh lệnh), trực tiếp tấu đối trước Hoàng đế và hoàn trả đầy đủ Khâm sai quan phòng (ấn tín), cờ tiết hoặc sắc thư đã được trao khi lên đường",
-        "Được phép giữ luôn quả ấn Khâm sai làm tài sản riêng truyền cho con cháu ở quê nhà",
-        "Không cần báo cáo với Hoàng đế mà chỉ cần gửi lời nhắn qua người chèo đò trên sông Hương"
+        "Bắt dân phu tự túc hoàn toàn lương thực suốt nhiều tháng mà không hề cấp phát tiền gạo.",
+        "Cấp phát đầy đủ lương gạo và tiền công theo ngày làm việc cho dân phu, đồng thời cử quan kiểm tra đo đạc độ chắc, cao trình thân đê; nếu làm dối gây vỡ đê sẽ trị tội quan đốc công.",
+        "Chỉ đắp tượng trưng một đoạn đê ngắn ngay sát cổng phủ lỵ rồi giải tán toàn bộ thợ."
       ],
-      "correct_index": 0,
-      "hint": "Khi đi nhận mệnh vua gọi là 'Phụng mạng', khi làm xong việc trở về tấu trình và nộp lại ấn tín tại Điện Cần Chánh gọi là 'Phục mạng'.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lễ và Nội các) cùng Đại Nam Thực Lục, các vị Khâm sai đại thần hoặc Kinh lược đại sứ khi được Hoàng đế cử đi thanh tra, chỉ huy quân đội hay đốc thúc đê điều đều được cấp ấn Khâm sai quan phòng và cờ tiết. Ngay khi công việc hoàn tất trở về kinh đô, vị đại thần phải vào Điện Cần Chánh hành lễ Phục mạng, dâng tấu sớ báo cáo chi tiết và nộp trả ấn tín, cờ tiết cho Nội các và Bộ Lễ kiểm nhận."
+      "correct_index": 1,
+      "hint": "Triều đình cấp lương gạo và tiền công cho dân phu đắp đê, đồng thời kiểm tra nghiệm thu nghiêm ngặt và xử tội nặng quan đốc công làm ẩu.",
+      "historical_note": "Công tác đê điều và thủy lợi là quốc sách trọng yếu trong suốt triều Tự Đức đến năm 1880, ghi chép dày đặc trong Đại Nam Thực Lục. Qua Sổ Hà Đê trình tại Điện Cần Chánh, Bộ Công báo cáo chiều dài đoạn đê xung yếu, dự toán gạo tiền trả công dân phu và kết quả nghiệm thu để kịp thời bảo vệ mùa màng trước mùa lũ.",
+      "seal_name": "Ấn Công Bộ Hà Đê"
     },
     {
       "id": "QZ02_06",
-      "chapter": 16,
-      "quest_type": "night_lantern",
-      "required_hour_range": [
-        18.0,
-        23.5
-      ],
-      "title": "Đêm Đèn lồng T06: Án Thư Gỗ Trắc Khảm Xà Cừ và Văn Phòng Tứ Bảo Ngự Dụng Điện Cần Chánh",
       "tile_id": "T06",
-      "location_label": "Bên phải Sập ngự trong Chính doanh Điện Cần Chánh dưới ánh đèn lồng",
-      "npc_name": "Thượng bảo khanh trực Nội các",
-      "npc_outfit": "scholar_jade",
+      "title": "Xét Duyệt Sổ Khoáng Vụ Quản Lý Khai Mỏ Tại Cần Chánh",
+      "location_label": "Chính Gian Điện Cần Chánh",
+      "npc_name": "Tả Thị lang Bộ Hộ Cao Văn Tuyển",
+      "npc_outfit": "minister_purple",
       "npc_plan": [
-        8.0,
-        136.0,
-        3.1416
+        0.0,
+        0.0,
+        0.0
       ],
       "player_teleport_plan": [
-        8.0,
-        130.0,
+        0.0,
+        -8.0,
         0.0
       ],
       "voice_id": "voice_V02_06",
-      "ceremony_sfx": "dai_hong_chung",
-      "seal_name": "Ấn Ngự Dụng Văn Phòng",
-      "objective_short": "Quan sát bộ Văn phòng tứ bảo ngự dụng gồm bút lông quản ngọc, nghiên mực đá Đoan Khê, thỏi mực châu sa và giá bút san hô trên án thư Điện Cần Chánh.",
-      "dialogue": "Dưới ánh đèn nến lung linh trong đêm thu năm Tự Đức thứ ba mươi ba (1880) tại Chính doanh Điện Cần Chánh, chiếc án thư bằng gỗ trắc khảm ốc xà cừ đặt bên cạnh Sập ngự vừa được các quan Thượng bảo tào và Cẩn tín ty thu dọn sau giờ Hoàng đế phê duyệt tấu chương. Trên mặt án vẫn còn đặt ngay ngắn bộ Văn phòng tứ bảo ngự dụng dành riêng cho việc viết chiếu dụ và chấm Châu phê.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Nội các và Nội vụ phủ) năm 1880, bộ 'Văn phòng tứ bảo' đặt trên ngự án của Hoàng đế tại Điện Cần Chánh và Điện Càn Thành để phê duyệt Châu bản có điểm phân biệt đặc biệt nào so với văn phòng phẩm của bá quan?",
+      "objective_short": "Rà soát giấy phép khai mỏ, sản lượng kim loại nộp thuế và biện pháp ngăn chặn khai thác lậu trong Sổ Khoáng Vụ.",
+      "dialogue": "Hôm nay tại chính gian Điện Cần Chánh năm 1880, Bộ Hộ chúng ta kính cẩn dâng lên Hoàng đế Tự Đức tập Sổ Khoáng Vụ tổng hợp tình hình các mỏ vàng, bạc, đồng, sắt và kẽm được cấp phép khai thác ở miền núi Bắc Kỳ và Trung Kỳ. Nguồn khoáng sản vừa bổ sung ngân khố vừa cung cấp kim loại đúc tiền và rèn khí giới, nên triều đình quản lý vô cùng chặt chẽ.",
+      "question": "Theo quy chế Khoáng Vụ trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, nguyên tắc quản lý cốt lõi được thể hiện trong Sổ Khoáng Vụ trình tại Điện Cần Chánh là gì?",
       "choices": [
-        "Có riêng nghiên mài mực son (châu sa) và bút lông chuyên dụng để Hoàng đế điểm Châu phê màu đỏ tươi độc quyền của bậc Thiên tử, đi kèm giấy sắc vàng vẽ rồng và hộp ấn hộp son niêm phong cẩn mật",
-        "Dùng chung bút chì than và giấy gói hàng giống hệt các hiệu buôn ngoài chợ",
-        "Chỉ dùng than củi đen lấy từ bếp nấu ăn để viết lên lá chuối tươi"
+        "Cho phép bất kỳ nhóm người nào tự ý vào rừng đào bới mỏ quý mà không cần xin phép quan tỉnh.",
+        "Đóng cửa toàn bộ các mỏ sắt và đồng trên cả nước dù đang cần nguyên liệu rèn nông cụ.",
+        "Các chủ mỏ phải có giấy phép chính thức, đăng ký rõ số lượng thợ mỏ, nộp thuế khoáng sản đúng định mức theo sản lượng thực tế và nghiêm cấm khai thác lậu gây mất an ninh miền núi."
       ],
-      "correct_index": 0,
-      "hint": "Bá quan văn võ khi viết tấu sớ bắt buộc chỉ được dùng mực đen (mặc), còn mực son đỏ (châu sa) trên ngự án là đặc quyền tối thượng của Hoàng đế.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Nội các) và nghiên cứu Châu bản triều Nguyễn năm 1880, trên ngự án của Hoàng đế tại Điện Cần Chánh và Điện Càn Thành luôn trang bị bộ Văn phòng tứ bảo (giấy, bút, mực, nghiên) thượng hạng bằng ngọc, đá Đoan Khê, gỗ quý khảm xà cừ và pháp lam. Đặc biệt, nghiên mực son (châu nghiễn), thỏi mực châu sa và bút chấm son chỉ dành độc quyền cho Hoàng đế thực hiện Châu phê, Châu điểm, Châu khuyên; mọi thần dân và quan lại đều tuyệt đối cấm dùng mực son để phê duyệt văn thư."
+      "correct_index": 2,
+      "hint": "Khai thác khoáng sản phải có giấy phép, kê khai nhân công, nộp thuế đúng ngạch và kiên quyết ngăn chặn nạn đào mỏ lậu gây rối loạn trị an.",
+      "historical_note": "Trong Khâm Định Đại Nam Hội Điển Sự Lệ phần Hộ Bộ và Đại Nam Thực Lục đến năm 1880, các mỏ đồng, kẽm, sắt, bạc, vàng chịu sự kiểm soát thống nhất qua Sổ Khoáng Vụ. Bộ Hộ trình sổ tại Điện Cần Chánh để xét gia hạn giấy phép, điều chỉnh thuế khóa khi mạch mỏ cạn kiệt và phối hợp quan địa phương ngăn chặn khai thác trái phép.",
+      "seal_name": "Ấn Hộ Bộ Khoáng Vụ"
     },
     {
       "id": "QZ04_01",
@@ -1830,6 +1881,68 @@
       "seal_name": "Sắc Mệnh Chi Bảo"
     },
     {
+      "id": "QZ04_118",
+      "tile_id": "T10",
+      "title": "Bảo Quản Tế Khí Kho Nội Vụ Phủ",
+      "location_label": "Kho Tế Khí - Nội Vụ Phủ",
+      "npc_name": "Chủ sự kho Tế Khí",
+      "npc_outfit": "official_blue",
+      "npc_plan": [
+        145.5,
+        -55.5,
+        0.0
+      ],
+      "player_teleport_plan": [
+        145.5,
+        -63.5,
+        0.0
+      ],
+      "voice_id": "voice_V04_118",
+      "objective_short": "Xác minh quy chế vệ sinh, phân ngăn bảo quản lư đồng, khay sơn son thếp vàng và thủ tục xuất kho cùng bộ Lễ.",
+      "dialogue": "Kính chào các hạ đến kho Tế Khí thuộc Nội vụ phủ năm Tự Đức thứ ba mươi ba. Sau kỳ tế tự lớn vừa qua, hàng trăm món đồ thờ như lư đồng đúc nổi, chân đèn ngũ sự, khay sơn son thếp vàng và chén ngọc đang được chuyển về kho để vệ sinh và cất giữ. Mỗi món đồ thờ đều là vật khí linh thiêng của từng miếu đường nên cách lau chùi, sắp xếp và bàn giao đều có quy chế nghiêm ngặt. Xin hỏi các hạ có nắm rõ quy trình bảo quản và xuất kho tế khí tại đây không?",
+      "question": "Theo điển lệ Nội vụ phủ năm một ngàn tám trăm tám mươi, việc vệ sinh, cất giữ và xuất kho các bộ tế khí như lư đồng, chân đèn và khay sơn son thếp vàng phải tuân thủ quy trình nào?",
+      "choices": [
+        "Dùng vải lụa mềm và tro mịn lau sạch sáp nến bụi hương không làm xước thếp vàng, bọc bông êm xếp riêng ngăn tủ ghi tên miếu đường; khi xuất kho phải kiểm đếm đủ món cùng đại diện bộ Lễ và ký nhận.",
+        "Dùng bàn chải sắt cọ mạnh lớp đồng rồi xếp chồng chung đồ thờ của mọi miếu đường vào một hòm gỗ lớn để tiết kiệm diện tích.",
+        "Chỉ lau sơ qua bằng nước lạnh rồi giao thẳng cho lính hầu mang đi mà không cần kiểm đếm hay ký nhận cùng bộ Lễ."
+      ],
+      "correct_index": 0,
+      "hint": "Tế khí thếp vàng và đúc nổi cần lau bằng lụa mềm tro mịn, bọc bông cất riêng theo từng miếu đường và luôn kiểm đếm ký nhận cùng đại diện bộ Lễ khi xuất kho.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ, kho Tế Khí thuộc Nội vụ phủ quản lý đồ thờ cung đình như lư đồng, chân đèn ngũ sự, khay sơn son thếp vàng và chén ngọc. Việc vệ sinh cẩn trọng không làm trầy xước, phân ngăn rõ theo từng miếu đường và đối chiếu kiểm đếm cùng bộ Lễ khi xuất nhập bảo đảm sự tôn nghiêm trong quốc tế.",
+      "seal_name": "Ấn Giám Quản Tế Khí"
+    },
+    {
+      "id": "QZ04_119",
+      "tile_id": "T11",
+      "title": "Phụng Thảo Chiếu Ân Xá Giảm Án",
+      "location_label": "Thị Độc Đường - Hàn Lâm Viện",
+      "npc_name": "Thị độc học sĩ Hàn Lâm Viện",
+      "npc_outfit": "scholar_jade",
+      "npc_plan": [
+        162.0,
+        -50.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        162.0,
+        -58.0,
+        0.0
+      ],
+      "voice_id": "voice_V04_119",
+      "objective_short": "Tìm hiểu quy trình phối hợp bộ Hình, Tam Pháp Ty phụng thảo chiếu ân xá giảm án và truyền phát tới các tỉnh.",
+      "dialogue": "Chào các hạ đến Thị Độc Đường của Hàn Lâm Viện vào năm một ngàn tám trăm tám mươi. Nhân dịp triều đình mở lễ đại khánh, hoàng thượng xuống chỉ gia ân giảm nhẹ hình phạt cho những người phạm lỗi nhẹ đã biết hối cải. Bản viện vừa tiếp nhận hồ sơ thẩm định để chấp bút đạo chiếu khoan hồng. Đạo chiếu liên quan đến pháp luật và tính mạng dân chúng nên trình tự thẩm định, trình duyệt và ban hành hết sức chặt chẽ. Các hạ hãy chỉ ra đúng quy trình ấy.",
+      "question": "Theo điển lệ triều Nguyễn năm một ngàn tám trăm tám mươi, việc phụng thảo và ban hành đạo chiếu ân xá giảm nhẹ hình phạt tại Hàn Lâm Viện phải thực hiện theo trình tự nào?",
+      "choices": [
+        "Hàn Lâm Viện tự lập danh sách người được tha bổng rồi gửi thẳng thư tay cho các phủ huyện thi hành mà không qua bộ Hình.",
+        "Căn cứ hồ sơ thẩm định của bộ Hình cùng Tam Pháp Ty để soạn rõ phạm vi khoan hồng, trình hoàng thượng ngự lãm châu phê rồi Nội Các đóng ấn truyền phát khẩn cấp theo đường dịch trạm tới các tỉnh.",
+        "Chờ đến cuối năm sau mới gom chung chiếu ân xá vào công văn thường lệ gửi chậm bằng thuyền buôn."
+      ],
+      "correct_index": 1,
+      "hint": "Chiếu ân xá phải dựa trên thẩm định pháp lý của bộ Hình và Tam Pháp Ty, qua ngự lãm châu phê rồi Nội Các đóng ấn truyền phát khẩn cấp bằng dịch trạm.",
+      "historical_note": "Theo Đại Nam Thực Lục và Khâm Định Đại Nam Hội Điển Sự Lệ, mỗi dịp đại khánh hay cầu đảo mùa hạn, triều đình thường ban chiếu ân xá giảm án cho phạm nhân nhẹ tội. Hàn Lâm Viện căn cứ kết quả xét duyệt của bộ Hình và Tam Pháp Ty để phụng thảo lời chiếu, trình ngự lãm châu phê rồi Nội Các đóng ấn chuyển khẩn theo dịch trạm xuống các địa phương.",
+      "seal_name": "Ấn Từ Hàn Ân Xá"
+    },
+    {
       "id": "QZ04_12",
       "tile_id": "T12",
       "title": "Quy định truyền thẻ báo giờ và hộ tống hộp tấu sớ khẩn qua cửa cấm năm một ngàn tám trăm tám mươi",
@@ -1859,6 +1972,37 @@
       "hint": "Văn thư quân cơ khẩn cấp không được phép chậm trễ nhưng vẫn phải kiểm tra niêm phong, ghi sổ giờ khắc và do thị vệ có thẻ bài chuyển thẳng tới Nội Các.",
       "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ phần Binh bộ (Bưu chính và Thị vệ xứ) cùng Nội Các, các tráp tấu sớ quân cơ khẩn cấp về tới kinh thành Huế năm một ngàn tám trăm tám mươi đều được quan trực Thị vệ xứ và Nội Các tiếp nhận ngay bất kể ngày đêm, đối chiếu niêm phong, ghi sổ khắc giờ và dâng trình Hoàng đế.",
       "seal_name": "Thị Vệ Xứ Ấn"
+    },
+    {
+      "id": "QZ04_120",
+      "tile_id": "T12",
+      "title": "Khảo Hạch Võ Nghệ Đội Hình Hộ Giá",
+      "location_label": "Thao Trường Doanh Trại - Thị Vệ Xứ",
+      "npc_name": "Chưởng vệ khảo hạch Thị vệ xứ",
+      "npc_outfit": "guard_red",
+      "npc_plan": [
+        178.0,
+        -52.5,
+        0.0
+      ],
+      "player_teleport_plan": [
+        178.0,
+        -60.5,
+        0.0
+      ],
+      "voice_id": "voice_V04_120",
+      "objective_short": "Nắm vững chế độ diễn tập, khảo hạch định kỳ bắn cung, trường thương và đội hình che chắn xa giá của Thị vệ xứ.",
+      "dialogue": "Kính chào các hạ ghé thăm thao trường Thị vệ xứ trong kỳ sát hạch quý này của năm Tự Đức thứ ba mươi ba. Lực lượng bảo vệ trực tiếp hoàng thượng tuyệt đối không thể lơ là võ nghệ hay phối hợp đội hình. Do đó mỗi quý toàn đội đều phải ra bãi tập trình diễn kỹ năng trước sự giám sát của các quan chưởng vệ. Xin hỏi các hạ có nắm rõ nội dung khảo hạch và cách ghi nhận kết quả của Thị vệ xứ không?",
+      "question": "Theo quân quy huấn luyện định kỳ hằng quý của Thị vệ xứ năm một ngàn tám trăm tám mươi, các quan chưởng vệ tiến hành khảo hạch quân sĩ theo nội dung và mục đích nào?",
+      "choices": [
+        "Chỉ kiểm tra ngoại hình và chiều cao quân sĩ rồi tự động thăng thưởng đồng loạt cho toàn đội.",
+        "Miễn tập luyện hoàn toàn cho các đội đã vào biên chế cận vệ để giữ sức cho những buổi đứng gác.",
+        "Trực tiếp sát hạch bắn cung trúng bia, sử dụng trường thương và diễn tập đội hình khép kín che chắn xa giá, ghi kết quả theo bậc ưu bình vào sổ quân vụ làm căn cứ thưởng phạt và tuyển chọn trực cận vệ."
+      ],
+      "correct_index": 2,
+      "hint": "Kỳ khảo hạch định kỳ kiểm tra thực tế bắn cung, trường thương cùng đội hình hộ giá, sau đó xếp bậc ưu bình vào sổ quân vụ để thưởng phạt và chọn người trực cận vệ.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ phần binh chế, quân sĩ Thị vệ xứ phải trải qua diễn tập và khảo hạch định kỳ hằng quý về bắn cung, trường thương và phối hợp đội hình che chắn xa giá. Kết quả xếp hạng ưu bình được ghi rõ vào sổ quân vụ làm cơ sở thưởng phạt, thăng giáng và tuyển chọn ban trực cận vệ.",
+      "seal_name": "Ấn Khảo Hạch Cận Vệ"
     },
     {
       "id": "QZ04_13",
@@ -2946,6 +3090,68 @@
       "seal_name": "Ấn Nội Các Bảo Tỷ Giám Thủ"
     },
     {
+      "id": "QZ05_118",
+      "tile_id": "T13",
+      "title": "Biên chế Đại Nhạc và Tiểu Nhạc tại sân Điện Thái Hòa",
+      "location_label": "Khu bày dàn nhã nhạc hai bên sân Đan Trì (Ô T13)",
+      "npc_name": "Quan Bộ Lễ Thái Thường Tự Khanh Lương Văn Khiêm",
+      "npc_outfit": "minister_purple",
+      "npc_plan": [
+        -255.8,
+        87.6,
+        0.0
+      ],
+      "player_teleport_plan": [
+        -255.8,
+        79.6,
+        0.0
+      ],
+      "voice_id": "voice_V05_119",
+      "objective_short": "Xác minh sự phân biệt về nhạc cụ và thời điểm tấu nhạc giữa dàn Đại Nhạc và Tiểu Nhạc trong buổi đại triều năm 1880.",
+      "dialogue": "Trong buổi đại triều tại Điện Thái Hòa năm Tự Đức thứ ba mươi ba, tức năm 1880, Thái Thường Tự chúng tôi phải sắp xếp chuẩn xác hai đội Đại Nhạc và Tiểu Nhạc túc trực hai bên sân Đan Trì. Mỗi dàn nhạc mang một biên chế nhạc cụ và giữ nhiệm vụ tấu khúc nhạc lễ vào những thời khắc riêng biệt từ lúc Hoàng đế ngự ra ngai vàng đến khi bá quan hành lễ. Xin hỏi vị khách khảo cứu có phân biệt rõ đặc điểm của dàn Đại Nhạc và dàn Tiểu Nhạc theo hội điển triều Nguyễn hay chăng?",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ áp dụng đến năm 1880, dàn Đại Nhạc và dàn Tiểu Nhạc do Thái Thường Tự điều phối tại sân Điện Thái Hòa khác nhau như thế nào về biên chế nhạc cụ và không khí biểu diễn?",
+      "choices": [
+        "Đại Nhạc gồm trống chiến, kèn bầu, chiêng đồng, chũm chọe tạo âm hưởng hùng tráng lúc Hoàng đế ngự kiệu ra ngai vàng; còn Tiểu Nhạc gồm đàn tỳ bà, đàn nguyệt, nhị và sáo trúc ngân vang thanh tao khi bá quan hành lễ.",
+        "Đại Nhạc chỉ dùng duy nhất một chiếc đàn bầu đặt trong phòng kín, còn Tiểu Nhạc dùng đại bác bắn liên hồi thay cho nhạc cụ dây và hơi.",
+        "Cả hai dàn nhạc đều bị cấm tấu trong buổi đại triều và chỉ được biểu diễn trong các gánh hát rong ngoài cửa thành."
+      ],
+      "correct_index": 0,
+      "hint": "Tên gọi của hai dàn nhạc phản ánh trực tiếp sắc thái âm thanh: một dàn hùng tráng với trống kèn chiêng đồng và một dàn tao nhã với nhạc cụ dây và sáo.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ, nhã nhạc cung đình triều Nguyễn tại các buổi đại triều Điện Thái Hòa do Thái Thường Tự quản lý, chia thành hai dàn nhạc chính. Dàn Đại Nhạc gồm các nhạc cụ hơi và gõ vang dội như kèn bầu, trống chiến, chiêng, chũm chọe cử lên lúc rước ngự giá trang nghiêm; dàn Tiểu Nhạc gồm các nhạc cụ dây và ống sáo như tỳ bà, nguyệt, tam, nhị, địch tấu lên thanh tao trong nghi thức hành lễ của bá quan.",
+      "seal_name": "Ấn Thái Thường Tự Khanh"
+    },
+    {
+      "id": "QZ05_119",
+      "tile_id": "T14",
+      "title": "Quy trình biên soạn Đại Nam Thực Lục tại Quốc Sử Quán",
+      "location_label": "Khu lưu trữ và biên tu Quốc Sử Quán (Ô T14)",
+      "npc_name": "Quan Quốc Sử Quán Toản Tu Ngô Đức Trọng",
+      "npc_outfit": "scholar_jade",
+      "npc_plan": [
+        -234.2,
+        93.2,
+        0.0
+      ],
+      "player_teleport_plan": [
+        -234.2,
+        85.2,
+        0.0
+      ],
+      "voice_id": "voice_V05_120",
+      "objective_short": "Đối chiếu nguồn tư liệu gốc và quy trình thẩm duyệt khi biên soạn Đại Nam Thực Lục tại Quốc Sử Quán năm 1880.",
+      "dialogue": "Trong không gian tĩnh mịch của Quốc Sử Quán tại Kinh thành Huế năm 1880, các quan Toản Tu và Biên Tu chúng tôi đang miệt mài đối chiếu từng tập hồ sơ triều chính để biên chép bộ Đại Nam Thực Lục. Nghề làm quốc sử đòi hỏi sự trung thực tuyệt đối theo đúng trình tự ngày tháng, không được thêm bớt theo cảm tính cá nhân. Vị đồng liêu hãy cho biết Quốc Sử Quán căn cứ vào nguồn tư liệu gốc nào và phải qua bước thẩm duyệt ra sao trước khi hoàn thành bản thảo.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, khi biên soạn bộ Đại Nam Thực Lục tại Quốc Sử Quán, các quan sử thần sử dụng nguồn tư liệu chính nào và tuân theo quy trình duyệt xét ra sao?",
+      "choices": [
+        "Đối chiếu trực tiếp châu bản, nhật lịch và tấu sớ từ Nội Các chuyển sang, ghi chép trung thực theo trình tự ngày tháng rồi qua Tổng Tài, Phó Tổng Tài duyệt xét trước khi tiến trình Hoàng đế ngự lãm.",
+        "Sưu tầm các câu chuyện truyền miệng ngoài bến đò rồi tự ý viết theo trí tưởng tượng và đem in bán ngay không cần cấp trên kiểm duyệt.",
+        "Sao chép nguyên văn từ sách địa lý các nước phương Tây mà bỏ qua toàn bộ châu bản và tấu sớ của triều đình Huế."
+      ],
+      "correct_index": 0,
+      "hint": "Quốc sử triều Nguyễn được biên chép nghiêm cẩn dựa trên văn kiện hành chính gốc của Nội Các và phải qua nhiều tầng thẩm định của lãnh đạo sử quán cùng Hoàng đế.",
+      "historical_note": "Quốc Sử Quán triều Nguyễn là cơ quan biên soạn chính sử hàng đầu đặt tại Kinh thành Huế. Theo Khâm Định Đại Nam Hội Điển Sự Lệ, để biên chép bộ Đại Nam Thực Lục, các quan Biên Tu và Toản Tu phải dựa trên nguồn sử liệu gốc đáng tin cậy gồm châu bản, nhật lịch và tấu sớ do Nội Các cung cấp, ghi chép chuẩn xác theo biên niên, sau đó trình Tổng Tài, Phó Tổng Tài hiệu đính và dâng lên Hoàng đế ngự lãm chuẩn định.",
+      "seal_name": "Ấn Quốc Sử Quán Toản Tu"
+    },
+    {
       "id": "QZ05_12",
       "tile_id": "T15",
       "title": "Khảo cứu quy chế kiểm tra khí giới và nghi trượng thị vệ tại khu vực T15 năm 1880",
@@ -2975,6 +3181,37 @@
       "hint": "Đồ lỗ bộ nghi trượng và vũ khí cấm quân đều là tài sản quốc gia trọng yếu, có khắc dấu hiệu riêng và kiểm tra định kỳ theo quân luật.",
       "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ phần Binh Bộ và Vũ Khố, vào năm 1880 mọi khí giới, cờ quạt, tàn lọng thuộc hệ thống lỗ bộ và trang bị của Cấm quân đều được đóng dấu hiệu, kiểm tra định kỳ độ sắc bén và xử phạt nghiêm theo quân pháp nếu để hư hao thất thoát.",
       "seal_name": "Ấn Vũ Lâm Quân Nghi Trượng Kiểm Điểm"
+    },
+    {
+      "id": "QZ05_120",
+      "tile_id": "T15",
+      "title": "Quản lý ngựa trạm và công văn hỏa tốc triều Nguyễn",
+      "location_label": "Trạm kiểm định ngựa dịch và công văn Bộ Binh (Ô T15)",
+      "npc_name": "Quan Bộ Binh Mã Chính Ty Viên Ngoại Lang Trịnh Công Minh",
+      "npc_outfit": "guard_red",
+      "npc_plan": [
+        -207.8,
+        102.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        -207.8,
+        94.0,
+        0.0
+      ],
+      "voice_id": "voice_V05_121",
+      "objective_short": "Kiểm tra quy chế đóng dấu ngựa trạm và dấu hiệu chuyển công văn hỏa tốc của Mã Chính Ty Bộ Binh năm 1880.",
+      "dialogue": "Để giữ mạch thông tin thông suốt từ Kinh thành Huế đi khắp các tỉnh Bắc Kỳ và Nam Kỳ trong năm 1880, Mã Chính Ty thuộc Bộ Binh chúng tôi quản lý chặt chẽ từng con ngựa trạm dọc tuyến đường thiên lý. Mỗi khi có công văn quân cơ tối khẩn, hệ thống dịch trạm phải vận hành không ngừng nghỉ suốt ngày đêm. Ngươi hãy xác nhận quy định kiểm định ngựa trạm và dấu hiệu nhận biết công văn hỏa tốc theo phép tắc của Bộ Binh.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, Mã Chính Ty thuộc Bộ Binh quản lý ngựa trạm và thực hiện chuyển phát công văn quân cơ khẩn cấp theo quy chế nào?",
+      "choices": [
+        "Kiểm định sức khỏe ngựa, đóng dấu nhận diện ghi vào sổ bộ phân bổ cho các dịch trạm; khi có công văn đóng dấu hỏa bài hoặc cắm lông gà, phu trạm phải phi ngựa tiếp sức suốt ngày đêm.",
+        "Thả rông ngựa trạm ngoài bãi cỏ không cần ghi sổ và chỉ gửi công văn quân cơ nhờ các thuyền buôn tiện đường đi qua.",
+        "Quy định mọi công văn khẩn cấp đều phải chờ gom đủ một tháng mới cử một người đi bộ mang từ kinh đô ra các tỉnh."
+      ],
+      "correct_index": 0,
+      "hint": "Hệ thống dịch trạm triều Nguyễn nổi tiếng về tốc độ nhờ ngựa trạm được tuyển chọn, ghi sổ chặt chẽ và ký hiệu hỏa tốc đặc trưng trên bì công văn.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ và Đại Nam Thực Lục, Mã Chính Thanh Lại Ty thuộc Bộ Binh chịu trách nhiệm tuyển chọn, kiểm định, đóng dấu và phân bổ ngựa công cho các dịch trạm trên tuyến đường thiên lý Bắc Nam. Khi chuyển phát công văn quân cơ khẩn cấp có đóng dấu hỏa bài hoặc cắm lông gà (vũ hịch), phu trạm phải chạy ngựa tiếp sức ngày đêm theo thời hạn quy định nghiêm ngặt; mọi sự chậm trễ đều bị xử phạt theo quân luật.",
+      "seal_name": "Ấn Bộ Binh Mã Chính Ty"
     },
     {
       "id": "QZ05_13",
@@ -4093,6 +4330,99 @@
       "seal_name": "Kinh Thành Cầu Đạo Chi Ấn"
     },
     {
+      "id": "QZ06_121",
+      "tile_id": "T16",
+      "title": "Nghi lễ dâng biểu khánh thọ và ban yến tiết Thánh Thọ tại sân Ngọ Môn năm 1880",
+      "location_label": "Sân trước cửa Ngọ Môn và lầu Ngũ Phụng (T16)",
+      "npc_name": "Quan Chủ Lễ Thánh Thọ bộ Lễ",
+      "npc_outfit": "minister_purple",
+      "npc_plan": [
+        0.0,
+        362.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        0.0,
+        354.0,
+        0.0
+      ],
+      "voice_id": "voice_V06_121",
+      "objective_short": "Tra cứu nghi thức mừng tiết Thánh Thọ của văn võ bá quan tại sân Ngọ Môn năm 1880.",
+      "dialogue": "Mùa thu năm 1880, lầu Ngũ Phụng cửa Ngọ Môn đang rực rỡ sắc đèn kết hoa chuẩn bị cho tiết Thánh Thọ mừng sinh nhật hoàng đế Tự Đức. Ngươi hãy kiểm tra đúng nghi thức hành lễ của bá quan theo điển chế bộ Lễ.",
+      "question": "Theo điển lệ chép trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, trong tiết Thánh Thọ tại sân Ngọ Môn, văn võ bá quan mặc đại triều phục thực hiện nghi thức chính nào?",
+      "choices": [
+        "Mặc thường phục đứng ngoài cầu đá nghe đọc sổ thu thuế vụ thu.",
+        "Tề tựu hai bên cầu Trung Đạo dâng biểu chúc thọ, cử đại nhạc trang trọng rồi nhận ban yến và lụa thưởng của triều đình.",
+        "Chỉ cử duy nhất một viên quan văn vào nội điện mà không bày đại nhạc hay ban yến."
+      ],
+      "correct_index": 1,
+      "hint": "Tiết Thánh Thọ là đại lễ mừng sinh nhật hoàng đế nên hội tụ đầy đủ đại triều phục, lễ dâng biểu chúc thọ, đại nhạc cùng ân điển ban yến và lụa thưởng.",
+      "historical_note": "Khâm Định Đại Nam Hội Điển Sự Lệ năm Tự Đức thứ ba mươi ba (năm 1880) ghi nhận tiết Thánh Thọ được cử hành long trọng trước sân Ngọ Môn với đèn kết hoa trên lầu Ngũ Phụng, bá quan mặc đại triều phục dâng biểu chúc thọ, cử đại nhạc và nhận ban yến, lụa thưởng.",
+      "seal_name": "Ấn Thánh Thọ Khánh Hạ 1880"
+    },
+    {
+      "id": "QZ06_122",
+      "tile_id": "T17",
+      "title": "Hàn Lâm Viện soạn thảo văn tế, văn bia và duyệt điển cố triều đình năm 1880",
+      "location_label": "Nha môn Hàn Lâm Viện (T17)",
+      "npc_name": "Quan Thị Độc Hàn Lâm Viện",
+      "npc_outfit": "scholar_jade",
+      "npc_plan": [
+        0.0,
+        362.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        0.0,
+        354.0,
+        0.0
+      ],
+      "voice_id": "voice_V06_122",
+      "objective_short": "Xác minh tiêu chuẩn văn chương cung đình tại Hàn Lâm Viện trước khi trình ngự lãm năm 1880.",
+      "dialogue": "Trong nha môn Hàn Lâm Viện năm 1880, các vị Thị độc và Biên tu đang dốc tâm trau chuốt những bản thảo văn tế, văn bia và sắc mệnh quan trọng. Ngươi hãy kiểm chứng yêu cầu bắt buộc đối với các văn bản nghi lễ trước khi trình lên ngự lãm.",
+      "question": "Theo sử liệu Đại Nam Thực Lục năm 1880, mọi bài văn tế, văn bia và sắc mệnh do Hàn Lâm Viện soạn thảo trước khi trình lên ngự lãm phải đáp ứng những tiêu chuẩn cốt lõi nào?",
+      "choices": [
+        "Bảo đảm niêm luật chặt chẽ, điển cố chuẩn mực và văn phong trang nhã xứng tầm nghi lễ triều đình.",
+        "Viết theo lối văn khẩu ngữ dân gian ngắn gọn và không cần kiểm tra điển cố.",
+        "Chuyển thẳng cho lính trạm phát đi các tỉnh mà không cần trình lên hoàng đế ngự lãm."
+      ],
+      "correct_index": 0,
+      "hint": "Hàn Lâm Viện là cơ quan giữ gìn đỉnh cao học thuật cung đình, luôn đề cao niêm luật nghiêm cẩn, điển cố chính xác và văn phong trang nhã.",
+      "historical_note": "Đại Nam Thực Lục năm Tự Đức thứ ba mươi ba (năm 1880) nêu rõ Hàn Lâm Viện đảm nhiệm việc soạn thảo văn tế, văn bia và sắc mệnh trọng yếu, đòi hỏi niêm luật chặt chẽ, điển cố chuẩn mực và văn phong trang nhã trước khi trình ngự lãm.",
+      "seal_name": "Ấn Hàn Lâm Văn Hiến 1880"
+    },
+    {
+      "id": "QZ06_123",
+      "tile_id": "T18",
+      "title": "Kiểm tra đèn lồng canh đêm và mõ canh dọc bờ Hộ Thành Hà năm 1880",
+      "location_label": "Cầu đá và chòi canh ven bờ Hộ Thành Hà (T18)",
+      "npc_name": "Đội Trưởng Tuần Phòng Đêm Hộ Thành",
+      "npc_outfit": "guard_red",
+      "npc_plan": [
+        0.0,
+        362.0,
+        0.0
+      ],
+      "player_teleport_plan": [
+        0.0,
+        354.0,
+        0.0
+      ],
+      "voice_id": "voice_V06_123",
+      "objective_short": "Kiểm chứng quy trình chiếu sáng và báo phiên canh đêm dọc bờ Hộ Thành Hà năm 1880.",
+      "dialogue": "Hoàng hôn đã buông xuống dòng Hộ Thành Hà năm 1880. Đội tuần phòng đêm đang rà soát các chòi canh và cầu đá trước khi vào phiên canh đầu tiên. Ngươi hãy đối chiếu quy định tuần đêm theo điển lệ để bảo đảm an ninh suốt năm canh.",
+      "question": "Chiếu theo Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, đội tuần phòng đêm dọc cầu đá và chòi canh ven Hộ Thành Hà phải thực hiện những công việc bắt buộc nào trước và trong năm canh?",
+      "choices": [
+        "Tắt hết đèn lồng ven bờ hào từ canh một để tiết kiệm dầu lạc cho kho công.",
+        "Bỏ qua việc kiểm tra khẩu lệnh đổi gác và chỉ gõ mõ khi trời sáng hẳn.",
+        "Châm đủ dầu lạc cho đèn lồng giấy dầu cháy suốt năm canh, kiểm tra mõ gỗ báo phiên và đối chiếu khẩu lệnh đổi gác nghiêm ngặt tại mỗi cửa thành."
+      ],
+      "correct_index": 2,
+      "hint": "Kỷ luật canh đêm kinh thành đòi hỏi đủ ánh sáng đèn dầu suốt năm canh, tiếng mõ báo phiên đều đặn và khẩu lệnh đổi gác chính xác.",
+      "historical_note": "Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880 quy định đội tuần phòng đêm ven Hộ Thành Hà phải kiểm tra đèn lồng giấy dầu, châm đủ dầu lạc chiếu sáng suốt năm canh, giữ đều tiếng mõ gỗ báo phiên và đối chiếu khẩu lệnh đổi gác chặt chẽ tại các cửa thành.",
+      "seal_name": "Ấn Tuần Đêm Hộ Thành 1880"
+    },
+    {
       "id": "QZ06_13",
       "tile_id": "T16",
       "title": "The Thuc Dang Bieu Chuc Mung Va Phan Ban Dai Trieu Nam 1880",
@@ -4932,10 +5262,10 @@
     {
       "id": "QZ07_01",
       "tile_id": "T19",
-      "title": "Quy Cách Chế Rượu Lễ Tam Tửu Và Bài Trí Chum Áng Tại Đàn Xã Tắc",
-      "location_label": "Đàn Xã Tắc - Tôn Điểm Sở Tầng Thượng Đàn",
-      "npc_name": "Quang Lộc Tự Khanh Lê Văn Phổ",
-      "npc_outfit": "minister_purple",
+      "title": "Cấm Binh Canh Gác Đêm Trước Đại Lễ",
+      "location_label": "Vòng tường gạch ngoài Đàn Xã Tắc",
+      "npc_name": "Vệ úy Cấm binh Trương Quang Mẫn",
+      "npc_outfit": "guard_red",
       "npc_plan": [
         -465.5,
         -65.0,
@@ -4947,25 +5277,25 @@
         0.0
       ],
       "voice_id": "voice_V07_01",
-      "objective_short": "Kiểm định quy cách cất rượu lễ ba hạng và phép bài trí các bình đồng Lôi Tôn, Hy Tôn tại Tôn Điểm Sở phục vụ ba tuần hiến lễ Đàn Xã Tắc năm 1880.",
-      "dialogue": "Tại Tôn Điểm Sở trên tầng thượng đàn Đàn Xã Tắc đêm trước đại lễ năm Tự Đức thứ ba mươi ba (1880), các quan viên Quang Lộc Tự đang mở niêm phong những vò rượu lễ thượng hạng. Rượu dâng cúng thần Thái Xã và thần Thái Tắc phải cất từ gạo nếp thơm tinh tuyển cùng nước giếng thiêng, đựng trong các bình đồng lễ khí và múc bằng muôi đồng cán rồng theo đúng quy chế trong Khâm Định Đại Nam Hội Điển Sự Lệ.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ và Đại Nam Thực Lục áp dụng năm 1880, rượu lễ và các bình đồng đựng rượu tại Tôn Điểm Sở trên Đàn Xã Tắc được chuẩn bị và bài trí như thế nào?",
+      "objective_short": "Kiểm tra các toán Cấm binh canh gác bốn mặt tường gạch Đàn Xã Tắc đêm trước đại lễ.",
+      "dialogue": "Đêm trước ngày đại lễ tế Xã Tắc năm Tự Đức thứ ba mươi ba, lễ vật và đồ tế khí trên đàn đã bày biện chu tất. Theo lệnh Bộ Binh, các toán Cấm binh chúng tôi chia nhau canh gác quanh bốn mặt tường gạch, cầm giáo mác ngay ngắn và thắp đuốc sáp dầu dọc các ngả đường dẫn vào đàn. Nếu có quan lại hay thư lại cần vào kiểm tra nghi trượng trong đêm, họ bắt buộc phải xuất trình vật gì để lính trực cho qua?",
+      "question": "Theo điển chế canh phòng Đàn Xã Tắc ghi trong Khâm Định Đại Nam Hội Điển Sự Lệ, quan lại hoặc thư lại muốn vào khu vực đàn đêm trước đại lễ phải xuất trình vật gì?",
       "choices": [
-        "Quang Lộc Tự cất rượu từ gạo nếp thơm tinh tuyển và nước giếng ngọt lành chia làm ba hạng thanh khiết cho ba tuần sơ hiến, á hiến và chung hiến; rượu được đựng trong các bình đồng Lôi Tôn, Hy Tôn đặt trên án gỗ sơn son tại Tôn Điểm Sở kèm muôi đồng cán chạm đầu rồng để rót vào chén ngọc tước.",
-        "Dùng rượu mạnh mua từ các quán rượu phố cảng Thanh Hà đựng trong bầu quả khô treo quanh lan can tầng hạ đàn, không phân biệt tuần hiến lễ.",
-        "Lễ tế Đàn Xã Tắc tuyệt đối cấm dùng rượu nếp mà chỉ dùng nước mưa hứng trong chậu đất nung đặt dưới chân bậc thềm phương môn phía nam."
+        "Một phong thư viết tay không cần đóng dấu của viên thư lại trực ban",
+        "Chiếc đèn lồng giấy màu vàng có ghi họ tên riêng của từng vị quan",
+        "Thẻ bài đồng hợp lệ để lính Cấm binh đối chiếu trực tiếp với danh sách canh trực"
       ],
-      "correct_index": 0,
-      "hint": "Tại Tôn Điểm Sở của các lễ Đại tự, rượu nếp do Quang Lộc Tự cất phục vụ ba tuần hiến (sơ hiến, á hiến, chung hiến) được chứa trong các bình đồng cổ lễ gọi là Lôi Tôn, Hy Tôn và dùng muôi đồng cán rồng rót vào ngọc tước.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lễ - Đồ lễ khí và Quang Lộc Tự) cùng Đại Nam Thực Lục năm 1880, rượu tế Đàn Xã Tắc do Quang Lộc Tự chưng cất tinh khiết từ nếp thơm, bày tại Tôn Điểm Sở trong các bình đồng lễ khí (Lôi Tôn, Hy Tôn, Tượng Tôn) kèm muôi đồng và chén ngọc tước cho ba tuần dâng rượu.",
-      "seal_name": "Ấn Xã Tắc Tôn Điểm"
+      "correct_index": 2,
+      "hint": "Vật chứng nhận thân phận ra vào chốn tôn nghiêm của triều Nguyễn được đúc bằng kim loại đồng bền chắc để kiểm tra dưới ánh đuốc.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ, đêm trước đại lễ tế Xã Tắc thời Tự Đức, Bộ Binh phái Cấm binh cầm giáo mác, thắp đuốc sáp dầu canh gác bốn mặt tường gạch, giữ yên lặng tuyệt đối và chỉ cho quan viên có thẻ bài đồng khớp danh sách vào kiểm tra nghi trượng.",
+      "seal_name": "Ấn Cấm Vệ Tuần Đàn"
     },
     {
       "id": "QZ07_02",
       "tile_id": "T20",
-      "title": "Lệ Xét Cấp Ân Phong Và Trao Bằng Cáo Mệnh Tại Khu Lục Bộ",
-      "location_label": "Khu Lục Bộ - Công Đường Phong Điển Thanh Lại Ty Bộ Lại",
-      "npc_name": "Bộ Lại Phong Điển Ty Lang Trung Nguyễn Trọng Hợp",
+      "title": "Sao Chép Và Lưu Trữ Án Văn Bộ Hình",
+      "location_label": "Phòng lưu trữ công đường Bộ Hình, Khu Lục Bộ",
+      "npc_name": "Chủ sự Bộ Hình Hồ Đình Thận",
       "npc_outfit": "scholar_jade",
       "npc_plan": [
         465.5,
@@ -4978,26 +5308,26 @@
         0.0
       ],
       "voice_id": "voice_V07_02",
-      "objective_short": "Xác minh thể lệ Phong Điển Ty Bộ Lại xét cấp ân phong, truy phong cho cha mẹ, tổ tiên quan viên từ ngũ phẩm trở lên và quy cách trục cáo mệnh năm 1880.",
-      "dialogue": "Tại công đường Phong Điển Thanh Lại Ty thuộc Bộ Lại trong Khu Lục Bộ năm Tự Đức thứ ba mươi ba (1880), các quan viên đang kiểm duyệt những cuộn trục cáo mệnh chuẩn bị cho kỳ khánh điển của triều đình. Điển chế nhà Nguyễn đề cao đạo hiếu nên các bậc đại thần có công không chỉ được ban tước hàm cho riêng mình mà còn được xin ân phong cho cha mẹ, tổ tiên theo cấp bậc rõ ràng trong Hội Điển.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ áp dụng tại Khu Lục Bộ năm 1880, chế độ ban cấp cáo mệnh ân phong, truy phong của Phong Điển Ty (Bộ Lại) được quy định ra sao?",
+      "objective_short": "Xác nhận quy cách sao chép hai bản trên giấy dó, đóng bìa sơn dầu và lưu trữ án văn tại Bộ Hình.",
+      "dialogue": "Trong phòng lưu trữ của Bộ Hình tại Khu Lục Bộ năm một nghìn tám trăm tám mươi, các bản án từ tỉnh thành gửi về sau khi xét duyệt đều được thư lại sao chép thành hai bản rõ ràng trên giấy dó bền màu. Bản chính cất trong rương khóa niêm phong xếp lên giá gỗ lim, còn bản sao đối chiếu lưu theo kỳ. Để chống ẩm mốc và mối mọt trong khí hậu kinh thành, thư lại phải gia công bìa hồ sơ bằng cách nào?",
+      "question": "Theo lệ lưu trữ án văn ghi trong Đại Nam Thực Lục tại Bộ Hình, bìa các tập hồ sơ tra án được xử lý ra sao để bảo quản lâu dài trên giá gỗ lim?",
       "choices": [
-        "Quan viên văn võ có công trạng từ hàng ngũ phẩm trở lên gặp dịp khánh điển được Bộ Lại xét ân phong hoặc truy phong tước hàm cho cha mẹ, ông bà từ một đến ba đời tùy phẩm trật; lời văn do Hàn Lâm Viện soạn và chép lên trục gấm vóc năm màu hoặc giấy sắc vẽ rồng điểm nhũ vàng gắn trục ngà, trục gỗ quý.",
-        "Chỉ có Hoàng thân quốc thích mới được cấp bằng cáo mệnh trên giấy thường, còn toàn bộ quan lại từ nhất phẩm đến cửu phẩm tuyệt đối không bao giờ được xin phong tặng cho cha mẹ hay tổ tiên.",
-        "Việc cấp bằng cáo mệnh phong tặng quan tước do Bộ Công tự khắc lên phiến đá xanh nặng năm mươi cân phát cho mọi binh lính mới nhập ngũ."
+        "Dán bằng giấy màu mỏng rồi phơi nắng hằng tuần ngoài sân công đường",
+        "Đóng bìa quét sơn dầu chống ẩm mốc, mối mọt và dán nhãn ghi đủ tên tỉnh, niên hiệu cùng số hiệu vụ án",
+        "Gói trong lá chuối khô buộc dây lạt tre rồi chất trực tiếp xuống nền gạch"
       ],
-      "correct_index": 0,
-      "hint": "Phong Điển Thanh Lại Ty của Bộ Lại chuyên trách việc xét phong tặng (ân phong khi còn sống, truy phong khi đã khuất) cho cha mẹ, tổ tiên của quan viên từ hàng ngũ phẩm trở lên bằng văn bản Cáo mệnh trên gấm vóc hoặc giấy sắc vẽ rồng.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Lại - Phong tặng) và Đại Nam Thực Lục năm 1880, các quan văn võ từ ngũ phẩm trở lên được xét ban Cáo mệnh phong tặng cho cha mẹ, tổ tiên (từ 1 đến 3 đời tùy phẩm hàm); văn bản do Hàn Lâm Viện soạn thảo và Phong Điển Ty Bộ Lại chế tác trên trục gấm ngũ sắc hoặc giấy sắc hoa rồng.",
-      "seal_name": "Ấn Lục Bộ Phong Điển"
+      "correct_index": 1,
+      "hint": "Lớp sơn dầu phủ ngoài bìa giúp ngăn hơi ẩm và côn trùng, kèm nhãn phân loại rõ địa phương và thời gian xét xử.",
+      "historical_note": "Đại Nam Thực Lục ghi nhận quy chế lưu trữ án văn chặt chẽ tại Bộ Hình thời Tự Đức: mọi bản án đã duyệt đều sao hai bản trên giấy dó bền màu, đóng bìa quét sơn dầu chống ẩm mốc và mối mọt, dán nhãn tên tỉnh cùng niên hiệu rồi cất trong rương khóa niêm phong trên giá gỗ lim.",
+      "seal_name": "Ấn Lưu Trữ Hình Án"
     },
     {
       "id": "QZ07_03",
       "tile_id": "T21",
-      "title": "Nghi Thức Truyền Thẻ Đồng Hỏa Bài Qua Cầu Đá Hào Kim Thủy Đêm Khuya",
-      "location_label": "Hào Kim Thủy - Điếm Canh Đầu Cầu Đá Trước Cửa Hoàng Thành",
-      "npc_name": "Loan Giá Vệ Quản Vệ Tôn Thất Thuyết",
-      "npc_outfit": "guard_red",
+      "title": "Vớt Bèo Tấm Và Dẫn Nước Tươi Mùa Nắng",
+      "location_label": "Cửa điều tiết nước ven Hào Kim Thủy",
+      "npc_name": "Giám công Phủ Thừa Thiên Cao Xuân Đạt",
+      "npc_outfit": "official_blue",
       "npc_plan": [
         -455.0,
         -55.0,
@@ -5009,18 +5339,18 @@
         0.0
       ],
       "voice_id": "voice_V07_03",
-      "objective_short": "Khảo cứu quy trình đối chiếu thẻ đồng Hỏa Bài và thẻ ngà hợp pháp tại điếm canh đầu cầu đá Hào Kim Thủy khi có quân cơ khẩn cấp vào ban đêm năm 1880.",
-      "dialogue": "Đêm khuya năm Tự Đức thứ ba mươi ba (1880), sau khi trống canh một đã điểm và bốn cửa Hoàng thành khóa chặt, mặt cầu đá vòm bắc qua Hào Kim Thủy đặt dưới sự kiểm soát tối cao của Cấm quân. Nếu có việc quân cơ khẩn cấp hoặc chiếu chỉ truyền ra vào giữa đêm, sứ giả không thể chỉ xưng tên mà phải tuân thủ nghiêm ngặt thủ tục kiểm nghiệm tín bài tại điếm canh đầu cầu.",
-      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Binh - Môn cấm) áp dụng năm 1880, khi có việc quân cơ khẩn cấp cần đi qua cầu đá Hào Kim Thủy để ra vào cửa Hoàng thành vào ban đêm, thủ tục kiểm nghiệm nào bắt buộc phải thực hiện?",
+      "objective_short": "Giám sát phu thuyền vớt bèo tấm bằng vợt tre và mở cống dẫn nước tươi vào Hào Kim Thủy mùa nắng.",
+      "dialogue": "Vào mùa khô nắng gắt năm Tự Đức thứ ba mươi ba, mặt nước Hào Kim Thủy dễ đọng rong rêu và bèo tấm dày đặc. Bộ Công cùng Phủ Thừa Thiên đã cử phu thuyền chèo dọc lòng hào dùng vợt tre dài vớt sạch bèo rác đưa ra ngoài tránh thối rữa. Sau khi dọn thoáng mặt nước, quan trực cống mở cửa điều tiết dẫn dòng nước tươi từ đâu bổ sung vào lòng hào để nguồn nước luôn luân chuyển trong xanh?",
+      "question": "Theo lệ chăm sóc mặt nước Hào Kim Thủy vào mùa nắng ghi trong Đại Nam Thực Lục, quan trực cống dẫn nước tươi từ dòng sông nào bổ sung vào lòng hào?",
       "choices": [
-        "Người vâng mệnh phải xuất trình tấm Hỏa Bài bằng đồng hoặc thẻ bài ngà khắc chữ tín hiệu hợp pháp; viên Suất đội trực tại điếm canh đầu cầu đá Hào Kim Thủy phải soi đèn đối chiếu khớp đúng với nửa thẻ mẫu lưu giữ và ghi rõ tên tuổi, giờ khắc vào sổ trực mới được mở cửa phụ.",
-        "Người truyền tin chỉ cần đứng bên bờ ngoài Hào Kim Thủy bắn ba phát pháo hoa lên trời thì lính gác sẽ lập tức mở toang cửa chính Hoàng thành mà không cần hỏi thẻ bài.",
-        "Vào ban đêm dù có chiếu chỉ khẩn cấp của Hoàng đế hay báo động quân cơ thì mọi cầu đá Hào Kim Thủy vẫn bị tháo dỡ ván, không bất kỳ ai được phép đi qua cho đến trưa ngày hôm sau."
+        "Từ sông Hương dẫn qua sông Ngự Hà rồi chảy bổ sung vào lòng Hào Kim Thủy",
+        "Từ giếng nước ngọt đào trong sân Khu Lục Bộ gánh từng thùng đổ xuống hào",
+        "Từ vùng biển cửa Thuận An dẫn trực tiếp nước mặn vào đầy vòng hào quanh thành"
       ],
       "correct_index": 0,
-      "hint": "Chế độ môn cấm ban đêm của Hoàng thành Huế đòi hỏi sứ giả truyền mệnh khẩn cấp phải có thẻ đồng Hỏa Bài hoặc thẻ ngà hợp pháp, được viên Suất đội canh cầu soi đèn đối chiếu khớp thẻ mẫu và ghi sổ trực.",
-      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (Bộ Binh - Môn cấm, Phù tín) và Đại Nam Thực Lục năm 1880, sau giờ đóng cửa Hoàng thành ban đêm, việc qua lại cầu đá Hào Kim Thủy bị cấm ngặt; chỉ khi có công việc khẩn cấp mang theo Hỏa Bài bằng đồng hoặc thẻ bài ngà đối chiếu khớp mẫu tại điếm canh mới được phép thông hành.",
-      "seal_name": "Ấn Kim Thủy Hỏa Bài"
+      "hint": "Nguồn nước ngọt tự nhiên lớn nhất chảy qua kinh thành Huế được nối vào hệ thống thủy đạo nội thành qua con sông đào mang tên Ngự Hà.",
+      "historical_note": "Vào mùa khô thời Tự Đức, Bộ Công và Phủ Thừa Thiên định kỳ cử phu thuyền dùng vợt tre dài vớt rong bèo trên Hào Kim Thủy, đồng thời mở cửa điều tiết dẫn nước tươi từ sông Hương qua sông Ngự Hà bổ sung vào hào nhằm giữ nước trong xanh, điều hòa khí hậu và bảo đảm nguồn nước phòng hỏa.",
+      "seal_name": "Ấn Điều Thủy Kim Hào"
     },
     {
       "id": "QZ10_01",
@@ -5393,6 +5723,99 @@
       "hint": "Trong đại triều nhà Nguyễn, nghi lễ bái lạy cao nhất dành cho Hoàng đế tại sân điện Thái Hòa gồm năm lần lạy theo tiếng xướng của quan Hồng Lô Tự.",
       "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ (quyển Lễ bộ - Triều hội và Khánh hạ), trong các buổi đại triều và đại lễ Khánh Hạ tại điện Thái Hòa năm 1880, hoàng thân và bá quan văn võ mặc đại triều phục đứng theo vị trí phẩm sơn trên sân Đại Triều Nghi, cử hành nghi lễ ngũ bái trang nghiêm theo tiếng xướng lễ và tiếng nhã nhạc cung đình.",
       "seal_name": "Ấn Thái Hòa Khánh Hạ"
+    },
+    {
+      "id": "QZ10_121",
+      "tile_id": "T28",
+      "title": "Chuông đồng và trống cái báo hiệu giờ chầu trên lầu Ngũ Phụng năm 1880",
+      "location_label": "Khu vực đặt trống cái và chuông đồng trên lầu Ngũ Phụng",
+      "npc_name": "Quan Chánh Đội Trưởng Hiệu Lệnh Nguyễn Văn Hậu",
+      "npc_outfit": "guard_red",
+      "npc_plan": [
+        4.5,
+        -692.5,
+        5.0
+      ],
+      "player_teleport_plan": [
+        4.5,
+        -697.0,
+        5.0
+      ],
+      "voice_id": "voice_V10_121",
+      "objective_short": "Tìm hiểu quy định đánh chuông và trống cái trên lầu Ngũ Phụng để báo hiệu giờ thiết triều năm 1880.",
+      "dialogue": "Từ tầng trên lầu Ngũ Phụng của đài Ngọ Môn năm Tự Đức thứ ba mươi ba, tức năm 1880, mỗi hồi trống cái và tiếng chuông đồng ngân vang đều tuân thủ hiệu lệnh nghiêm ngặt. Không một nhịp trống nào được đánh sai giờ, bởi đó là tín hiệu thiêng liêng điều phối cả trăm quan văn võ cùng quân lính túc trực khắp Hoàng Thành.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, bộ trống cái và chuông đồng đặt trên lầu Ngũ Phụng của đài Ngọ Môn có công dụng chính là gì trong các kỳ đại lễ?",
+      "choices": [
+        "Dùng để thương nhân ngoài phố báo hiệu giờ mở cửa phiên chợ sáng bên sông Hương.",
+        "Phát tín hiệu nghi lễ báo giờ hoàng đế ngự giá, điều phối bá quan chỉnh đốn hàng ngũ và cử hành đại triều trang nghiêm.",
+        "Chỉ dùng để thử âm thanh của thợ đúc đồng sau khi hoàn thành tác phẩm mà không dùng trong lễ triều."
+      ],
+      "correct_index": 1,
+      "hint": "Âm thanh trầm hùng từ trên cao của đài Ngọ Môn giữ vai trò báo hiệu thời khắc quan trọng của các buổi thiết triều và đại lễ.",
+      "historical_note": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ, trên lầu Ngũ Phụng của đài Ngọ Môn năm 1880 có đặt trống cái và chuông đồng lớn. Trong các kỳ đại triều và đại lễ, tiếng trống và chuông đánh theo hồi quy định để báo hiệu giờ hoàng đế thăng tọa và điều phối nghi thức bá quan.",
+      "seal_name": "Ấn Chung Cổ Ngũ Phụng"
+    },
+    {
+      "id": "QZ10_122",
+      "tile_id": "T29",
+      "title": "Hai cửa đồng chạm rồng mạ vàng ở hai đầu cầu Trung Đạo năm 1880",
+      "location_label": "Trước cửa đồng chạm rồng phía Nam cầu Trung Đạo",
+      "npc_name": "Quan Chủ Sự Bộ Công Phan Đình Khải",
+      "npc_outfit": "official_blue",
+      "npc_plan": [
+        0.0,
+        -660.0,
+        0.3
+      ],
+      "player_teleport_plan": [
+        0.0,
+        -664.5,
+        0.3
+      ],
+      "voice_id": "voice_V10_122",
+      "objective_short": "Khảo cứu kiến trúc và trang trí của hai cửa đồng chạm rồng dựng ở hai đầu cầu Trung Đạo năm 1880.",
+      "dialogue": "Bước qua cửa chính Ngọ Môn hướng về hồ Thái Dịch vào năm 1880, ngươi sẽ thấy hai tòa cửa đồng ba gian dựng đối xứng ở hai đầu Nam và Bắc của cầu Trung Đạo. Mọi đường nét rồng uốn lượn trong mây trên vòm cửa đều được nghệ nhân đúc tỉ mỉ rồi thếp vàng rực rỡ, làm nổi bật trục thần đạo tiến thẳng lên điện Thái Hòa.",
+      "question": "Theo điển chế kiến trúc Hoàng Thành ghi trong Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, hai đầu Nam và Bắc của cầu Trung Đạo được đánh dấu bằng hạng mục công trình đặc sắc nào?",
+      "choices": [
+        "Hai tháp canh bằng gỗ tre tạm thời dựng lên vào mùa thu hoạch lúa.",
+        "Hai bức bình phong đắp đất đơn sơ không có hoa văn trang trí.",
+        "Hai tòa cửa đồng kiểu tam quan chạm khắc họa tiết rồng mây thếp vàng uy nghiêm dẫn thẳng trục thần đạo vào sân Đại Triều Nghi."
+      ],
+      "correct_index": 2,
+      "hint": "Hạng mục này được đúc bằng đồng, tạo dáng cửa ba lối mở đối xứng ở hai đầu cầu và chạm khắc rồng mây thếp vàng.",
+      "historical_note": "Hai đầu Nam và Bắc cầu Trung Đạo bắc qua hồ Thái Dịch năm 1880 đều dựng tòa cửa đồng kiểu tam quan chạm khắc lưỡng long vờn mây thếp vàng rực rỡ, đóng vai trò điểm nhấn nghi lễ trên trục chính từ Ngọ Môn tiến vào sân Đại Triều Nghi.",
+      "seal_name": "Ấn Đồng Môn Trung Đạo"
+    },
+    {
+      "id": "QZ10_123",
+      "tile_id": "T30",
+      "title": "Tám mươi cột gỗ lim sơn son thếp vàng trong điện Thái Hòa năm 1880",
+      "location_label": "Hàng cột gỗ lim sơn son thếp vàng bên trong tiền điện Thái Hòa",
+      "npc_name": "Quan Thừa Chỉ Hàn Lâm Viện Võ Văn Tiến",
+      "npc_outfit": "scholar_jade",
+      "npc_plan": [
+        -4.0,
+        -578.0,
+        1.5
+      ],
+      "player_teleport_plan": [
+        -4.0,
+        -583.0,
+        1.5
+      ],
+      "voice_id": "voice_V10_123",
+      "objective_short": "Tìm hiểu ý nghĩa kiến trúc và nghệ thuật trang trí của tám mươi cột gỗ lim trong điện Thái Hòa năm 1880.",
+      "dialogue": "Bước vào nội điện Thái Hòa năm 1880, không gian tráng lệ hiện ra với tám mươi cây cột gỗ lim to lớn vươn thẳng nâng đỡ toàn bộ hệ mái trùng thiềm điệp ốc. Mỗi thân cột đều phủ lớp sơn son bóng mượt và vẽ hình rồng ẩn hiện giữa mây vàng, biểu thị sự gắn kết bền chặt giữa quân vương và triều thần.",
+      "question": "Theo Khâm Định Đại Nam Hội Điển Sự Lệ năm 1880, hệ thống tám mươi cột gỗ lim bên trong điện Thái Hòa được trang trí theo phong cách mỹ thuật cung đình nào?",
+      "choices": [
+        "Sơn son thếp vàng lộng lẫy với họa tiết rồng vờn mây uốn lượn dọc thân cột, biểu trưng cho sự giao hòa và uy quyền của vương triều.",
+        "Để gỗ mộc hoàn toàn không sơn phủ và không chạm vẽ bất kỳ hoa văn nào.",
+        "Quét vôi trắng toàn bộ thân cột rồi dán giấy vẽ cảnh chợ búa dân gian."
+      ],
+      "correct_index": 0,
+      "hint": "Phong cách trang trí đặc trưng nhất của chốn chính điện nhà Nguyễn kết hợp sắc đỏ son rực rỡ với hình rồng thếp vàng trong mây.",
+      "historical_note": "Nội thất điện Thái Hòa năm 1880 được nâng đỡ bởi tám mươi cột gỗ lim quý sơn son thếp vàng, trên thân cột vẽ họa tiết rồng vờn mây tinh xảo theo mỹ học long vân khánh hội, tôn vinh vẻ uy nghiêm bậc nhất của chốn chính điện triều Nguyễn.",
+      "seal_name": "Ấn Long Trụ Thái Hòa"
     },
     {
       "id": "QZ10_13",

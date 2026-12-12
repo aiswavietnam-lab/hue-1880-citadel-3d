@@ -314,14 +314,14 @@ const WATER_NORMAL = /* glsl */ `
   float shallows = 1.0 - smoothstep(0.08, 4.4, shore);
   float bankMossRim = 1.0 - smoothstep(0.04, 1.35, shore);
   float deepFactor = smoothstep(2.2, 16.0, shore);
-  vec3 deepWater = diffuseColor.rgb * vec3(0.36, 0.68, 0.66) + vec3(0.006, 0.032, 0.036);
+  vec3 deepWater = diffuseColor.rgb * vec3(0.40, 0.72, 0.68) + vec3(0.014, 0.044, 0.046);
   vec3 shallowWater = vec3(0.072, 0.192, 0.152);
   vec3 mossEdgeCol = vec3(0.038, 0.112, 0.072);
   vec3 waterCol = mix(deepWater, deepWater * 0.78, deepFactor * 0.46);
   waterCol = mix(waterCol, shallowWater, shallows * 0.74);
   waterCol = mix(waterCol, mossEdgeCol, bankMossRim * 0.70);
   diffuseColor.rgb = waterCol;
-  roughnessFactor = mix(0.046, 0.18, 1.0 - distanceFade) + bankMossRim * 0.035;
+  roughnessFactor = mix(0.068, 0.22, 1.0 - distanceFade) + bankMossRim * 0.035;
 `;
 
 const WATER_LIGHT = /* glsl */ `
@@ -329,20 +329,24 @@ const WATER_LIGHT = /* glsl */ `
   vec3 ray = reflect(-eye, waterN);
   vec3 skyRay = normalize(vec3(ray.x, max(ray.y, 0.008), ray.z));
   float ndv = clamp(dot(waterN, eye), 0.0, 1.0);
-  float fresnel = clamp(0.042 + 0.958 * pow(max(1.0 - ndv, 1e-4), 3.8), 0.042, 0.96);
+  float fresnel = clamp(0.036 + 0.80 * pow(max(1.0 - ndv, 1e-4), 4.2), 0.036, 0.82);
   fresnel *= (1.0 - bankMossRim * 0.28);
 
   float eveningGlow = smoothstep(16.6, 17.6, hueHour) * (1.0 - smoothstep(22.0, 23.0, hueHour));
   float lanternVis = clamp(max(hueLanternPower, eveningGlow * 0.25), 0.0, 1.0);
 
-  // Thành phần GGX trực tiếp nhận đúng hướng nắng, màu nắng và bóng CSM.
-  vec3 body = reflectedLight.indirectDiffuse + reflectedLight.directDiffuse;
-  vec3 skyRefl = hueSkyRadiance(skyRay) * mix(0.96, 1.12, fresnel);
+  // Thành phần GGX trực tiếp nhận đúng hướng nắng, màu nắng và bóng CSM, kèm tán xạ bầu trời giúp nước sâu không bết đen.
+  vec3 body = reflectedLight.indirectDiffuse + reflectedLight.directDiffuse + hueSkyHorizon * (0.04 + 0.03 * deepFactor);
+  vec3 rawSkyRefl = hueSkyRadiance(skyRay) * mix(0.84, 0.96, fresnel);
   if (eveningGlow > 0.005) {
     float horizonMirror = exp(-max(skyRay.y, 0.0) * 12.0);
-    skyRefl *= mix(vec3(1.0), vec3(1.18, 0.94, 0.76), eveningGlow * horizonMirror * 0.45);
+    rawSkyRefl *= mix(vec3(1.0), vec3(1.15, 0.94, 0.78), eveningGlow * horizonMirror * 0.42);
   }
-  outgoingLight = mix(body, skyRefl, fresnel) + min(max(reflectedLight.directSpecular, vec3(0.0)), vec3(2.2));
+  vec3 skyExcess = max(rawSkyRefl - vec3(0.85), vec3(0.0));
+  vec3 skyRefl = min(rawSkyRefl, vec3(0.85)) + skyExcess / (vec3(1.0) + skyExcess * 0.42);
+  vec3 dirSpec = max(reflectedLight.directSpecular, vec3(0.0));
+  dirSpec = dirSpec / (vec3(1.0) + dirSpec * 0.65);
+  outgoingLight = mix(body, skyRefl, fresnel) + min(dirSpec, vec3(1.15));
   float sunLen = length(hueSkySunDir);
   if (sunLen > 0.001) {
     vec3 sunDirW = hueSkySunDir / sunLen;
@@ -351,12 +355,12 @@ const WATER_LIGHT = /* glsl */ `
       vec3 halfV = normalize(sunDirW + eye);
       vec3 glintN = normalize(waterN + vec3(slope.x, 0.0, slope.y) * (0.65 * distanceFade));
       float ndh = max(dot(glintN, halfV), 1e-4);
-      float specCore = pow(ndh, 280.0) * 1.45 * distanceFade;
-      float specShimmer = pow(ndh, 42.0) * (0.14 + 0.18 * smoothstep(0.15, 0.85, 0.5 * swell + 0.5 * ripple + 0.5));
+      float specCore = pow(ndh, 280.0) * 0.88 * distanceFade;
+      float specShimmer = pow(ndh, 42.0) * (0.11 + 0.14 * smoothstep(0.15, 0.85, 0.5 * swell + 0.5 * ripple + 0.5));
       float glintMask = sunAbove * (0.35 + 0.65 * distanceFade) * (0.45 + 0.55 * clamp(hueSkyFx.x * 2.2, 0.35, 1.35));
-      vec3 sunWaterAdd = hueSkySunColor * (specCore + specShimmer) * glintMask * (0.55 + 0.45 * fresnel);
-      sunWaterAdd = sunWaterAdd / (vec3(1.0) + sunWaterAdd * 0.45);
-      outgoingLight += min(max(sunWaterAdd, vec3(0.0)), vec3(1.65));
+      vec3 sunWaterAdd = hueSkySunColor * (specCore + specShimmer) * glintMask * (0.50 + 0.42 * fresnel);
+      sunWaterAdd = sunWaterAdd / (vec3(1.0) + sunWaterAdd * 0.72);
+      outgoingLight += min(max(sunWaterAdd, vec3(0.0)), vec3(1.05));
     }
   }
   // Phản xạ ấm & lấp lánh dịu của ánh đèn lồng cung đình lên mặt nước khung giờ 17h..22h (không cháy HDR / 0 fireflies)

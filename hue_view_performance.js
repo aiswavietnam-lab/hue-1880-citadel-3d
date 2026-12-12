@@ -11,8 +11,23 @@ const occupiedPanels = [
 let lastLayout = -Infinity;
 let cachedObstacles = [];
 let lastObstaclesAt = -Infinity;
+let _lastObsSig = "";
+const _lastCamPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+const _lastCamDir = new THREE.Vector3(0, 0, 1);
+const _curCamDir = new THREE.Vector3();
+let _lastProj0 = NaN;
+let _lastProj5 = NaN;
+let _lastProj10 = NaN;
+let _lastLayoutKey = "";
+const _obstacles = [];
+const _candidates = [];
+const _dots = [];
+const _visible = new Set();
+
 function invalidateObstaclesCache() {
   lastObstaclesAt = -Infinity;
+  _lastObsSig = "";
+  _lastLayoutKey = "";
 }
 function remeasureLabels() {
   for (const label of document.querySelectorAll(".tile-label[data-label-state=dot]"))
@@ -38,19 +53,66 @@ export function layoutTileLabels(camera, entries, state, indoorId, force, isInte
   const now = performance.now();
   const minInterval = isInteracting ? 110 : 55;
   if (!force && now - lastLayout < minInterval) return;
-  lastLayout = now;
-  camera.updateMatrixWorld();
+
   const width = innerWidth, height = innerHeight;
   const ground = state.cameraMode === "walk" || state.cameraMode === "gta";
   const enabled = state.showLabels && !document.body.classList.contains("hud-hidden");
+  let loadedMask = 0;
+  let maskBit = 0;
+  for (const entry of entries.values()) {
+    if (entry.glbGroup) loadedMask |= (1 << (maskBit & 30));
+    maskBit++;
+  }
+  const selectedId = state.selectedTileId || "";
+  const layoutKey = `${width}x${height}|${ground ? 1 : 0}|${enabled ? 1 : 0}|${state.smartCulling ? 1 : 0}|${indoorId || ""}|${selectedId}|${entries.size}|${loadedMask}`;
+
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(_curCamDir);
+  const pe = camera.projectionMatrix.elements;
+  const camDirty =
+    camera.position.distanceToSquared(_lastCamPos) > 0.0025 ||
+    _curCamDir.dot(_lastCamDir) < 0.99999 ||
+    Math.abs(pe[0] - _lastProj0) > 1e-6 ||
+    Math.abs(pe[5] - _lastProj5) > 1e-6 ||
+    Math.abs(pe[10] - _lastProj10) > 1e-6;
+
+  let obstaclesChanged = false;
   if (force || now - lastObstaclesAt >= 450) {
-    cachedObstacles = Array.from(document.querySelectorAll(occupiedPanels))
+    const nextObs = Array.from(document.querySelectorAll(occupiedPanels))
       .filter(el => el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.offsetWidth)
       .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    let sig = `${nextObs.length}`;
+    for (let i = 0; i < nextObs.length; i++) {
+      const r = nextObs[i];
+      sig += `|${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`;
+    }
+    if (sig !== _lastObsSig) {
+      _lastObsSig = sig;
+      obstaclesChanged = true;
+    }
+    cachedObstacles = nextObs;
     lastObstaclesAt = now;
   }
-  const obstacles = cachedObstacles.slice();
-  const candidates = [];
+
+  if (!force && !camDirty && !obstaclesChanged && layoutKey === _lastLayoutKey) {
+    lastLayout = now;
+    return;
+  }
+
+  lastLayout = now;
+  _lastCamPos.copy(camera.position);
+  _lastCamDir.copy(_curCamDir);
+  _lastProj0 = pe[0];
+  _lastProj5 = pe[5];
+  _lastProj10 = pe[10];
+  _lastLayoutKey = layoutKey;
+
+  _obstacles.length = 0;
+  for (let i = 0; i < cachedObstacles.length; i++) _obstacles.push(cachedObstacles[i]);
+  _candidates.length = 0;
+  _dots.length = 0;
+  _visible.clear();
+
   for (const entry of entries.values()) {
     const { tile, labelEl } = entry;
     if (!enabled || (indoorId && tile.tile_id !== indoorId) ||
@@ -68,18 +130,24 @@ export function layoutTileLabels(camera, entries, state, indoorId, force, isInte
       entry.labelHeight = labelEl.offsetHeight;
     }
     const half = entry.labelWidth / 2;
-    const rect = { left: x - half, right: x + half, top: y - entry.labelHeight, bottom: y };
-    if (rect.left < 5 || rect.right > width - 5 || rect.top < 5 || rect.bottom > height - 5) continue;
-    candidates.push({ entry, rank, distance, x, y, rect, opacity: 1 - 0.7 * (distance / range) ** 1.5 });
+    const left = x - half, right = x + half, top = y - entry.labelHeight, bottom = y;
+    if (left < 5 || right > width - 5 || top < 5 || bottom > height - 5) continue;
+    _candidates.push({
+      entry,
+      rank,
+      distance,
+      x,
+      y,
+      rect: { left, right, top, bottom },
+      opacity: 1 - 0.7 * (distance / range) ** 1.5,
+    });
   }
-  candidates.sort((a, b) => a.rank - b.rank || a.distance - b.distance);
-  const visible = new Set();
+  _candidates.sort((a, b) => a.rank - b.rank || a.distance - b.distance);
   const limit = width <= 600 || ground ? 8 : 10;
-  const dots = [];
   function place(item, rect, dot) {
-    if (visible.size >= limit || obstacles.some(other => overlaps(rect, other))) return false;
-    obstacles.push(rect);
-    visible.add(item.entry);
+    if (_visible.size >= limit || _obstacles.some(other => overlaps(rect, other))) return false;
+    _obstacles.push(rect);
+    _visible.add(item.entry);
     const el = item.entry.labelEl;
     el.dataset.labelState = dot ? "dot" : "text";
     el.tabIndex = dot ? -1 : 0;
@@ -87,16 +155,18 @@ export function layoutTileLabels(camera, entries, state, indoorId, force, isInte
     el.style.opacity = item.opacity.toFixed(2);
     return true;
   }
-  for (const item of candidates) {
-    if (visible.size >= limit) break;
-    if (!place(item, item.rect, false)) dots.push(item);
+  for (let i = 0; i < _candidates.length; i++) {
+    const item = _candidates[i];
+    if (_visible.size >= limit) break;
+    if (!place(item, item.rect, false)) _dots.push(item);
   }
-  for (const item of dots) {
-    if (visible.size >= limit) break;
-    place(item, {left: item.x - 4, right: item.x + 4, top: item.y - 8, bottom: item.y}, true);
+  for (let i = 0; i < _dots.length; i++) {
+    const item = _dots[i];
+    if (_visible.size >= limit) break;
+    place(item, { left: item.x - 4, right: item.x + 4, top: item.y - 8, bottom: item.y }, true);
   }
   for (const entry of entries.values()) {
-    const show = visible.has(entry);
+    const show = _visible.has(entry);
     if (entry.labelVisible === show) continue;
     entry.labelVisible = show;
     entry.labelEl.style.visibility = show ? "visible" : "hidden";
@@ -108,7 +178,7 @@ export function createResolutionGovernor() {
   const STEP = 0.0625;
   const DOWNSCALE_MS = 1000 / 28;
   const UPSCALE_MS = 1000 / 34;
-  const DOWNSCALE_HOLD_MS = 1200;
+  const DOWNSCALE_HOLD_MS = 1800;
   const UPSCALE_HOLD_MS = 2200;
 
   let scale = 1, average = 16.7, slow = 0, fast = 0;
@@ -123,13 +193,19 @@ export function createResolutionGovernor() {
     setInteracting(active) { interacting = Boolean(active); },
     isInteracting() { return interacting; },
     ratio(maximum) {
-      const settled = Math.min(devicePixelRatio || 1, maximum) * scale;
+      const nativeCap = Math.min(devicePixelRatio || 1, maximum);
+      const isHighTier = maximum >= 1.25;
+      const settled = isHighTier ? nativeCap : nativeCap * scale;
       if (!interacting) return settled;
-      return Math.max(0.75, Math.min(1.05, settled * 0.72));
+      const norm = Math.max(0, Math.min(1, (scale - 0.8) / 0.2));
+      const targetInteractive = isHighTier
+        ? (nativeCap > 1.05 ? 0.86 + 0.09 * norm : 0.85 + 0.07 * norm)
+        : Math.max(0.85, Math.min(1.0, settled * 0.82));
+      return Math.min(settled, targetInteractive);
     },
     sample(ms) {
       if (document.hidden || ms <= 0) { resetTimers(); return false; }
-      ms = Math.min(ms, 1000);
+      ms = Math.min(ms, 250);
       average += (ms - average) * (1 - Math.exp(-ms / 420));
 
       if (scale > MIN_SCALE && average > DOWNSCALE_MS) {
@@ -161,7 +237,7 @@ export function createResolutionGovernor() {
 }
 
 // Mỗi lần trình duyệt rảnh chỉ làm ấm một lưới đại diện cho một vật liệu.
-export function createShaderWarmup(renderer, camera, scene) {
+export function createShaderWarmup(renderer, camera, scene, shouldDefer = null) {
   const queued = [];
   const seen = new WeakSet();
   let scheduled = false;
@@ -173,6 +249,12 @@ export function createShaderWarmup(renderer, camera, scene) {
   }
   function run() {
     scheduled = false;
+    if (!queued.length) return;
+    if (typeof shouldDefer === "function" && shouldDefer()) {
+      scheduled = true;
+      setTimeout(run, 180);
+      return;
+    }
     const { mesh, root } = queued.shift();
     if (root.parent && !renderer.getContext().isContextLost()) renderer.compile(mesh, camera, scene);
     schedule();
